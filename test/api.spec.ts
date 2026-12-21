@@ -5,7 +5,23 @@ import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
 import { UserEntity } from '../src/database/user.entity';
+import { RefreshTokenEntity } from '../src/database/refresh-token.entity';
+import {
+  AccessKeyEntity,
+  BrandEntity,
+  BrandEntitlementEntity,
+  BrandMembershipEntity,
+  PlanEntity,
+} from '../src/database/brand.entity';
 import { InitialUsers1700000000000 } from '../src/database/migrations/1700000000000-InitialUsers';
+import { AddGoogleAuth1700000000001 } from '../src/database/migrations/1700000000001-AddGoogleAuth';
+import { ProductIdentity1700000000002 } from '../src/database/migrations/1700000000002-ProductIdentity';
+import { ProductCatalog1700000000003 } from '../src/database/migrations/1700000000003-ProductCatalog';
+import { Intake1700000000004 } from '../src/database/migrations/1700000000004-Intake';
+import { Brain1700000000005 } from '../src/database/migrations/1700000000005-Brain';
+import { DemoRequests1700000000006 } from '../src/database/migrations/1700000000006-DemoRequests';
+import { VipSkills1700000000007 } from '../src/database/migrations/1700000000007-VipSkills';
+import { TeamAgents1700000000008 } from '../src/database/migrations/1700000000008-TeamAgents';
 import { hashPassword } from '../src/helper/password';
 import { setup } from '../src/setup';
 import { TokenService } from '../src/helper/token.service';
@@ -18,6 +34,7 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = url;
 process.env.DB_SSL = 'false';
 process.env.JWT_SECRET = randomBytes(48).toString('hex');
+process.env.SUPERADMIN_EMAIL = 'admin@test.example';
 process.env.CORS_ORIGINS = 'http://localhost:3000';
 
 describe('API integration with real PostgreSQL', () => {
@@ -32,13 +49,31 @@ describe('API integration with real PostgreSQL', () => {
       type: 'postgres',
       installExtensions: false,
       url,
-      entities: [UserEntity],
-      migrations: [InitialUsers1700000000000],
+      entities: [
+        UserEntity,
+        RefreshTokenEntity,
+        BrandEntity,
+        PlanEntity,
+        BrandMembershipEntity,
+        BrandEntitlementEntity,
+        AccessKeyEntity,
+      ],
+      migrations: [
+        InitialUsers1700000000000,
+        AddGoogleAuth1700000000001,
+        ProductIdentity1700000000002,
+        ProductCatalog1700000000003,
+        Intake1700000000004,
+        Brain1700000000005,
+        DemoRequests1700000000006,
+        VipSkills1700000000007,
+        TeamAgents1700000000008,
+      ],
       synchronize: false,
     });
     await db.initialize();
     await db.runMigrations();
-    await db.query('TRUNCATE TABLE users');
+    await db.query('TRUNCATE TABLE users, plans CASCADE');
     const users = db.getRepository(UserEntity),
       passwordHash = await hashPassword(password);
     const admin = await users.save(
@@ -46,6 +81,7 @@ describe('API integration with real PostgreSQL', () => {
         name: 'Admin Tester',
         email: 'admin@test.example',
         role: 'admin',
+        globalRole: 'platform_owner',
         passwordHash,
       }),
     );
@@ -205,11 +241,29 @@ describe('API integration with real PostgreSQL', () => {
       .get('/api/v1/auth/me')
       .auth(adminToken + 'tampered', { type: 'bearer' })
       .expect(401);
+    const demoted = await db.getRepository(UserEntity).save(
+      db.getRepository(UserEntity).create({
+        name: 'Demoted Admin',
+        email: 'demoted@test.example',
+        role: 'admin',
+        passwordHash: await hashPassword(password),
+      }),
+    );
+    const demotedToken = await app.get(TokenService).sign(demoted.id, 0);
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/users')
+      .auth(demotedToken, { type: 'bearer' })
+      .expect(200);
+    await db.getRepository(UserEntity).update(demoted.id, { role: 'user' });
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/users')
+      .auth(demotedToken, { type: 'bearer' })
+      .expect(403);
     await db.getRepository(UserEntity).update(adminId, { role: 'user' });
     await request(app.getHttpServer())
       .get('/api/v1/admin/users')
       .auth(adminToken, { type: 'bearer' })
-      .expect(403);
+      .expect(200);
     await db.getRepository(UserEntity).update(adminId, { role: 'admin' });
   });
   it('revokes all existing tokens on logout', async () => {
@@ -227,6 +281,175 @@ describe('API integration with real PostgreSQL', () => {
       .get('/api/v1/auth/me')
       .auth(second, { type: 'bearer' })
       .expect(401);
+  });
+  it('registers, rotates refresh tokens, and redeems a brand key', async () => {
+    const admin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@test.example', password })
+      .expect(200);
+    const ownerToken = admin.body.data.accessToken as string;
+    const registered = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ email: 'new.user@test.example', password, name: 'New User' })
+      .expect(200);
+    expect(registered.body.data.user.globalRole).toBe('registered_user');
+    expect(registered.body.data.refreshToken).toEqual(expect.any(String));
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ email: 'new.user@test.example', password, name: 'New User' })
+      .expect(409);
+    const refreshed = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: registered.body.data.refreshToken })
+      .expect(200);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: registered.body.data.refreshToken })
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/api/v1/admin/plans')
+      .auth(memberToken, { type: 'bearer' })
+      .send({ name: 'Studio', durationDays: 30 })
+      .expect(403);
+    const plan = await request(app.getHttpServer())
+      .post('/api/v1/admin/plans')
+      .auth(ownerToken, { type: 'bearer' })
+      .send({ name: 'Studio', durationDays: 30 })
+      .expect(201);
+    const issued = await request(app.getHttpServer())
+      .post('/api/v1/admin/access-keys')
+      .auth(ownerToken, { type: 'bearer' })
+      .send({ type: 'CREATE_BRAND', targetEmail: 'member@test.example', planId: plan.body.data.id, expiresInDays: 7 })
+      .expect(201);
+    expect(issued.body.data.rawKey).toContain('bext_');
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/me/brands')
+      .auth(memberToken, { type: 'bearer' })
+      .send({ accessKey: issued.body.data.rawKey, name: 'Acme', industry: 'Design', website: 'https://acme.example' })
+      .expect(201);
+    expect(created.body.data.accessActive).toBe(true);
+    expect(created.body.data.membershipRole).toBe('brand_owner');
+    const renamed = await request(app.getHttpServer())
+      .patch(`/api/v1/brands/${created.body.data.id}`)
+      .set('X-Brand-Id', created.body.data.id)
+      .auth(memberToken, { type: 'bearer' })
+      .send({ name: 'Acme Studio' })
+      .expect(200);
+    expect(renamed.body.data.name).toBe('Acme Studio');
+    await request(app.getHttpServer())
+      .post('/api/v1/me/brands')
+      .auth(memberToken, { type: 'bearer' })
+      .send({ accessKey: issued.body.data.rawKey, name: 'Acme Again', industry: 'Design' })
+      .expect(400);
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/me/brands')
+      .query({ search: 'acme', sortBy: 'name', sortOrder: 'ASC' })
+      .auth(memberToken, { type: 'bearer' })
+      .expect(200);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.meta.pagination.total).toBe(1);
+    await request(app.getHttpServer())
+      .get(`/api/v1/brands/${created.body.data.id}`)
+      .set('X-Brand-Id', created.body.data.id)
+      .auth(memberToken, { type: 'bearer' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/api/v1/brands/${created.body.data.id}`)
+      .set('X-Brand-Id', created.body.data.id)
+      .auth(refreshed.body.data.accessToken, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/brands/${created.body.data.id}`)
+      .set('X-Brand-Id', created.body.data.id)
+      .auth(refreshed.body.data.accessToken, { type: 'bearer' })
+      .send({ name: 'Taken' })
+      .expect(403);
+    const staffHash = await hashPassword(password);
+    await db.getRepository(UserEntity).save(
+      db.getRepository(UserEntity).create({
+        name: 'Staff Owner',
+        email: 'staff@test.example',
+        role: 'admin',
+        globalRole: 'platform_owner',
+        passwordHash: staffHash,
+      }),
+    );
+    const staff = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'staff@test.example', password })
+      .expect(200);
+    expect(staff.body.data.user.superAdmin).toBe(false);
+    await request(app.getHttpServer())
+      .post('/api/v1/admin/plans')
+      .auth(staff.body.data.accessToken, { type: 'bearer' })
+      .send({ name: 'Staff Plan', durationDays: 30 })
+      .expect(403);
+    await db.query(
+      `INSERT INTO question_sections (key, title, order_index) VALUES ('COMPANY', 'Company', 1) ON CONFLICT (key) DO NOTHING`,
+    );
+    const [section] = await db.query(`SELECT id FROM question_sections WHERE key = 'COMPANY'`);
+    await db.query(
+      `INSERT INTO questions (section_id, key, question_text, help_text, input_type, order_index) VALUES ($1, 'COMPANY_OVERVIEW_INTRODUCTION', 'Company overview', 'Introduce the brand', 'textarea', 1) ON CONFLICT (key) DO NOTHING`,
+      [section.id],
+    );
+    const brandId = created.body.data.id as string;
+    const intake = await request(app.getHttpServer())
+      .get(`/api/v1/brands/${brandId}/intake`)
+      .set('X-Brand-Id', brandId)
+      .auth(memberToken, { type: 'bearer' })
+      .expect(200);
+    expect(intake.body.data.sections.some((item: { key: string }) => item.key === 'COMPANY')).toBe(true);
+    const detail = await request(app.getHttpServer())
+      .get(`/api/v1/brands/${brandId}/intake/sections/company`)
+      .set('X-Brand-Id', brandId)
+      .auth(memberToken, { type: 'bearer' })
+      .expect(200);
+    const questionId = detail.body.data.questions[0].id as string;
+    const saved = await request(app.getHttpServer())
+      .patch(`/api/v1/brands/${brandId}/intake/answers`)
+      .set('X-Brand-Id', brandId)
+      .auth(memberToken, { type: 'bearer' })
+      .send({ questionId, value: 'A design studio' })
+      .expect(200);
+    expect(saved.body.data.value).toBe('A design studio');
+    await request(app.getHttpServer())
+      .patch(`/api/v1/brands/${brandId}/intake/answers`)
+      .set('X-Brand-Id', brandId)
+      .auth(refreshed.body.data.accessToken, { type: 'bearer' })
+      .send({ questionId, value: 'Not allowed' })
+      .expect(403);
+    await db.query(
+      `INSERT INTO agents (key, name) VALUES ('BRAND_INTEGRATOR_BRAIN', 'Brand Integrator Brain') ON CONFLICT (key) DO NOTHING`,
+    );
+    const source = await request(app.getHttpServer())
+      .post(`/api/v1/admin/brands/${brandId}/brain/sources`)
+      .auth(ownerToken, { type: 'bearer' })
+      .send({ title: 'Studio', text: 'Bextudio builds brand systems for studios' })
+      .expect(201);
+    expect(source.body.data.ragStatus).toBe('RAG_SYNCED');
+    const asked = await request(app.getHttpServer())
+      .post(`/api/v1/brands/${brandId}/brain/ask`)
+      .set('X-Brand-Id', brandId)
+      .auth(memberToken, { type: 'bearer' })
+      .send({ question: 'What does Bextudio build for studios' })
+      .expect(201);
+    expect(asked.body.data.sources.length).toBeGreaterThan(0);
+    expect(asked.body.data.answer).toContain('brand systems');
+    await request(app.getHttpServer())
+      .post(`/api/v1/brands/${brandId}/brain/ask`)
+      .set('X-Brand-Id', brandId)
+      .auth(refreshed.body.data.accessToken, { type: 'bearer' })
+      .send({ question: 'What does Bextudio build' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/brands/${brandId}/brain/sources`)
+      .auth(staff.body.data.accessToken, { type: 'bearer' })
+      .send({ title: 'Denied', text: 'This should not be stored' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/brands?sortBy=passwordHash')
+      .auth(memberToken, { type: 'bearer' })
+      .expect(400);
   });
   it('rate limits repeated login attempts', async () => {
     let status = 0;

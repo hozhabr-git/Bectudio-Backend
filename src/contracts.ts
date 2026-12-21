@@ -1,9 +1,12 @@
 export type Role = 'admin' | 'user';
+export type GlobalRole = 'registered_user' | 'platform_owner' | 'supervisor' | 'internal_specialist';
 export interface User {
   id: string;
   email: string;
   name: string;
   role: Role;
+  globalRole: GlobalRole;
+  superAdmin: boolean;
   createdAt: string;
 }
 export interface Pagination {
@@ -34,6 +37,8 @@ export interface ApiFailure {
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 export interface LoginResult {
   accessToken: string;
+  refreshToken: string;
   expiresIn: number;
+  refreshExpiresIn: number;
   user: User;
 }

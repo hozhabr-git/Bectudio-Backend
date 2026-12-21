@@ -6,17 +6,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { Role } from '../contracts';
+import type { GlobalRole, Role } from '../contracts';
+import { isSuperAdminEmail } from '../helper/access';
 import { TokenService } from '../helper/token.service';
 import { UserEntity, publicUser } from '../database/user.entity';
-import { AuthRequest, PUBLIC, ROLE_KEY } from './auth.decorators';
+import { AuthRequest, GLOBAL_ROLE_KEY, PUBLIC, ROLE_KEY, SUPERADMIN_KEY } from './auth.decorators';
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly tokens: TokenService,
+    private readonly config: ConfigService,
     @InjectRepository(UserEntity) private readonly users: Repository<UserEntity>,
   ) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -39,11 +42,21 @@ export class AuthGuard implements CanActivate {
       .getOne();
     if (!user || user.tokenVersion !== claims.version)
       throw new UnauthorizedException('Session revoked');
-    request.user = publicUser(user);
+    const superAdminEmail = this.config.get<string>('SUPERADMIN_EMAIL');
+    const superAdmin = isSuperAdminEmail(user.email, superAdminEmail);
+    request.user = publicUser(user, superAdminEmail);
     request.userId = user.id;
     request.role = user.role;
+    request.globalRole = user.globalRole;
+    request.superAdmin = superAdmin;
+    if (this.reflector.getAllAndOverride<boolean>(SUPERADMIN_KEY, targets) && !superAdmin)
+      throw new ForbiddenException('Insufficient permissions');
+    if (superAdmin) return true;
     const roles = this.reflector.getAllAndOverride<Role[]>(ROLE_KEY, targets);
     if (roles?.length && !roles.includes(user.role))
+      throw new ForbiddenException('Insufficient permissions');
+    const globalRoles = this.reflector.getAllAndOverride<GlobalRole[]>(GLOBAL_ROLE_KEY, targets);
+    if (globalRoles?.length && !globalRoles.includes(user.globalRole))
       throw new ForbiddenException('Insufficient permissions');
     return true;
   }

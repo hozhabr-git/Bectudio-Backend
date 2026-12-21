@@ -1,18 +1,76 @@
 import 'reflect-metadata';
 import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
+import { typeOrmConnection } from '../configuration/database';
 import { envFile, validateEnvironment } from '../configuration/environment';
 import { UserEntity } from './user.entity';
+import { RefreshTokenEntity } from './refresh-token.entity';
+import {
+  AccessKeyEntity,
+  BrandEntity,
+  BrandEntitlementEntity,
+  BrandMembershipEntity,
+  PlanEntity,
+} from './brand.entity';
+import { AgentEntity, QuestionEntity, QuestionSectionEntity } from './catalog.entity';
+import { IntakeAnswerEntity, IntakeSessionEntity } from './intake.entity';
+import {
+  AgentEntitlementEntity,
+  AgentRunEntity,
+  KnowledgeBaseEntity,
+  KnowledgeChunkEntity,
+  KnowledgeFileEntity,
+} from './knowledge.entity';
 import { InitialUsers1700000000000 } from './migrations/1700000000000-InitialUsers';
 import { AddGoogleAuth1700000000001 } from './migrations/1700000000001-AddGoogleAuth';
+import { ProductIdentity1700000000002 } from './migrations/1700000000002-ProductIdentity';
+import { ProductCatalog1700000000003 } from './migrations/1700000000003-ProductCatalog';
+import { Intake1700000000004 } from './migrations/1700000000004-Intake';
+import { Brain1700000000005 } from './migrations/1700000000005-Brain';
+import { DemoRequests1700000000006 } from './migrations/1700000000006-DemoRequests';
+import { VipSkills1700000000007 } from './migrations/1700000000007-VipSkills';
+import { TeamAgents1700000000008 } from './migrations/1700000000008-TeamAgents';
+import { DemoRequestEntity } from './demo-request.entity';
+import { BrandVipSkillAssignmentEntity, VipSkillEntity } from './vip-skill.entity';
+import { BrandMemberAgentEntity, TeamInviteEntity } from './team.entity';
 config({ path: envFile, quiet: true });
 const env = validateEnvironment(process.env);
 export default new DataSource({
-  type: 'postgres',
-  installExtensions: false,
-  url: String(env.DATABASE_URL),
-  ssl: env.DB_SSL ? { rejectUnauthorized: true } : false,
-  entities: [UserEntity],
-  migrations: [InitialUsers1700000000000, AddGoogleAuth1700000000001],
+  ...typeOrmConnection(env),
+  entities: [
+    UserEntity,
+    RefreshTokenEntity,
+    BrandEntity,
+    PlanEntity,
+    BrandMembershipEntity,
+    BrandEntitlementEntity,
+    AccessKeyEntity,
+    AgentEntity,
+    QuestionSectionEntity,
+    QuestionEntity,
+    IntakeSessionEntity,
+    IntakeAnswerEntity,
+    KnowledgeBaseEntity,
+    KnowledgeFileEntity,
+    KnowledgeChunkEntity,
+    AgentEntitlementEntity,
+    AgentRunEntity,
+    DemoRequestEntity,
+    VipSkillEntity,
+    BrandVipSkillAssignmentEntity,
+    BrandMemberAgentEntity,
+    TeamInviteEntity,
+  ],
+  migrations: [
+    InitialUsers1700000000000,
+    AddGoogleAuth1700000000001,
+    ProductIdentity1700000000002,
+    ProductCatalog1700000000003,
+    Intake1700000000004,
+    Brain1700000000005,
+    DemoRequests1700000000006,
+    VipSkills1700000000007,
+    TeamAgents1700000000008,
+  ],
   synchronize: false,
 });

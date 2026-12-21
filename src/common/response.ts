@@ -109,8 +109,25 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (english === 'Request body too large') messageKey = 'PAYLOAD_TOO_LARGE';
     if (english === 'JSON required') messageKey = 'UNSUPPORTED_MEDIA_TYPE';
     if (english === 'Insufficient permissions') messageKey = 'FORBIDDEN';
-    if (english === 'Authentication required' || english.includes('expired session') || english.includes('Session revoked'))
+    if (english === 'Authentication required' || english.includes('expired session') || english.includes('Session revoked') || english.includes('refresh token'))
       messageKey = 'UNAUTHORIZED';
+    if (english.includes('email already exists')) messageKey = 'EMAIL_TAKEN';
+    if (english === 'Invalid access key') messageKey = 'INVALID_ACCESS_KEY';
+    if (english.includes('cannot create a brand')) messageKey = 'ACCESS_KEY_UNUSED';
+    if (english.includes('already been redeemed')) messageKey = 'ACCESS_KEY_REDEEMED';
+    if (english.includes('has been revoked')) messageKey = 'ACCESS_KEY_REVOKED';
+    if (english.includes('is not active') && english.includes('access key')) messageKey = 'ACCESS_KEY_INACTIVE';
+    if (english.includes('has expired')) messageKey = 'ACCESS_KEY_EXPIRED';
+    if (english.includes('another email')) messageKey = 'ACCESS_KEY_EMAIL';
+    if (english.includes('not configured for redemption')) messageKey = 'ACCESS_KEY_CONFIGURATION';
+    if (english.includes('plan is not active')) messageKey = 'PLAN_INACTIVE';
+    if (english.includes('plan with this name')) messageKey = 'PLAN_TAKEN';
+    if (english.includes('do not have access to this brand')) messageKey = 'BRAND_FORBIDDEN';
+    if (english.includes('active entitlement')) messageKey = 'ENTITLEMENT_INACTIVE';
+    if (english.includes('already submitted')) messageKey = 'INTAKE_LOCKED';
+    if (english.includes('Answer every question')) messageKey = 'INTAKE_INCOMPLETE';
+    if (english.includes('brand brain is not active')) messageKey = 'BRAIN_INACTIVE';
+    if (english.includes('pending demo request')) messageKey = 'DEMO_REQUEST_PENDING';
 
     if (status >= 500)
       this.logger.error({
