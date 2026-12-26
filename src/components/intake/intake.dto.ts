@@ -8,6 +8,6 @@ export class SaveIntakeAnswerDto {
 
   @ApiProperty()
   @IsString()
-  @MaxLength(8000)
+  @MaxLength(20000)
   value!: string;
 }

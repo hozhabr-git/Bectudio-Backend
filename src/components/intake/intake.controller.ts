@@ -17,6 +17,11 @@ export class IntakeController {
     return this.intake.workspace(brandId);
   }
 
+  @Get('page')
+  page(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.intake.page(brandId);
+  }
+
   @Get('sections/:sectionKey')
   section(@Param('brandId', ParseUUIDPipe) brandId: string, @Param('sectionKey') sectionKey: string) {
     return this.intake.section(brandId, sectionKey);
