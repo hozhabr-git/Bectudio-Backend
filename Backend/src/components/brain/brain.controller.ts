@@ -1,0 +1,79 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { User } from '../../contracts';
+import { CurrentUser, SuperAdmin } from '../../common/auth.decorators';
+import { BrandAccessGuard } from '../brands/brand-access.guard';
+import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto } from './brain.dto';
+import { BrainService } from './brain.service';
+
+@ApiTags('Admin')
+@ApiBearerAuth()
+@SuperAdmin()
+@Controller('admin/brands/:brandId/brain')
+export class AdminBrainController {
+  constructor(private readonly brain: BrainService) {}
+
+  @Get('sources')
+  list(@Param('brandId', ParseUUIDPipe) brandId: string, @Query() query: BrainSourceQueryDto) {
+    return this.brain.listSources(brandId, query);
+  }
+
+  @Post('sources')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  create(
+    @CurrentUser('id') actorId: string,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Body() dto: CreateBrainSourceDto,
+  ) {
+    return this.brain.addSource(brandId, actorId, dto);
+  }
+}
+
+@ApiTags('Brain')
+@ApiBearerAuth()
+@UseGuards(BrandAccessGuard)
+@Controller('brands/:brandId/brain')
+export class BrainController {
+  constructor(private readonly brain: BrainService) {}
+
+  @Get('status')
+  status(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brain.brainStatus(brandId);
+  }
+
+  @Post('ask')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  ask(
+    @CurrentUser() user: User,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Body() dto: AskBrainDto,
+  ) {
+    return this.brain.ask(brandId, user.id, dto, user.superAdmin);
+  }
+}
+
+@ApiTags('Catalog')
+@ApiBearerAuth()
+@Controller('catalog')
+export class CatalogController {
+  constructor(private readonly brain: BrainService) {}
+
+  @Get('agents')
+  agents() {
+    return this.brain.listCatalogAgents();
+  }
+}
+
+@ApiTags('Catalog')
+@ApiBearerAuth()
+@UseGuards(BrandAccessGuard)
+@Controller('brands/:brandId')
+export class BrandCatalogController {
+  constructor(private readonly brain: BrainService) {}
+
+  @Get('agent-entitlements')
+  entitlements(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brain.listAgentEntitlements(brandId);
+  }
+}

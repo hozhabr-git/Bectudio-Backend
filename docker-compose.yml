@@ -1,0 +1,182 @@
+# Multi-tenant publish stack. Lives beside Frontend and Backend.
+#
+#   cp deploy/sample.env deploy/.env
+#   # set JWT_SECRET to at least 48 characters
+#   docker compose --env-file deploy/.env up --build
+#
+# https://app.$TENANT_DOMAIN serves the Next app.
+# https://<brand>.$TENANT_DOMAIN serves that brand on the same app.
+# https://app.$TENANT_DOMAIN/api/ is the Nest API.
+#
+# The first start writes a 30-day self-signed certificate that covers the
+# domain and every brand host. Replace it with a public certificate:
+#   docker compose --env-file deploy/.env --profile certs run --rm certbot
+# A wildcard certificate for brand hosts needs a DNS challenge. HTTP renewal
+# covers the apex and www only. After certbot, reload nginx.
+
+name: bextudio
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: nexus
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./Backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: nexus
+      DB_USER: nexus
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      JWT_ISSUER: nexus-api
+      JWT_AUDIENCE: nexus-web
+      JWT_TTL_SECONDS: "900"
+      REFRESH_TTL_SECONDS: "1209600"
+      CORS_ORIGINS: https://app.${TENANT_DOMAIN:?set TENANT_DOMAIN in deploy/.env}
+      TENANT_DOMAIN: ${TENANT_DOMAIN}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      LOG_DB_HOST: postgres
+      LOG_DB_PORT: "5432"
+      LOG_DB_NAME: nexus_activity
+      LOG_DB_USER: nexus
+      LOG_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      LOG_DB_SSL: "false"
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      APP_BASE_URL: https://app.${TENANT_DOMAIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/v1/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: docker/app/Dockerfile
+      args:
+        NEXT_PUBLIC_BACKEND_URL: https://app.${TENANT_DOMAIN}/api/v1
+        NEXT_PUBLIC_TENANT_ROOT_DOMAIN: ${TENANT_DOMAIN}
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:4000/api/v1
+      NEXT_PUBLIC_TENANT_ROOT_DOMAIN: ${TENANT_DOMAIN}
+      APP_BASE_URL: https://app.${TENANT_DOMAIN}
+      ADMIN_BASE_URL: https://app.${TENANT_DOMAIN}/admin
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  certs:
+    image: alpine:3.20
+    environment:
+      TENANT_DOMAIN: ${TENANT_DOMAIN}
+    volumes:
+      - certs:/certs
+      - ./deploy/certs/bootstrap.sh:/bootstrap.sh:ro
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TENANT_DOMAIN: ${TENANT_DOMAIN}
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certs:/certs:ro
+      - certbot-webroot:/var/www/certbot:ro
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+
+  certbot:
+    image: certbot/certbot:v3.1.0
+    profiles: ["certs"]
+    environment:
+      TENANT_DOMAIN: ${TENANT_DOMAIN}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?set CERTBOT_EMAIL in deploy/.env}
+    volumes:
+      - certs:/certs
+      - certbot-webroot:/var/www/certbot
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        certbot certonly --webroot -w /var/www/certbot \
+          --config-dir /certs/letsencrypt --work-dir /certs/work --logs-dir /certs/logs \
+          --cert-name bextudio \
+          -d "$$TENANT_DOMAIN" -d "www.$$TENANT_DOMAIN" \
+          --agree-tos --email "$$CERTBOT_EMAIL" --non-interactive --keep-until-expiring
+        cp /certs/letsencrypt/live/bextudio/fullchain.pem /certs/fullchain.pem
+        cp /certs/letsencrypt/live/bextudio/privkey.pem /certs/privkey.pem
+        rm -f /certs/.self-signed
+
+  seed:
+    profiles: ["seed"]
+    build: ./Backend
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      ALLOW_PRODUCTION_SEED: "true"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: nexus
+      DB_USER: nexus
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: https://app.${TENANT_DOMAIN}
+      TENANT_DOMAIN: ${TENANT_DOMAIN}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SEED_ADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in deploy/.env}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?set SEED_USER_PASSWORD in deploy/.env}
+      SEED_BRAND_OWNER_EMAIL: ${SEED_BRAND_OWNER_EMAIL:-brand-owner@example.com}
+      OPENAI_API_KEY: ""
+      GOOGLE_CLIENT_ID: ""
+      GOOGLE_CLIENT_SECRET: ""
+    command: ["node", "dist/database/seed.js"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  certs:
+  certbot-webroot:
