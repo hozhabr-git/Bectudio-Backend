@@ -1,0 +1,199 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import OpenAI, { toFile } from "openai";
+
+const root = process.cwd();
+const envPath = resolve(root, ".env.local");
+const approvedFiles = [
+  "docs/rules/03_campaign_strategy_do_dont_fa.md",
+  "docs/rules/04_media_strategy_do_dont_fa.md",
+  "docs/rules/05_creative_strategy_do_dont_fa.md",
+  "docs/rules/05_5_visual_identity_do_dont_fa.md",
+  "docs/rules/06_execution_asset_do_dont_fa.md",
+];
+
+function readLocalEnv() {
+  if (!existsSync(envPath)) return {};
+  const values = {};
+  for (const rawLine of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values[match[1]] = value;
+  }
+  return values;
+}
+
+function updateLocalStoreId(storeId) {
+  const key = "OPENAI_PROPOSAL_BRAINSTORM_RULES_VECTOR_STORE_ID";
+  const current = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  const pattern = new RegExp(`^\\s*${key}\\s*=.*$`, "gm");
+  const replacement = `${key}=${storeId}`;
+  const next = pattern.test(current)
+    ? current.replace(pattern, replacement)
+    : `${current.trimEnd()}\n${replacement}\n`;
+  writeFileSync(envPath, next, { encoding: "utf8", mode: 0o600 });
+}
+
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function wait(milliseconds) {
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds));
+}
+
+async function listStoreDocuments(client, storeId) {
+  const page = await client.vectorStores.files.list(storeId, { limit: 100 });
+  const documents = [];
+  for (const item of page.data) {
+    const file = await client.files.retrieve(item.id);
+    documents.push({
+      id: item.id,
+      name: file.filename,
+      hash: typeof item.attributes?.sha256 === "string" ? item.attributes.sha256 : "",
+      status: item.status,
+    });
+  }
+  return documents.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function storeMatches(store, documents, manifestHash) {
+  return (
+    store.status === "completed" &&
+    store.metadata?.authority === "APPROVED" &&
+    store.metadata?.agent_key === "CREATIVE_DEVELOPMENT_BRAINSTORM" &&
+    store.metadata?.rule_version === "creative-development-brainstorm-v1" &&
+    store.metadata?.manifest_hash === manifestHash &&
+    documents.length === approvedFiles.length
+  );
+}
+
+const env = readLocalEnv();
+if (!env.OPENAI_API_KEY) {
+  throw new Error("OPENAI_API_KEY is not configured in the server-only local environment.");
+}
+
+const sourceDocuments = approvedFiles.map((path) => {
+  const bytes = readFileSync(resolve(root, path));
+  return { path, bytes, hash: sha256(bytes) };
+});
+const expectedDocuments = sourceDocuments
+  .map(({ path, hash }) => ({ name: path.split("/").at(-1), hash }))
+  .sort((left, right) => left.name.localeCompare(right.name));
+const manifestHash = sha256(
+  Buffer.from(expectedDocuments.map(({ name, hash }) => `${name}:${hash}`).join("\n")),
+);
+const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+
+async function validateStore(store) {
+  const documents = await listStoreDocuments(client, store.id);
+  return (
+    storeMatches(store, documents, manifestHash) &&
+    documents.every(
+      (document, index) =>
+        document.status === "completed" &&
+        document.name === expectedDocuments[index].name &&
+        document.hash === expectedDocuments[index].hash,
+    )
+  );
+}
+
+let selectedStore = null;
+const configuredStoreId = env.OPENAI_PROPOSAL_BRAINSTORM_RULES_VECTOR_STORE_ID?.trim() ?? "";
+if (configuredStoreId) {
+  try {
+    const configuredStore = await client.vectorStores.retrieve(configuredStoreId);
+    if (await validateStore(configuredStore)) selectedStore = configuredStore;
+  } catch {
+    selectedStore = null;
+  }
+}
+
+if (!selectedStore) {
+  for await (const store of client.vectorStores.list({ limit: 100 })) {
+    if (store.metadata?.manifest_hash !== manifestHash) continue;
+    if (await validateStore(store)) {
+      selectedStore = store;
+      break;
+    }
+  }
+}
+
+if (selectedStore) {
+  updateLocalStoreId(selectedStore.id);
+  console.log(JSON.stringify({ result: "REUSED", status: "completed", approvedFileCount: approvedFiles.length }));
+  process.exit(0);
+}
+
+const store = await client.vectorStores.create({
+  name: "Bextudio Creative Development Brainstorm approved rules v1",
+  metadata: {
+    agent_key: "CREATIVE_DEVELOPMENT_BRAINSTORM",
+    authority: "APPROVED",
+    rule_version: "creative-development-brainstorm-v1",
+    manifest_hash: manifestHash,
+  },
+});
+
+try {
+  const files = await Promise.all(
+    sourceDocuments.map(({ path, bytes }) =>
+      toFile(bytes, path.split("/").at(-1), { type: "text/markdown" }),
+    ),
+  );
+  const batch = await client.vectorStores.fileBatches.uploadAndPoll(store.id, { files, fileIds: [] });
+  if (batch.status !== "completed") {
+    throw new Error("The Stage 6 Brainstorm rule store did not finish indexing.");
+  }
+
+  const documents = await listStoreDocuments(client, store.id);
+  if (
+    documents.length !== expectedDocuments.length ||
+    !documents.every(
+      (document, index) =>
+        document.status === "completed" && document.name === expectedDocuments[index].name,
+    )
+  ) {
+    throw new Error("The Stage 6 Brainstorm rule store did not ingest exactly the approved Do/Don't files.");
+  }
+
+  for (const [index, document] of documents.entries()) {
+    await client.vectorStores.files.update(document.id, {
+      vector_store_id: store.id,
+      attributes: {
+        authority: "APPROVED",
+        agent_key: "CREATIVE_DEVELOPMENT_BRAINSTORM",
+        sha256: expectedDocuments[index].hash,
+      },
+    });
+  }
+
+  let sealed = false;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    if (await validateStore(await client.vectorStores.retrieve(store.id))) {
+      sealed = true;
+      break;
+    }
+    await wait(1_000);
+  }
+  if (!sealed) {
+    throw new Error("The Stage 6 Brainstorm rule store could not be sealed to its source manifest.");
+  }
+
+  updateLocalStoreId(store.id);
+  console.log(JSON.stringify({ result: "CREATED", status: "completed", approvedFileCount: approvedFiles.length }));
+} catch (error) {
+  await client.vectorStores.delete(store.id).catch(() => undefined);
+  throw error;
+}

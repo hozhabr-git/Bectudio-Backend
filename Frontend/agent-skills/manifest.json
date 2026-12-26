@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "agents": [
+    { "key": "IMAGE_GENERATOR", "name": "Graphic Designer", "dir": "IMAGE_GENERATOR", "service": "graphic-designer" },
+    { "key": "VIDEO_GENERATOR", "name": "Director", "dir": "VIDEO_GENERATOR", "service": "director" },
+    { "key": "CAMPAIGN_MAKER", "name": "Campaign Designer", "dir": "CAMPAIGN_MAKER", "service": "campaign-designer" },
+    { "key": "BRAND_DIGITAL_ACTIVATION", "name": "Brand Digital Twin", "dir": "BRAND_DIGITAL_ACTIVATION", "service": "brand-digital-twin" },
+    { "key": "STORY_TELLER", "name": "Story Teller", "dir": "STORY_TELLER", "service": "story-teller" },
+    { "key": "AVATAR", "name": "Brand Promoter", "dir": "AVATAR", "service": "brand-promoter" },
+    { "key": "DETAIL_DESIGN", "name": "Detail Design", "dir": "DETAIL_DESIGN", "service": "detail-design" },
+    { "key": "SECURE_CHAT", "name": "Secure chat", "dir": "SECURE_CHAT", "service": "secure-chat" },
+    { "key": "BEXLOGIX", "name": "BexLogix", "dir": "BEXLOGIX", "service": "bexlogix" }
+  ]
+}

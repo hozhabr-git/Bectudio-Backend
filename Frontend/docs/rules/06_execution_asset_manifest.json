@@ -1,0 +1,95 @@
+{
+  "authority": "APPROVED",
+  "evaluator": "EVALUATOR_6",
+  "ruleVersion": "evaluator-6-v2",
+  "rubricVersion": "execution-asset-rubric-v1",
+  "promptVersion": "inline-evaluator-6-v2",
+  "ruleContentHash": "3d9307eaa6317e9b8eb1aba1523c1f3871555072ad251cd5904ab4af70ffad68",
+  "sections": ["03", "04", "05", "05_5", "06"],
+  "createdBy": "PRODUCT_OWNER_TASK_2026-08-13",
+  "createdAt": "2026-08-13T00:43:42.000Z",
+  "approvedBy": "PRODUCT_OWNER_TASK_2026-08-13",
+  "approvedAt": "2026-08-13T00:43:42.000Z",
+  "upstreamRuntime": {
+    "section05": {
+      "version": "creative-foundation-v2",
+      "contentHash": "625bc64773ac25db87b95e26e1f2de6062dbcdccf8c80765b95f0a3ddc313631"
+    },
+    "section05_5": {
+      "version": "visual-development-v2",
+      "contentHash": "dab06a0a986190b85de421deea76758bb91f4634a82693194c194728261a473f"
+    }
+  },
+  "documents": [
+    {
+      "section": "03",
+      "kind": "DO_DONT",
+      "path": "docs/rules/03_campaign_strategy_do_dont_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "d870d49d1377bcd7fdfe11a6c865b78c7f633bf5a4d38a5e39ec6113b7590c94"
+    },
+    {
+      "section": "03",
+      "kind": "RUBRIC",
+      "path": "docs/rules/03_campaign_strategy_evaluator_rubric_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "02ec6b967d0debdaaae4d152c9323dc167a0a8fbdec15720d09761018d5d935c"
+    },
+    {
+      "section": "04",
+      "kind": "DO_DONT",
+      "path": "docs/rules/04_media_strategy_do_dont_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "0a669b3b29f700fbd0fd1aad44d787625dffed7b505a4225ed5ec8283fc43087"
+    },
+    {
+      "section": "04",
+      "kind": "RUBRIC",
+      "path": "docs/rules/04_media_strategy_evaluator_rubric_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "eb8529413fe22acbfb33e5b381ff34d69a23415f71c7736dcd358f6adbffcca5"
+    },
+    {
+      "section": "05",
+      "kind": "DO_DONT",
+      "path": "docs/rules/05_creative_strategy_do_dont_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "64eaf745ef4fe95b4fdfca22e0cf6f1ec6bd679520d85d74d1ff920cdefa996c"
+    },
+    {
+      "section": "05",
+      "kind": "RUBRIC",
+      "path": "docs/rules/05_creative_strategy_evaluator_rubric_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "b4c4756489cb7349638d1b1a47a9c973dffb57c236b16b15fea6ebb5d1f538cd"
+    },
+    {
+      "section": "05_5",
+      "kind": "DO_DONT",
+      "path": "docs/rules/05_5_visual_identity_do_dont_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "ae80246ccd6b61b945c07fc72cb5f03fe5734a8527f60e7ac41ef3eb23fbc2f9"
+    },
+    {
+      "section": "05_5",
+      "kind": "RUBRIC",
+      "path": "docs/rules/05_5_visual_identity_evaluator_rubric_fa.md",
+      "version": "git:93677739b76a072a2f83263b4b5d627e479c4e2b",
+      "hash": "dfea956092509e108fbab710c521a1704a9c2459527420adfaaf1258d3a8c724"
+    },
+    {
+      "section": "06",
+      "kind": "DO_DONT",
+      "path": "docs/rules/06_execution_asset_do_dont_fa.md",
+      "version": "execution-asset-do-dont-v1",
+      "hash": "81256bf8a21c5b38c492c04e1c06966526aca36eb1cb44e102a9aa7e66a3c7b9"
+    },
+    {
+      "section": "06",
+      "kind": "RUBRIC",
+      "path": "docs/rules/06_execution_asset_evaluator_rubric_fa.md",
+      "version": "execution-asset-rubric-v1",
+      "hash": "1331484b2d3b272bd19fc8b5a3a839e28251c47eadd726f888906e71759f6210"
+    }
+  ]
+}

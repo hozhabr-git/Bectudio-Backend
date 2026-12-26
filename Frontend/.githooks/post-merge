@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+if command -v node >/dev/null 2>&1 && [ -f scripts/generate-knowledge-base.mjs ]; then
+  node scripts/generate-knowledge-base.mjs
+fi

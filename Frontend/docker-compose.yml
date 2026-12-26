@@ -1,0 +1,193 @@
+# Bextudio production stack for https://app.bextudio.com
+#
+# Start with: sh docker/up.sh
+# That writes docker/.env on first run and passes it as the Compose env file.
+# Do not run `npx supabase start` at the same time: both stacks bind the
+# Supabase container names.
+
+name: bextudio
+
+include:
+  - path: docker/supabase/docker-compose.yml
+  - path: docker/supabase/docker-compose.s3.yml
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: https://app.bextudio.com
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+        # Empty lets the image build stamp its own id. Set this only when
+        # several app instances must share one publish.
+        NEXT_DEPLOYMENT_ID: ${NEXT_DEPLOYMENT_ID:-}
+    restart: unless-stopped
+    env_file:
+      - docker/.env
+    environment:
+      APP_BASE_URL: https://app.bextudio.com
+      ADMIN_BASE_URL: https://app.bextudio.com/admin
+      # Chat posts include the router tree and the session cookie. Node's
+      # default 16KB header limit rejects that request with HTTP 431.
+      NODE_OPTIONS: --max-http-header-size=65536
+      NEXT_PUBLIC_SUPABASE_URL: https://app.bextudio.com
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_JWKS_URL: https://app.bextudio.com/auth/v1/.well-known/jwks.json
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      ACTIVITY_LOG_DATABASE_PATH: /app/data/activity-log.sqlite
+    volumes:
+      - ./docker/certs:/certs:ro
+      - ./docker/higgsfield:/root/.config/higgsfield
+      - ./vip-skills:/app/vip-skills
+      - activity-data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      api-gw:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/certs:/certs:ro
+      - certbot-webroot:/var/www/certbot:ro
+    networks:
+      default:
+        aliases:
+          - app.bextudio.com
+    depends_on:
+      web:
+        condition: service_started
+      api-gw:
+        condition: service_healthy
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: postgres:17-alpine
+    restart: "no"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      SEED_QA_ADMIN: ${SEED_QA_ADMIN:-false}
+    volumes:
+      - ./supabase/migrations:/migrations:ro
+      - ./supabase/seeds:/seeds:ro
+      - ./docker/supabase/migrate.sh:/migrate.sh:ro
+    entrypoint: ["/bin/sh", "/migrate.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  # Published only through nginx. Studio, Postgres, and the MinIO console stay
+  # on the host loopback.
+  api-gw:
+    ports: !override []
+
+  studio:
+    ports: !override
+      - "127.0.0.1:54323:3000"
+
+  supavisor:
+    ports: !override
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:6543:6543"
+
+  minio:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 15s
+
+  minio-createbucket:
+    restart: on-failure
+
+  storage:
+    depends_on:
+      minio:
+        condition: service_healthy
+      minio-createbucket:
+        condition: service_completed_successfully
+    environment:
+      # Generated images, video, and documents go through Storage into MinIO.
+      # Credentials come from MINIO_ROOT_USER and MINIO_ROOT_PASSWORD.
+      FILE_SIZE_LIMIT: "536870912"
+      STORAGE_BACKEND: s3
+      GLOBAL_S3_BUCKET: ${GLOBAL_S3_BUCKET}
+      GLOBAL_S3_ENDPOINT: http://minio:9000
+      GLOBAL_S3_PROTOCOL: http
+      GLOBAL_S3_FORCE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      REGION: ${REGION}
+
+  db:
+    healthcheck:
+      start_period: 60s
+      retries: 30
+    volumes: !override
+      - ./docker/supabase/volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
+      - ./docker/supabase/volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:Z
+      - ./docker/supabase/volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      - ./docker/supabase/volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      - db-data:/var/lib/postgresql/data:Z
+      - ./docker/supabase/volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:Z
+      - ./docker/supabase/volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:Z
+      - ./docker/supabase/volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:Z
+      - db-config:/etc/postgresql-custom
+
+volumes:
+  redis-data:
+  db-data:
+  activity-data:
+  certbot-webroot:

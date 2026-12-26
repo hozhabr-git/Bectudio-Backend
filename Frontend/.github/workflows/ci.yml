@@ -1,0 +1,44 @@
+name: CI
+
+# Enforce the quality gate before code reaches prod. Vercel deploys main,
+# so without this a commit that breaks lint/typecheck/tests (or drifts the
+# migration bundles) would deploy unchecked. Enable branch protection on main
+# and require this check before merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22" # match package.json / .nvmrc (pdfjs needs Node 22+)
+          cache: npm
+      - run: npm ci
+      # db:check-bundles && lint && typecheck && test:unit — no secrets needed.
+      - run: npm run verify
+
+  smoke:
+    runs-on: ubuntu-latest
+    # Placeholder env so pages render. The smoke specs assert unauthenticated
+    # redirects, the 404 page, and a *degraded* (503) /api/health response —
+    # none need a real backend, and real calls fail fast against these, which
+    # the specs tolerate.
+    env:
+      APP_BASE_URL: http://127.0.0.1:3000
+      ADMIN_BASE_URL: http://127.0.0.1:3000/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # playwright.config webServer starts `npm run dev` and waits for it; in CI
+      # (CI=true is set by Actions) it won't reuse an existing server.
+      - run: npm run test:smoke

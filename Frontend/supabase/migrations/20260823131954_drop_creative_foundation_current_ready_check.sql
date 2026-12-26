@@ -1,0 +1,2 @@
+alter table public.campaign_creative_foundation_snapshots
+  drop constraint campaign_creative_foundation_snapshots_current_ready_check;
