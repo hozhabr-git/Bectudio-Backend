@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMinSize, IsArray, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -14,7 +14,7 @@ export class AgentKeysDto {
   agentKeys!: string[];
 }
 
-export class CreateTeamMemberDto extends AgentKeysDto {
+export class CreateTeamMemberDto {
   @ApiProperty()
   @Transform(trim)
   @IsString()
@@ -33,9 +33,21 @@ export class CreateTeamMemberDto extends AgentKeysDto {
   @MinLength(12)
   @MaxLength(128)
   password!: string;
+
+  @ApiPropertyOptional({ enum: ['brand_owner', 'brand_member'] })
+  @IsOptional()
+  @IsIn(['brand_owner', 'brand_member'])
+  role?: 'brand_owner' | 'brand_member';
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  agentKeys?: string[];
 }
 
-export class InviteTeamMemberDto extends AgentKeysDto {
+export class InviteTeamMemberDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(trim)
@@ -48,6 +60,18 @@ export class InviteTeamMemberDto extends AgentKeysDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @ApiPropertyOptional({ enum: ['brand_owner', 'brand_member'] })
+  @IsOptional()
+  @IsIn(['brand_owner', 'brand_member'])
+  role?: 'brand_owner' | 'brand_member';
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  agentKeys?: string[];
 }
 
 export class PreviewInviteDto {

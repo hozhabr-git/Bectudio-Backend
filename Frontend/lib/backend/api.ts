@@ -28,7 +28,8 @@ export async function backendFetch<T>(
   init?: RequestInit & { token?: string | null },
 ) {
   const headers = new Headers(init?.headers);
-  if (!headers.has("Content-Type") && init?.body) headers.set("Content-Type", "application/json");
+  if (!headers.has("Content-Type") && init?.body && !(init.body instanceof FormData))
+    headers.set("Content-Type", "application/json");
   if (init?.token) headers.set("Authorization", `Bearer ${init.token}`);
   let response: Response;
   try {

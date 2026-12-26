@@ -24,6 +24,7 @@ import { AdminModule } from './components/admin/admin.module';
 import { BrandsModule } from './components/brands/brands.module';
 import { IntakeModule } from './components/intake/intake.module';
 import { BrainModule } from './components/brain/brain.module';
+import { BrainCanvasModule } from './components/brain-canvas/brain-canvas.module';
 import { DemoRequestsModule } from './components/demo-requests/demo-requests.module';
 import { VipSkillsModule } from './components/vip-skills/vip-skills.module';
 import { DemoRequestEntity } from './database/demo-request.entity';
@@ -39,6 +40,13 @@ import { PublicModule } from './components/public/public.module';
 import { I18nModule } from './i18n/i18n.module';
 import { ActivityEventEntity } from './database/activity-log.entity';
 import { BrandMemberAgentEntity, TeamInviteEntity } from './database/team.entity';
+import {
+  BrainCanvasBrandEntity,
+  BrainCanvasEntity,
+  BrainCanvasFileEntity,
+  BrainCanvasPartEntity,
+  BrainCanvasSyncEntity,
+} from './database/brain-canvas.entity';
 import { ActivityModule } from './components/activity/activity.module';
 import { TeamModule } from './components/team/team.module';
 import { HealthController } from './components/health/health.controller';
@@ -80,6 +88,11 @@ import { HealthController } from './components/health/health.controller';
           BrandVipSkillAssignmentEntity,
           BrandMemberAgentEntity,
           TeamInviteEntity,
+          BrainCanvasEntity,
+          BrainCanvasPartEntity,
+          BrainCanvasFileEntity,
+          BrainCanvasBrandEntity,
+          BrainCanvasSyncEntity,
         ],
         synchronize: false,
         retryAttempts: 3,
@@ -126,6 +139,7 @@ import { HealthController } from './components/health/health.controller';
     BrandsModule,
     IntakeModule,
     BrainModule,
+    BrainCanvasModule,
     DemoRequestsModule,
     VipSkillsModule,
     ActivityModule,

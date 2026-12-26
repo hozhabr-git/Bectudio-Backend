@@ -9,18 +9,26 @@ import { api } from "@/lib/api";
 
 type BrandOption = { id: string; name: string };
 type AgentOption = { key: string; name: string };
-type TeamMember = { userId: string; email: string; name: string; agentKeys: string[] };
-type TeamInvite = { id: string; email: string; name: string | null; agentKeys: string[]; expiresAt: string };
+type TeamMember = { userId: string; email: string; name: string; role: string; agentKeys: string[] };
+type TeamInvite = { id: string; email: string; name: string | null; role?: string; agentKeys: string[]; expiresAt: string };
 type TeamPayload = { members: TeamMember[]; invites: TeamInvite[] };
+type MemberRole = "brand_owner" | "brand_member";
+
+function roleLabel(role: string) {
+  return role === "brand_owner" || role === "OWNER" ? "Brand owner" : "Sub user";
+}
 
 export function TeamDesk({
   brands,
   agents,
+  allowOwnerRole = false,
 }: {
   brands: BrandOption[];
   agents: AgentOption[];
+  allowOwnerRole?: boolean;
 }) {
   const [brandId, setBrandId] = useState(brands[0]?.id ?? "");
+  const [role, setRole] = useState<MemberRole>("brand_member");
   const [sendEmail, setSendEmail] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,6 +38,7 @@ export function TeamDesk({
   const [message, setMessage] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
   const [pending, setPending] = useState(false);
+  const ownerRole = allowOwnerRole && role === "brand_owner";
 
   useEffect(() => {
     if (!brandId) return;
@@ -48,16 +57,26 @@ export function TeamDesk({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!brandId || selected.length === 0) {
-      setMessage("Choose a brand and at least one skill.");
+    if (!brandId) {
+      setMessage("Choose a brand.");
+      return;
+    }
+    if (!ownerRole && selected.length === 0) {
+      setMessage("Choose at least one skill for a sub user.");
       return;
     }
     setPending(true);
     setInviteUrl("");
     const path = sendEmail ? `brands/${brandId}/team/invites` : `brands/${brandId}/team`;
     const body = sendEmail
-      ? { name, email, agentKeys: selected }
-      : { name, email, password, agentKeys: selected };
+      ? { name, email, role: ownerRole ? "brand_owner" : "brand_member", agentKeys: ownerRole ? [] : selected }
+      : {
+          name,
+          email,
+          password,
+          role: ownerRole ? "brand_owner" : "brand_member",
+          agentKeys: ownerRole ? [] : selected,
+        };
     const result = await api<{ message?: string; inviteUrl?: string }>(path, {
       method: "POST",
       headers: { "X-Brand-Id": brandId },
@@ -92,6 +111,20 @@ export function TeamDesk({
               ))}
             </select>
           </label>
+          {allowOwnerRole ? (
+            <label className="space-y-2 text-sm">
+              <Label htmlFor="team-role">Role</Label>
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                id="team-role"
+                onChange={(event) => setRole(event.target.value as MemberRole)}
+                value={role}
+              >
+                <option value="brand_owner">Brand owner</option>
+                <option value="brand_member">Sub user</option>
+              </select>
+            </label>
+          ) : null}
           <label className="space-y-2 text-sm">
             <Label htmlFor="team-name">Name</Label>
             <Input id="team-name" onChange={(event) => setName(event.target.value)} required value={name} />
@@ -133,21 +166,25 @@ export function TeamDesk({
             license-key link. They open that link, choose a password, and sign in.
           </p>
         </div>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Skills</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {agents.map((agent) => (
-              <label className="flex items-center gap-2 text-sm" key={agent.key}>
-                <input
-                  checked={selected.includes(agent.key)}
-                  onChange={() => toggle(agent.key)}
-                  type="checkbox"
-                />
-                {agent.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {ownerRole ? (
+          <p className="text-sm text-muted-foreground">A brand owner can use every skill on that brand.</p>
+        ) : (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Skills</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {agents.map((agent) => (
+                <label className="flex items-center gap-2 text-sm" key={agent.key}>
+                  <input
+                    checked={selected.includes(agent.key)}
+                    onChange={() => toggle(agent.key)}
+                    type="checkbox"
+                  />
+                  {agent.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
         {inviteUrl ? (
           <p className="break-all text-sm">
@@ -160,16 +197,19 @@ export function TeamDesk({
       </form>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Team</h2>
+        <h2 className="text-lg font-semibold">Members</h2>
         {team.members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No team accounts on this brand yet.</p>
+          <p className="text-sm text-muted-foreground">No accounts on this brand yet.</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {team.members.map((member) => (
               <li className="px-4 py-3 text-sm" key={member.userId}>
                 <p className="font-medium">{member.name}</p>
                 <p className="text-muted-foreground">{member.email}</p>
-                <p className="mt-1">{member.agentKeys.join(", ") || "No skills"}</p>
+                <p className="mt-1">{roleLabel(member.role)}</p>
+                {member.role === "brand_owner" || member.role === "OWNER" ? null : (
+                  <p className="mt-1">{member.agentKeys.join(", ") || "No skills"}</p>
+                )}
               </li>
             ))}
           </ul>
@@ -178,7 +218,8 @@ export function TeamDesk({
           <ul className="space-y-2 text-sm text-muted-foreground">
             {team.invites.map((invite) => (
               <li key={invite.id}>
-                Pending link for {invite.email} · {invite.agentKeys.join(", ")}
+                Pending link for {invite.email} · {roleLabel(invite.role ?? "brand_member")}
+                {invite.agentKeys.length ? ` · ${invite.agentKeys.join(", ")}` : ""}
               </li>
             ))}
           </ul>

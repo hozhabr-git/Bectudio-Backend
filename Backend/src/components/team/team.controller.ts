@@ -27,21 +27,21 @@ export class BrandTeamController {
   @BrandOwner()
   @Post('team')
   create(
-    @CurrentUser('id') actorId: string,
+    @CurrentUser() user: User,
     @Param('brandId', ParseUUIDPipe) brandId: string,
     @Body() dto: CreateTeamMemberDto,
   ) {
-    return this.team.createMember(actorId, brandId, dto);
+    return this.team.createMember(user.id, brandId, dto, user.superAdmin);
   }
 
   @BrandOwner()
   @Post('team/invites')
   invite(
-    @CurrentUser('id') actorId: string,
+    @CurrentUser() user: User,
     @Param('brandId', ParseUUIDPipe) brandId: string,
     @Body() dto: InviteTeamMemberDto,
   ) {
-    return this.team.invite(actorId, brandId, dto);
+    return this.team.invite(user.id, brandId, dto, user.superAdmin);
   }
 }
 

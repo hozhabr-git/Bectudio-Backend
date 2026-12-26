@@ -26,5 +26,6 @@ import { BrainService } from './brain.service';
   ],
   controllers: [AdminBrainController, BrainController, CatalogController, BrandCatalogController],
   providers: [BrainService, BrandAccessGuard],
+  exports: [BrainService],
 })
 export class BrainModule {}

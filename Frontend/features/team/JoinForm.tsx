@@ -66,7 +66,11 @@ export function JoinForm() {
         <h1 className="text-2xl font-semibold">Join {preview?.brandName ?? "the brand"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           This link is your license key. Choose a password to sign in.
-          {preview ? ` Skills: ${preview.agents.map((agent) => agent.name).join(", ")}.` : ""}
+          {preview?.agents.length
+            ? ` Skills: ${preview.agents.map((agent) => agent.name).join(", ")}.`
+            : preview
+              ? " This account is the brand owner."
+              : ""}
         </p>
       </div>
       <label className="block space-y-2 text-sm">

@@ -20,6 +20,7 @@ export class TeamInviteEntity {
   @Column({ type: 'varchar', length: 100, nullable: true }) name!: string | null;
   @Column({ name: 'token_hash', unique: true, length: 64 }) tokenHash!: string;
   @Column({ name: 'agent_keys', type: 'jsonb', default: () => "'[]'" }) agentKeys!: string[];
+  @Column({ type: 'varchar', length: 40, default: 'brand_member' }) role!: string;
   @Column({ type: 'varchar', length: 40, default: 'PENDING' }) status!: string;
   @Column({ name: 'expires_at', type: 'timestamptz' }) expiresAt!: Date;
   @Column({ name: 'created_by', type: 'uuid', nullable: true }) createdBy!: string | null;

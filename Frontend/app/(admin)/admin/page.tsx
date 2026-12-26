@@ -162,7 +162,7 @@ export default async function AdminPage() {
               <Button asChild className="justify-start gap-2" size="lg">
                 <Link href="/admin/brands">
                   <Building2Icon className="size-4" />
-                  Brands &amp; Members
+                  Add brand
                 </Link>
               </Button>
               <Button asChild className="justify-start gap-2" size="lg">
@@ -172,9 +172,9 @@ export default async function AdminPage() {
                 </Link>
               </Button>
               <Button asChild className="justify-start gap-2" size="lg">
-                <Link href="/admin/team">
+                <Link href="/admin/members">
                   <UsersIcon className="size-4" />
-                  Assign team agents
+                  Add member
                 </Link>
               </Button>
               <Button
@@ -320,9 +320,9 @@ export default async function AdminPage() {
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
               <Button asChild className="justify-start gap-2" size="lg">
-                <Link href="/admin/brain-build">
+                <Link href="/admin/brain-canvas">
                   <CpuIcon className="size-4" />
-                  Brain Build
+                  Brain and canvas builder
                 </Link>
               </Button>
             </div>
@@ -422,6 +422,17 @@ export default async function AdminPage() {
                 <Link href="/admin/activity">
                   <ScrollTextIcon className="size-4" />
                   Activity log
+                </Link>
+              </Button>
+              <Button
+                asChild
+                className="justify-start gap-2"
+                size="lg"
+                variant="outline"
+              >
+                <Link href="/admin/activity?area=login">
+                  <ScrollTextIcon className="size-4" />
+                  Audit login
                 </Link>
               </Button>
               <Button

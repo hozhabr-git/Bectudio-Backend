@@ -1,9 +1,13 @@
+import { Suspense } from "react";
+
 import { AdminBackBar } from "@/components/app/AdminBackBar";
+import { AdminSidebar } from "@/components/app/AdminSidebar";
 import { AuthOutlet } from "@/components/auth/AuthOutlet";
 import { AdminThemeProvider, AdminThemeToggle } from "@/components/app/AdminTheme";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { requireUserProfile } from "@/features/auth/queries";
+import { isPlatformOwnerProfile } from "@/features/auth/roles";
 import {
   getUnreadNotificationCount,
   listNotificationsForProfile,
@@ -17,6 +21,7 @@ export default async function AdminSectionLayout({
   // Internal staff have no brand membership, so the client app shell (and its
   // bell) never renders for them — surface their INTERNAL_TEAM inbox here.
   const { profile } = await requireUserProfile("/admin");
+  const platformOwner = isPlatformOwnerProfile(profile);
   const access = await getBrandAccessSummaryForProfile(profile.id).catch(
     () => null,
   );
@@ -38,18 +43,27 @@ export default async function AdminSectionLayout({
   return (
     <AuthOutlet nextPath="/admin">
       <AdminThemeProvider>
-      <AdminBackBar
-        actions={
-          <>
-            <AdminThemeToggle />
-            <NotificationsBell
-              notifications={notifications}
-              unreadCount={unreadCount}
+        <div className="flex min-h-svh">
+          {platformOwner ? (
+            <Suspense fallback={<aside className="w-64 shrink-0 border-r border-border" />}>
+              <AdminSidebar />
+            </Suspense>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <AdminBackBar
+              actions={
+                <>
+                  <AdminThemeToggle />
+                  <NotificationsBell
+                    notifications={notifications}
+                    unreadCount={unreadCount}
+                  />
+                </>
+              }
             />
-          </>
-        }
-      />
-      {children}
+            {children}
+          </div>
+        </div>
       </AdminThemeProvider>
     </AuthOutlet>
   );

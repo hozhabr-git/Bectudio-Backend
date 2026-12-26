@@ -30,9 +30,17 @@ import { Brain1700000000005 } from './migrations/1700000000005-Brain';
 import { DemoRequests1700000000006 } from './migrations/1700000000006-DemoRequests';
 import { VipSkills1700000000007 } from './migrations/1700000000007-VipSkills';
 import { TeamAgents1700000000008 } from './migrations/1700000000008-TeamAgents';
+import { BrainCanvas1700000000009 } from './migrations/1700000000009-BrainCanvas';
 import { DemoRequestEntity } from './demo-request.entity';
 import { BrandVipSkillAssignmentEntity, VipSkillEntity } from './vip-skill.entity';
 import { BrandMemberAgentEntity, TeamInviteEntity } from './team.entity';
+import {
+  BrainCanvasBrandEntity,
+  BrainCanvasEntity,
+  BrainCanvasFileEntity,
+  BrainCanvasPartEntity,
+  BrainCanvasSyncEntity,
+} from './brain-canvas.entity';
 config({ path: envFile, quiet: true });
 const env = validateEnvironment(process.env);
 export default new DataSource({
@@ -60,6 +68,11 @@ export default new DataSource({
     BrandVipSkillAssignmentEntity,
     BrandMemberAgentEntity,
     TeamInviteEntity,
+    BrainCanvasEntity,
+    BrainCanvasPartEntity,
+    BrainCanvasFileEntity,
+    BrainCanvasBrandEntity,
+    BrainCanvasSyncEntity,
   ],
   migrations: [
     InitialUsers1700000000000,
@@ -71,6 +84,7 @@ export default new DataSource({
     DemoRequests1700000000006,
     VipSkills1700000000007,
     TeamAgents1700000000008,
+    BrainCanvas1700000000009,
   ],
   synchronize: false,
 });

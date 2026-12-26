@@ -46,7 +46,7 @@ export default async function AdminActivityPage({
             User activity
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-normal">
-            Activity log
+            {area === "login" ? "Audit login" : "Activity log"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Signed in as {user.email ?? profile.email}. Logins and the steps

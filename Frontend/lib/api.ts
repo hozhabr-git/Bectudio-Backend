@@ -78,7 +78,8 @@ export async function api<T>(
 ) {
   const route = routeOf(path);
   const headers = new Headers(init?.headers);
-  if (init?.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
   const token = init?.auth === false || anonymousPaths.has(route) ? null : (init?.token ?? readApiToken());
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;

@@ -22,6 +22,7 @@ import { Brain1700000000005 } from '../src/database/migrations/1700000000005-Bra
 import { DemoRequests1700000000006 } from '../src/database/migrations/1700000000006-DemoRequests';
 import { VipSkills1700000000007 } from '../src/database/migrations/1700000000007-VipSkills';
 import { TeamAgents1700000000008 } from '../src/database/migrations/1700000000008-TeamAgents';
+import { BrainCanvas1700000000009 } from '../src/database/migrations/1700000000009-BrainCanvas';
 import { hashPassword } from '../src/helper/password';
 import { setup } from '../src/setup';
 import { TokenService } from '../src/helper/token.service';
@@ -68,6 +69,7 @@ describe('API integration with real PostgreSQL', () => {
         DemoRequests1700000000006,
         VipSkills1700000000007,
         TeamAgents1700000000008,
+        BrainCanvas1700000000009,
       ],
       synchronize: false,
     });

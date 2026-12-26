@@ -1,9 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'node:crypto';
 import { In, Repository } from 'typeorm';
-import { BRAND_MEMBER_ROLE, isBrandOwnerRole } from '../../helper/access';
+import { BRAND_MEMBER_ROLE, BRAND_OWNER_ROLE, isBrandOwnerRole } from '../../helper/access';
 import { hashPassword } from '../../helper/password';
 import { TokenService } from '../../helper/token.service';
 import { createRefreshToken, hashRefreshToken } from '../../helper/refresh-token';
@@ -39,7 +39,7 @@ export class TeamService {
   async list(brandId: string) {
     const brand = await this.requireBrand(brandId);
     const memberships = await this.memberships.find({ where: { brandId, status: 'ACTIVE' } });
-    const memberIds = memberships.filter((row) => !isBrandOwnerRole(row.role)).map((row) => row.userId);
+    const memberIds = memberships.map((row) => row.userId);
     const users = memberIds.length ? await this.users.find({ where: { id: In(memberIds) } }) : [];
     const assigned = memberIds.length ? await this.assignments.find({ where: { brandId, userId: In(memberIds) } }) : [];
     const pending = await this.invites.find({ where: { brandId, status: 'PENDING' }, order: { createdAt: 'DESC' } });
@@ -56,6 +56,7 @@ export class TeamService {
         id: invite.id,
         email: invite.email,
         name: invite.name,
+        role: invite.role || BRAND_MEMBER_ROLE,
         agentKeys: invite.agentKeys,
         expiresAt: invite.expiresAt.toISOString(),
       })),
@@ -70,9 +71,10 @@ export class TeamService {
     return { unrestricted: false, agentKeys: assigned.map((row) => row.agentKey) };
   }
 
-  async createMember(actorId: string, brandId: string, dto: CreateTeamMemberDto) {
+  async createMember(actorId: string, brandId: string, dto: CreateTeamMemberDto, superAdmin: boolean) {
     const brand = await this.requireBrand(brandId);
-    const agentKeys = await this.knownAgentKeys(dto.agentKeys);
+    const role = this.roleFor(dto.role, dto.agentKeys, superAdmin);
+    const agentKeys = isBrandOwnerRole(role) ? [] : await this.knownAgentKeys(dto.agentKeys);
     let user = await this.users.findOne({ where: { email: dto.email } });
     let created = false;
     if (!user) {
@@ -88,7 +90,7 @@ export class TeamService {
       );
       created = true;
     }
-    await this.attachMember(brandId, user.id, actorId, agentKeys);
+    await this.attachMember(brandId, user.id, actorId, agentKeys, role);
     await this.activity.record({
       event: 'team_member_created',
       area: 'team',
@@ -96,23 +98,25 @@ export class TeamService {
       brandId: brand.id,
       brandName: brand.name,
       stepKey: 'account',
-      stepLabel: created ? 'Created a team account' : 'Assigned agents to an existing account',
-      detail: { memberEmail: user.email, agents: agentKeys.join(',') },
+      stepLabel: created ? 'Created a team account' : 'Assigned a brand account',
+      detail: { memberEmail: user.email, role, agents: agentKeys.join(',') },
     });
     return {
       userId: user.id,
       email: user.email,
       created,
+      role,
       agentKeys,
       message: created
         ? `${user.email} can sign in with the password you set. No license key is required.`
-        : `${user.email} already has an account. Their skills were updated and their password was left unchanged.`,
+        : `${user.email} already has an account. Their brand role was updated and their password was left unchanged.`,
     };
   }
 
-  async invite(actorId: string, brandId: string, dto: InviteTeamMemberDto) {
+  async invite(actorId: string, brandId: string, dto: InviteTeamMemberDto, superAdmin: boolean) {
     const brand = await this.requireBrand(brandId);
-    const agentKeys = await this.knownAgentKeys(dto.agentKeys);
+    const role = this.roleFor(dto.role, dto.agentKeys, superAdmin);
+    const agentKeys = isBrandOwnerRole(role) ? [] : await this.knownAgentKeys(dto.agentKeys);
     const token = randomBytes(32).toString('base64url');
     await this.invites.save(
       this.invites.create({
@@ -121,6 +125,7 @@ export class TeamService {
         name: dto.name?.trim() || null,
         tokenHash: tokenHash(token),
         agentKeys,
+        role,
         status: 'PENDING',
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         createdBy: actorId,
@@ -157,10 +162,13 @@ export class TeamService {
   async preview(token: string) {
     const invite = await this.openInvite(token);
     const brand = await this.requireBrand(invite.brandId);
-    const agents = await this.agents.find({ where: { key: In(invite.agentKeys) } });
+    const agents = invite.agentKeys.length
+      ? await this.agents.find({ where: { key: In(invite.agentKeys) } })
+      : [];
     return {
       email: invite.email,
       name: invite.name,
+      role: invite.role || BRAND_MEMBER_ROLE,
       brandName: brand.name,
       expiresAt: invite.expiresAt.toISOString(),
       agents: agents.map((agent) => ({ key: agent.key, name: agent.name })),
@@ -191,7 +199,7 @@ export class TeamService {
       await this.users.update(user.id, { name: dto.name, passwordHash, passwordAlgo: 'argon2' });
       user.name = dto.name;
     }
-    await this.attachMember(invite.brandId, user.id, invite.createdBy, invite.agentKeys);
+    await this.attachMember(invite.brandId, user.id, invite.createdBy, invite.agentKeys, invite.role || BRAND_MEMBER_ROLE);
     await this.invites.update(invite.id, { status: 'ACCEPTED', acceptedBy: user.id });
     await this.activity.record({
       event: 'team_invite_accepted',
@@ -227,31 +235,55 @@ export class TeamService {
     };
   }
 
-  private async attachMember(brandId: string, userId: string, actorId: string | null, agentKeys: string[]) {
-    const existing = await this.memberships.findOne({ where: { brandId, userId, status: 'ACTIVE' } });
-    if (existing && isBrandOwnerRole(existing.role))
+  private roleFor(role: string | undefined, agentKeys: string[] | undefined, superAdmin: boolean) {
+    const next = role === BRAND_OWNER_ROLE ? BRAND_OWNER_ROLE : BRAND_MEMBER_ROLE;
+    if (next === BRAND_OWNER_ROLE && !superAdmin)
+      throw new ForbiddenException('Only an admin can assign a brand owner.');
+    if (next === BRAND_MEMBER_ROLE && !(agentKeys ?? []).some((key) => key.trim()))
+      throw new BadRequestException('Choose at least one skill for a sub user.');
+    return next;
+  }
+
+  private async attachMember(
+    brandId: string,
+    userId: string,
+    actorId: string | null,
+    agentKeys: string[],
+    role: string,
+  ) {
+    const memberships = await this.memberships.find({ where: { brandId, status: 'ACTIVE' } });
+    const existing = memberships.find((row) => row.userId === userId);
+    if (isBrandOwnerRole(role)) {
+      const otherOwner = memberships.find((row) => isBrandOwnerRole(row.role) && row.userId !== userId);
+      if (otherOwner) throw new ConflictException('This brand already has an owner.');
+    } else if (existing && isBrandOwnerRole(existing.role)) {
       throw new ConflictException('That account is already the brand owner.');
+    }
     if (!existing) {
       await this.memberships.save(
         this.memberships.create({
           brandId,
           userId,
-          role: BRAND_MEMBER_ROLE,
+          role,
           status: 'ACTIVE',
           invitedBy: actorId,
         }),
       );
+    } else if (existing.role !== role) {
+      existing.role = role;
+      await this.memberships.save(existing);
     }
     await this.assignments.delete({ brandId, userId });
-    if (agentKeys.length) {
+    if (!isBrandOwnerRole(role) && agentKeys.length) {
       await this.assignments.save(
         agentKeys.map((agentKey) => this.assignments.create({ brandId, userId, agentKey, assignedBy: actorId })),
       );
     }
   }
 
-  private async knownAgentKeys(keys: string[]) {
-    const unique = [...new Set(keys.map((key) => key.trim()).filter(Boolean))];
+  private async knownAgentKeys(keys: string[] | undefined) {
+    const unique = [...new Set((keys ?? []).map((key) => key.trim()).filter(Boolean))];
+    if (!unique.length) return [];
     const agents = await this.agents.find({ where: { key: In(unique), isActive: true } });
     if (agents.length !== unique.length) throw new NotFoundException('One of the selected agents is not available.');
     return agents.map((agent) => agent.key);

@@ -548,10 +548,10 @@ export function Sidebar({
 
             {canManageTeam ? (
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip="Team">
+                <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip="Add member to brand">
                   <Link href="/admin/team">
                     <UsersIcon />
-                    <span>Team</span>
+                    <span>Add member to brand</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
