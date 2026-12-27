@@ -617,8 +617,6 @@ export function AgentChatPanel({
   skillLines?: readonly string[];
   initialChatIndex?: SkillChatIndex | null;
 }) {
-  const { locale, t } = useI18n();
-  const agentName = localizeAgentName(agent.key, agent.name, locale);
   const memoryKey = brandChat ? "BRAND_CHAT" : vipSkillKey || agent.key;
   const pageKey =
     brandId && userId ? `${brandId}:${userId}:${memoryKey}` : memoryKey;
@@ -851,6 +849,8 @@ function AgentChatSession({
   onDeleteChat: (id: string) => void;
   skillLines?: readonly string[];
 }) {
+  const { locale, t } = useI18n();
+  const agentName = localizeAgentName(agent.key, agent.name, locale);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
