@@ -211,6 +211,7 @@ export function QuestionRenderer({
   const isFocusedRef = useRef(false);
   const focusOnNextEditRef = useRef(false);
   const focusTimeoutRef = useRef<number | null>(null);
+  const voiceBaseValueRef = useRef<IntakeAnswerValue | undefined>(undefined);
   const kind = resolveQuestionInputKind(question.inputType);
   const options = useMemo(
     () => parseQuestionOptions(question.validationSchema),
@@ -430,7 +431,12 @@ export function QuestionRenderer({
   }
 
   function applySpokenTranscript(spoken: string) {
-    const nextValue = spokenAnswerValue(question, spoken, completionValue);
+    const baseValue =
+      voiceBaseValueRef.current === undefined
+        ? completionValue
+        : voiceBaseValueRef.current;
+    const nextValue = spokenAnswerValue(question, spoken, baseValue);
+    voiceBaseValueRef.current = undefined;
     if (nextValue === null) return;
 
     if (isTextKind) {
@@ -447,6 +453,16 @@ export function QuestionRenderer({
       setLocalValue(nextValue);
     }
     save(nextValue);
+  }
+
+  function applySpokenPartial(spoken: string) {
+    if (!isTextKind) return;
+    const baseValue =
+      voiceBaseValueRef.current === undefined
+        ? completionValue
+        : voiceBaseValueRef.current;
+    const nextValue = spokenAnswerValue(question, spoken, baseValue);
+    if (nextValue !== null) setLocalValue(nextValue);
   }
 
   function handleDone() {
@@ -723,9 +739,11 @@ export function QuestionRenderer({
       <div className="mt-4 flex justify-center">
         <QuestionVoiceControl
           onStart={() => {
+            voiceBaseValueRef.current = completionValue;
             onEdit?.(question.id);
             setIsEditing(true);
           }}
+          onPartialTranscript={applySpokenPartial}
           onTranscript={applySpokenTranscript}
         />
       </div>

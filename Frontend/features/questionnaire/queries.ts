@@ -617,7 +617,7 @@ export async function getIntakeSubmissionsForAdmin(): Promise<
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("intake_snapshots")
-    .select("id, brand_id, created_at, brands(name)")
+    .select("id, brand_id, created_at, snapshot_json, brands(name)")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -629,6 +629,7 @@ export async function getIntakeSubmissionsForAdmin(): Promise<
       id: string;
       brand_id: string;
       created_at: string | null;
+      snapshot_json: IntakeSnapshotJson;
       brands: RelatedRecord<{ name: string }>;
     }>
   ).map((row) => ({
@@ -636,5 +637,6 @@ export async function getIntakeSubmissionsForAdmin(): Promise<
     brandId: row.brand_id,
     brandName: firstRelated(row.brands)?.name ?? "Unknown brand",
     submittedAt: row.created_at,
+    snapshot: row.snapshot_json,
   }));
 }

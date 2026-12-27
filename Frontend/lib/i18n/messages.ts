@@ -9,11 +9,14 @@ export const messages = {
     "nav.brainInfo": "Brain info",
     "nav.studios": "Studios",
     "nav.studio": "Studio",
+    "nav.socialNetworks": "Social & Social Networks",
+    "nav.architecture": "Architecture",
+    "nav.metaverse": "Metaverse",
     "nav.campaignStudio": "Campaign Studio",
     "nav.administration": "Administration",
     "nav.inviteMember": "Invite Member",
     "nav.usage": "Usage & Budget",
-    "nav.brandOwnerNote": "Brand owner note",
+    "nav.brandOwnerNote": "Brand owner considerations in the process",
     "nav.documents": "Documents",
     "nav.settings": "Settings",
     "nav.addMember": "Add member to brand",
@@ -33,6 +36,11 @@ export const messages = {
     "nav.language": "Language",
     "nav.persian": "فارسی",
     "nav.english": "English",
+
+    "service.eyebrow": "Bextudio service",
+    "service.preparing":
+      "This service workspace is being prepared and will be available here.",
+    "service.backHome": "Back to home",
 
     "auth.signIn": "Sign in",
     "auth.email": "Email",
@@ -70,7 +78,7 @@ export const messages = {
     "home.body":
       "The Integrated Brand Brain holds {brand}'s approved knowledge. Every agent plugs into it — so everything they create stays unmistakably on-brand.",
     "home.cta": "Open Integrated Brand Brain",
-    "home.ownerNote": "Brand owner note",
+    "home.ownerNote": "Brand owner considerations in the process",
     "home.addNote": "Add a note for this brand by typing or speaking.",
     "home.noNote": "The brand owner has not added a note yet.",
     "home.editNote": "Edit note",
@@ -95,7 +103,7 @@ export const messages = {
     "settings.comingSoonBody":
       "More workspace and account preferences will appear here.",
 
-    "note.title": "Brand owner note",
+    "note.title": "Brand owner considerations in the process",
     "note.eyebrow": "Brand",
     "note.editSubtitle":
       "Add a note for this brand by typing or speaking. The same note is visible to the brand team and in the admin panel.",
@@ -112,6 +120,10 @@ export const messages = {
       "Voice input is not available in this browser. Type the note instead.",
     "note.voiceStopped": "Voice input stopped. You can try again or type the note.",
     "note.empty": "The brand owner has not added a note yet.",
+    "pwa.download": "Download | PWA",
+    "pwa.iosHelp": "Open Share, then choose Add to Home Screen.",
+    "pwa.browserHelp":
+      "Open the browser menu and choose Install app or Add to Home screen.",
 
     "questionnaire.title": "Questionnaires",
     "questionnaire.phase": "Brand Research · Step 1",
@@ -569,16 +581,19 @@ export const messages = {
   fa: {
     "nav.home": "خانه",
     "nav.brain": "مغز یکپارچه برند",
-    "nav.roadmap": "نقشه ساخت",
+    "nav.roadmap": "ساخت برند",
     "nav.brandBrain": "مغز برند",
     "nav.brainInfo": "اطلاعات مغز",
     "nav.studios": "استودیوها",
     "nav.studio": "استودیو",
+    "nav.socialNetworks": "سوشال و شبکه‌های اجتماعی",
+    "nav.architecture": "معماری",
+    "nav.metaverse": "متاورس",
     "nav.campaignStudio": "استودیو کمپین",
     "nav.administration": "مدیریت",
     "nav.inviteMember": "دعوت عضو",
     "nav.usage": "مصرف و بودجه",
-    "nav.brandOwnerNote": "یادداشت صاحب برند",
+    "nav.brandOwnerNote": "ملاحضات صاحب برند در فرآیند",
     "nav.documents": "اسناد",
     "nav.settings": "تنظیمات",
     "nav.addMember": "افزودن عضو به برند",
@@ -598,6 +613,11 @@ export const messages = {
     "nav.language": "زبان",
     "nav.persian": "فارسی",
     "nav.english": "English",
+
+    "service.eyebrow": "سرویس بکستودیو",
+    "service.preparing":
+      "فضای کاری این سرویس در حال آماده‌سازی است و از همین‌جا در دسترس قرار می‌گیرد.",
+    "service.backHome": "بازگشت به خانه",
 
     "auth.signIn": "ورود",
     "auth.email": "ایمیل",
@@ -635,7 +655,7 @@ export const messages = {
     "home.body":
       "مغز یکپارچه برند دانش تأییدشده {brand} را نگه می‌دارد. هر عامل به آن وصل می‌شود تا هر خروجی بدون تردید هم‌راستا با برند بماند.",
     "home.cta": "باز کردن مغز یکپارچه برند",
-    "home.ownerNote": "یادداشت صاحب برند",
+    "home.ownerNote": "ملاحضات صاحب برند در فرآیند",
     "home.addNote": "با تایپ یا گفتار برای این برند یادداشت بگذارید.",
     "home.noNote": "صاحب برند هنوز یادداشتی نگذاشته است.",
     "home.editNote": "ویرایش یادداشت",
@@ -660,7 +680,7 @@ export const messages = {
     "settings.comingSoonBody":
       "ترجیحات بیشتر فضای کار و حساب اینجا قرار می‌گیرد.",
 
-    "note.title": "یادداشت صاحب برند",
+    "note.title": "ملاحضات صاحب برند در فرآیند",
     "note.eyebrow": "برند",
     "note.editSubtitle":
       "با تایپ یا گفتار برای این برند یادداشت بگذارید. همین یادداشت برای تیم برند و در پنل مدیریت دیده می‌شود.",
@@ -678,6 +698,11 @@ export const messages = {
     "note.voiceStopped":
       "ورودی صوتی متوقف شد. می‌توانید دوباره تلاش کنید یا یادداشت را تایپ کنید.",
     "note.empty": "صاحب برند هنوز یادداشتی نگذاشته است.",
+    "pwa.download": "دانلود | PWA",
+    "pwa.iosHelp":
+      "گزینه اشتراک‌گذاری را باز کنید و «افزودن به صفحه اصلی» را بزنید.",
+    "pwa.browserHelp":
+      "از منوی مرورگر، «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.",
 
     "questionnaire.title": "پرسشنامه‌ها",
     "questionnaire.phase": "پژوهش برند · گام ۱",

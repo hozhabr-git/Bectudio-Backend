@@ -25,6 +25,7 @@ export const ROUTES = {
   campaignStudio: "/campaign-studio",
   brandChat: "/brand",
   studio: "/studio",
+  services: "/services",
   // Questionnaire is Phase 1 of the Build Roadmap, so it lives under the brain
   // roadmap rather than at the top level — its URL mirrors the breadcrumb trail.
   questionnaire: "/integrated-brand-brain/roadmap/questionnaire",
@@ -47,6 +48,7 @@ export function developmentTryPath(projectId: string, skillName: string) {
 
 export const agentPath = (slug: string) => `${ROUTES.agents}/${slug}`;
 export const studioPath = (slug: string) => `${ROUTES.studio}/${slug}`;
+export const servicePath = (slug: string) => `${ROUTES.services}/${slug}`;
 export const modulePath = (moduleId: string) => `${ROUTES.modules}/${moduleId}`;
 export const questionnaireSectionPath = (sectionKey: string) =>
   `${ROUTES.questionnaire}/${sectionKey.toLowerCase()}`;
@@ -95,6 +97,7 @@ export const APP_ROOT_SEGMENTS = new Set([
   "campaign-studio",
   "brand",
   "studio",
+  "services",
   "change-requests",
   "create-brand",
   "invitations",

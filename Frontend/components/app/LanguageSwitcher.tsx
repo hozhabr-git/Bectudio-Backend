@@ -4,11 +4,20 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { setLocaleAction } from "@/lib/i18n/actions";
+import {
+  setAdminLocaleAction,
+  setLocaleAction,
+} from "@/lib/i18n/actions";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher({
+  className,
+  scope = "app",
+}: {
+  className?: string;
+  scope?: "app" | "admin";
+}) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -16,7 +25,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   function choose(next: "fa" | "en") {
     if (next === locale || pending) return;
     startTransition(async () => {
-      await setLocaleAction(next);
+      await (scope === "admin"
+        ? setAdminLocaleAction(next)
+        : setLocaleAction(next));
       router.refresh();
     });
   }

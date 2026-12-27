@@ -102,6 +102,7 @@ export type IntakeSubmissionSummary = {
   brandId: string;
   brandName: string;
   submittedAt: string | null;
+  snapshot: IntakeSnapshotJson;
 };
 
 export type AutosaveIntakeAnswerInput = {

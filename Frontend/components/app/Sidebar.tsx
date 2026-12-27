@@ -22,8 +22,9 @@ import {
 } from "lucide-react";
 
 // import { CreditCounter } from "@/components/app/CreditCounter";
-import { ROUTES, agentPath, studioPath } from "@/lib/routes";
+import { ROUTES, agentPath, servicePath, studioPath } from "@/lib/routes";
 import { localizeAgentName } from "@/features/agents/catalog/agent-copy";
+import { isCustomerAgentVisible } from "@/features/agents/catalog/visibility";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import {
   Collapsible,
@@ -84,7 +85,21 @@ const primaryNav = [
 const brainNav = [
   { href: ROUTES.brainRoadmap, labelKey: "nav.roadmap" as const },
   { href: ROUTES.brainBrand, labelKey: "nav.brandBrain" as const },
-  { href: ROUTES.brainInfo, labelKey: "nav.brainInfo" as const },
+];
+
+const clientServiceNav = [
+  {
+    href: servicePath("social-networks"),
+    labelKey: "nav.socialNetworks" as const,
+  },
+  {
+    href: servicePath("architecture"),
+    labelKey: "nav.architecture" as const,
+  },
+  {
+    href: servicePath("metaverse"),
+    labelKey: "nav.metaverse" as const,
+  },
 ];
 
 const secondaryNav = [
@@ -127,6 +142,12 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { dir, locale, t } = useI18n();
+  const visibleAgents = agents.filter((agent) =>
+    isCustomerAgentVisible(agent.key, agent.name, agent.slug),
+  );
+  const visibleStudioSkills = studioSkills.filter((skill) =>
+    isCustomerAgentVisible(skill.key, skill.name, skill.slug),
+  );
 
   const isActive = (href: string) =>
     href === ROUTES.home
@@ -137,10 +158,10 @@ export function Sidebar({
   const brainOpen = pathname.startsWith(ROUTES.brain);
   const adminOpen =
     pathname.startsWith(ROUTES.invitations) || pathname.startsWith(ROUTES.usage);
-  const agentsActive = agents.some(
-    (agent) => pathname === agentPath(agent.slug),
-  );
-  const studioActive = studioSkills.some(
+  const agentsActive =
+    visibleAgents.some((agent) => pathname === agentPath(agent.slug)) ||
+    clientServiceNav.some((item) => pathname === item.href);
+  const studioActive = visibleStudioSkills.some(
     (skill) => pathname === studioPath(skill.slug),
   );
   const brainActive = brainNav.some((item) => isActive(item.href));
@@ -254,7 +275,7 @@ export function Sidebar({
             )}
 
             {/* Studios (direct agent pages only) */}
-            {!showPluginMaker && agents.length > 0 && (
+            {!showPluginMaker && (
               <Collapsible
                 asChild
                 defaultOpen
@@ -274,7 +295,7 @@ export function Sidebar({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
-                      {agents.map((agent) => {
+                      {visibleAgents.map((agent) => {
                         const href = agentPath(agent.slug);
                         return (
                           <SidebarMenuSubItem key={agent.key}>
@@ -289,13 +310,25 @@ export function Sidebar({
                           </SidebarMenuSubItem>
                         );
                       })}
+                      {clientServiceNav.map((item) => (
+                        <SidebarMenuSubItem key={item.href}>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={pathname === item.href}
+                          >
+                            <Link href={item.href}>
+                              <span>{t(item.labelKey)}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
                     </SidebarMenuSub>
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
             )}
 
-            {!showPluginMaker && studioSkills.length > 0 && (
+            {!showPluginMaker && visibleStudioSkills.length > 0 && (
               <Collapsible
                 asChild
                 defaultOpen={studioOpen}
@@ -315,7 +348,7 @@ export function Sidebar({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
-                      {studioSkills.map((skill) => {
+                      {visibleStudioSkills.map((skill) => {
                         const href = studioPath(skill.slug);
                         return (
                           <SidebarMenuSubItem key={skill.key}>
@@ -443,7 +476,8 @@ export function Sidebar({
               </>
             ) : null}
 
-            {showPluginMaker && (agents.length > 0 || studioSkills.length > 0) ? (
+            {showPluginMaker &&
+            (visibleAgents.length > 0 || visibleStudioSkills.length > 0) ? (
               <li
                 aria-hidden="true"
                 className="-mx-2 my-2 list-none border-y border-black/5 bg-[#F7F7F5] px-2 py-2"
@@ -454,7 +488,7 @@ export function Sidebar({
               </li>
             ) : null}
 
-            {showPluginMaker && agents.length > 0 ? (
+            {showPluginMaker && visibleAgents.length > 0 ? (
               <Collapsible
                 asChild
                 defaultOpen
@@ -474,7 +508,7 @@ export function Sidebar({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
-                      {agents.map((agent) => {
+                      {visibleAgents.map((agent) => {
                         const href = agentPath(agent.slug);
                         return (
                           <SidebarMenuSubItem key={agent.key}>
@@ -495,7 +529,7 @@ export function Sidebar({
               </Collapsible>
             ) : null}
 
-            {showPluginMaker && studioSkills.length > 0 ? (
+            {showPluginMaker && visibleStudioSkills.length > 0 ? (
               <Collapsible
                 asChild
                 defaultOpen
@@ -515,7 +549,7 @@ export function Sidebar({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
-                      {studioSkills.map((skill) => {
+                      {visibleStudioSkills.map((skill) => {
                         const href = studioPath(skill.slug);
                         return (
                           <SidebarMenuSubItem key={skill.key}>

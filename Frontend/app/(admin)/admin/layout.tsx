@@ -13,6 +13,9 @@ import {
   getUnreadNotificationCount,
   listNotificationsForProfile,
 } from "@/features/notifications/queries";
+import { localeDir } from "@/lib/i18n/config";
+import { getAdminRequestLocale } from "@/lib/i18n/get-locale";
+import { LocaleProvider } from "@/lib/i18n/locale-provider";
 
 export default async function AdminSectionLayout({
   children,
@@ -23,6 +26,7 @@ export default async function AdminSectionLayout({
   // bell) never renders for them — surface their INTERNAL_TEAM inbox here.
   const { profile } = await requireUserProfile("/admin");
   const platformOwner = isPlatformOwnerProfile(profile);
+  const adminLocale = await getAdminRequestLocale();
   const access = await getBrandAccessSummaryForProfile(profile.id).catch(
     () => null,
   );
@@ -42,31 +46,39 @@ export default async function AdminSectionLayout({
   ]);
 
   return (
-    <AuthOutlet nextPath="/admin">
-      <AdminThemeProvider>
-        <div className="flex min-h-svh">
-          {platformOwner ? (
-            <Suspense fallback={<aside className="w-64 shrink-0 border-e border-border" />}>
-              <AdminSidebar />
-            </Suspense>
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <AdminBackBar
-              actions={
-                <>
-                  <LanguageSwitcher />
-                  <AdminThemeToggle />
-                  <NotificationsBell
-                    notifications={notifications}
-                    unreadCount={unreadCount}
-                  />
-                </>
-              }
-            />
-            {children}
-          </div>
-        </div>
-      </AdminThemeProvider>
-    </AuthOutlet>
+    <LocaleProvider locale={adminLocale}>
+      <div dir={localeDir(adminLocale)} lang={adminLocale}>
+        <AuthOutlet nextPath="/admin">
+          <AdminThemeProvider>
+            <div className="flex min-h-svh">
+              {platformOwner ? (
+                <Suspense
+                  fallback={
+                    <aside className="w-64 shrink-0 border-e border-border" />
+                  }
+                >
+                  <AdminSidebar />
+                </Suspense>
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <AdminBackBar
+                  actions={
+                    <>
+                      <LanguageSwitcher scope="admin" />
+                      <AdminThemeToggle />
+                      <NotificationsBell
+                        notifications={notifications}
+                        unreadCount={unreadCount}
+                      />
+                    </>
+                  }
+                />
+                {children}
+              </div>
+            </div>
+          </AdminThemeProvider>
+        </AuthOutlet>
+      </div>
+    </LocaleProvider>
   );
 }

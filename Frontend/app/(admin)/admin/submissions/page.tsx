@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { ReopenSubmissionButton } from "@/features/questionnaire/components/ReopenSubmissionButton";
 import { getIntakeSubmissionsForAdmin } from "@/features/questionnaire/queries";
+import { filledSubmissionSections } from "@/features/questionnaire/submission-display";
 
 export const metadata: Metadata = {
   title: "Questionnaire Submissions",
@@ -13,7 +14,12 @@ export const dynamic = "force-dynamic";
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
 }
 
 export default async function AdminSubmissionsPage() {
@@ -23,7 +29,7 @@ export default async function AdminSubmissionsPage() {
 
   return (
     <main className="ds-page-gutter min-h-svh bg-background py-10 text-foreground">
-      <section className="mx-auto w-full max-w-4xl space-y-6">
+      <section className="mx-auto w-full max-w-6xl space-y-6">
         <div>
           <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">
             Brand research · Questionnaires
@@ -37,8 +43,8 @@ export default async function AdminSubmissionsPage() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-muted/40 text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-medium">Brand</th>
@@ -48,28 +54,72 @@ export default async function AdminSubmissionsPage() {
               </tr>
             </thead>
             <tbody>
-              {submissions.map((submission) => (
-                <tr className="border-t border-border" key={submission.snapshotId}>
-                  <td className="px-4 py-2.5 font-medium">
-                    {submission.brandName}
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {formatDate(submission.submittedAt)}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <a
-                      className="text-[var(--bv-accent)] hover:underline"
-                      download
-                      href={`/api/questionnaire/${submission.snapshotId}/docx`}
-                    >
-                      Download Word
-                    </a>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <ReopenSubmissionButton snapshotId={submission.snapshotId} />
-                  </td>
-                </tr>
-              ))}
+              {submissions.map((submission) => {
+                const sections = filledSubmissionSections(submission.snapshot);
+                const answerCount = sections.reduce(
+                  (count, section) => count + section.questions.length,
+                  0,
+                );
+
+                return (
+                  <tr className="border-t border-border" key={submission.snapshotId}>
+                    <td className="p-0" colSpan={4}>
+                      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto] items-center gap-4 px-4 py-3">
+                        <p className="font-medium">{submission.brandName}</p>
+                        <p className="text-muted-foreground">
+                          {formatDate(submission.submittedAt)}
+                        </p>
+                        <a
+                          className="text-[var(--bv-accent)] hover:underline"
+                          download
+                          href={`/api/questionnaire/${submission.snapshotId}/docx`}
+                        >
+                          Download Word
+                        </a>
+                        <ReopenSubmissionButton snapshotId={submission.snapshotId} />
+                      </div>
+
+                      <details className="border-t border-border bg-muted/20" open>
+                        <summary className="cursor-pointer px-4 py-3 font-medium">
+                          Filled questions ({answerCount})
+                        </summary>
+                        <div className="space-y-6 border-t border-border px-4 py-5">
+                          {sections.map((section) => (
+                            <section className="space-y-3" key={section.id}>
+                              <h2 className="text-base font-semibold">
+                                {section.title}
+                              </h2>
+                              <div className="grid gap-3">
+                                {section.questions.map((question) => (
+                                  <article
+                                    className="rounded-lg border border-border bg-background p-4"
+                                    key={question.id}
+                                  >
+                                    <h3 className="text-sm font-medium leading-6">
+                                      {question.questionText}
+                                    </h3>
+                                    <p
+                                      className="mt-2 whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm leading-6"
+                                      dir="auto"
+                                    >
+                                      {question.answer}
+                                    </p>
+                                  </article>
+                                ))}
+                              </div>
+                            </section>
+                          ))}
+                          {answerCount === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              No filled answers were stored in this submission.
+                            </p>
+                          ) : null}
+                        </div>
+                      </details>
+                    </td>
+                  </tr>
+                );
+              })}
               {submissions.length === 0 ? (
                 <tr className="border-t border-border">
                   <td
@@ -83,8 +133,6 @@ export default async function AdminSubmissionsPage() {
             </tbody>
           </table>
         </div>
-
-        
       </section>
     </main>
   );

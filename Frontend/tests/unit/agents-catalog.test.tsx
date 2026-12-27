@@ -48,6 +48,7 @@ import type {
   AgentCatalogWorkspace,
 } from "@/features/agents/catalog/types";
 import { formData } from "@/tests/helpers/formData";
+import { isCustomerAgentVisible } from "@/features/agents/catalog/visibility";
 
 const mockedGetAgentCatalogWorkspace = vi.mocked(getAgentCatalogWorkspace);
 const mockedCreateAdminClient = vi.mocked(createAdminClient);
@@ -99,6 +100,23 @@ function workspace(
 }
 
 describe("Agent catalog rules", () => {
+  it("hides selected agents from customer navigation", () => {
+    expect(isCustomerAgentVisible("IMAGE_GENERATOR")).toBe(true);
+    expect(isCustomerAgentVisible("BRAND_DIGITAL_ACTIVATION")).toBe(false);
+    expect(isCustomerAgentVisible("AVATAR")).toBe(false);
+    expect(isCustomerAgentVisible("DETAIL_DESIGN")).toBe(false);
+    expect(isCustomerAgentVisible("SECURE_CHAT")).toBe(false);
+    expect(isCustomerAgentVisible("BEXLOGIX")).toBe(false);
+    expect(isCustomerAgentVisible("STORY_TELLER")).toBe(false);
+    expect(
+      isCustomerAgentVisible(
+        "CUSTOM_VIP_SKILL",
+        "Story Teller",
+        "custom-story-skill",
+      ),
+    ).toBe(false);
+  });
+
   it("normalizes catalog keys from route params and form values", () => {
     expect(catalogAgentKeyFromRoute("graphic-designer")).toBe(
       "IMAGE_GENERATOR",

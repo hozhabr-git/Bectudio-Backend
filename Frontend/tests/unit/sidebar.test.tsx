@@ -113,7 +113,11 @@ describe("app sidebar", () => {
   it("opens the brand owner note from the sidebar", () => {
     renderSidebar();
 
-    expect(screen.getByRole("link", { name: "Brand owner note" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", {
+        name: "Brand owner considerations in the process",
+      }),
+    ).toHaveAttribute(
       "href",
       "/brand-owner-note",
     );
@@ -125,10 +129,7 @@ describe("app sidebar", () => {
     expect(
       screen.getByRole("link", { name: /Integrated Brand Brain/ }),
     ).toHaveAttribute("href", "/integrated-brand-brain");
-    expect(screen.getByRole("link", { name: "Brain info" })).toHaveAttribute(
-      "href",
-      "/integrated-brand-brain/brain-info",
-    );
+    expect(screen.queryByRole("link", { name: "Brain info" })).toBeNull();
   });
 
   it("renders direct agent page links without linking to the removed catalog page", () => {
@@ -141,6 +142,90 @@ describe("app sidebar", () => {
       "/agents/image-generator",
     );
     expect(screen.queryByRole("link", { name: /^Agents$/ })).toBeNull();
+  });
+
+  it("hides disabled customer agents and studio skills", () => {
+    routeState.pathname = "/studio/poster";
+
+    render(
+      <SidebarProvider>
+        <Sidebar
+          agents={[
+            {
+              key: "IMAGE_GENERATOR",
+              name: "Graphic Designer",
+              slug: "graphic-designer",
+              state: "ACTIVE",
+            },
+            {
+              key: "BEXLOGIX",
+              name: "BexLogix",
+              slug: "bexlogix",
+              state: "ACTIVE",
+            },
+            {
+              key: "SECURE_CHAT",
+              name: "Secure chat",
+              slug: "secure-chat",
+              state: "ACTIVE",
+            },
+            {
+              key: "AVATAR",
+              name: "Brand Promoter",
+              slug: "brand-promoter",
+              state: "ACTIVE",
+            },
+            {
+              key: "BRAND_DIGITAL_ACTIVATION",
+              name: "Brand Digital Twin",
+              slug: "brand-digital-activation",
+              state: "ACTIVE",
+            },
+            {
+              key: "CUSTOM_STORY_SKILL",
+              name: "Story Teller",
+              slug: "custom-story-skill",
+              state: "ACTIVE",
+            },
+          ]}
+          canAccessCampaignStudioPilot={false}
+          credits={0}
+          email="parisa@example.com"
+          fullName="Parisa"
+          planName="Enterprise"
+          role="OWNER"
+          studioSkills={[
+            { key: "DETAIL_DESIGN", name: "Detail Design", slug: "detail-design" },
+            { key: "poster", name: "Poster", slug: "poster" },
+          ]}
+        />
+      </SidebarProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Graphic Designer" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Poster" })).toBeInTheDocument();
+    expect(screen.queryByText("BexLogix")).toBeNull();
+    expect(screen.queryByText("Secure chat")).toBeNull();
+    expect(screen.queryByText("Brand Promoter")).toBeNull();
+    expect(screen.queryByText("Brand Digital Twin")).toBeNull();
+    expect(screen.queryByText("Detail Design")).toBeNull();
+    expect(screen.queryByText("Story Teller")).toBeNull();
+  });
+
+  it("shows the new client service links", () => {
+    renderSidebar();
+
+    expect(
+      screen.getByRole("link", { name: "Social & Social Networks" }),
+    ).toHaveAttribute("href", "/services/social-networks");
+    expect(screen.getByRole("link", { name: "Architecture" })).toHaveAttribute(
+      "href",
+      "/services/architecture",
+    );
+    expect(screen.getByRole("link", { name: "Metaverse" })).toHaveAttribute(
+      "href",
+      "/services/metaverse",
+    );
   });
 
   it("shows Plugin Maker, Presentation Maker, and Try skills for a development user", () => {

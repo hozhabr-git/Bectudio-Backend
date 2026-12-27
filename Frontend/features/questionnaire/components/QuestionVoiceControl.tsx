@@ -19,12 +19,16 @@ let activeStop: (() => void) | null = null;
 
 export function QuestionVoiceControl({
   disabled = false,
+  onPartialTranscript,
   onTranscript,
   onStart,
+  preferLiveBrowser = false,
 }: {
   disabled?: boolean;
+  onPartialTranscript?: (text: string) => void;
   onTranscript: (text: string) => void;
   onStart?: () => void;
+  preferLiveBrowser?: boolean;
 }) {
   const { t } = useI18n();
   const [phase, setPhase] = useState<VoicePhase>("idle");
@@ -74,10 +78,15 @@ export function QuestionVoiceControl({
     try {
       const status = await readVoiceStatus();
       if (runId !== runIdRef.current) return;
+      const browserSpeechReady = canUseBrowserSpeech();
       const preferBrowser =
-        status.sttProvider === "browser" || status.sttReady === false;
+        browserSpeechReady &&
+        (preferLiveBrowser ||
+          status.sttProvider === "browser" ||
+          status.sttReady === false);
       listenRef.current = await startListening({
-        preferBrowser: preferBrowser && canUseBrowserSpeech(),
+        preferBrowser,
+        onPartial: onPartialTranscript,
       });
       if (runId !== runIdRef.current) {
         void listenRef.current.stop();

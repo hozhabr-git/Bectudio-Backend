@@ -7,6 +7,7 @@ import { ChevronDownIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { AppBreadcrumb } from "@/components/app/AppBreadcrumb";
 import { LanguageSwitcher } from "@/components/app/LanguageSwitcher";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
+import { PwaInstallButton } from "@/components/app/PwaInstallButton";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type { NotificationRecord } from "@/features/notifications/types";
 import {
@@ -50,10 +51,11 @@ export function AppNavbar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 flex h-[68px] shrink-0 items-center gap-2 border-b border-border bg-background px-6 transition-shadow duration-200",
+        "sticky top-0 z-40 flex min-h-[68px] shrink-0 flex-col items-center gap-2 border-b border-border bg-background px-4 py-2 transition-shadow duration-200 sm:h-[68px] sm:flex-row sm:px-6 sm:py-0",
         scrolled && "shadow-[0_2px_8px_-2px_rgba(16,24,40,0.10)]",
       )}
     >
+      <PwaInstallButton />
       <div className="flex flex-1 items-center justify-between gap-4">
         {/* Left: sidebar toggle + breadcrumb */}
         <div className="flex items-center gap-2">

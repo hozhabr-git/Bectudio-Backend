@@ -234,6 +234,7 @@ function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
   recognition.interimResults = true;
 
   let finalText = "";
+  let latestText = "";
   let paused = false;
   recognition.onresult = (event) => {
     let interim = "";
@@ -243,7 +244,8 @@ function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
       if (result.isFinal) finalText = `${finalText} ${piece}`.trim();
       else interim += piece;
     }
-    onPartial?.(`${finalText} ${interim}`.trim());
+    latestText = `${finalText} ${interim}`.trim();
+    onPartial?.(latestText);
   };
 
   recognition.start();
@@ -260,7 +262,7 @@ function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
     },
     stop: async () => {
       recognition.stop();
-      return finalText.trim();
+      return finalText.trim() || latestText.trim();
     },
   };
 }
@@ -282,6 +284,21 @@ export async function startListening({
     ? new MediaRecorder(stream, { mimeType })
     : new MediaRecorder(stream);
   const chunks: BlobPart[] = [];
+  let liveBrowserText = "";
+  let liveBrowserHandle: ListenHandle | null = null;
+
+  if (onPartial && canUseBrowserSpeech()) {
+    try {
+      liveBrowserHandle = listenInBrowser((text) => {
+        liveBrowserText = text;
+        onPartial(text);
+      });
+    } catch {
+      // The full recording still works when live browser recognition is
+      // unavailable or the browser refuses a second microphone consumer.
+    }
+  }
+
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) chunks.push(event.data);
   };
@@ -294,11 +311,16 @@ export async function startListening({
   return {
     pause: () => {
       if (recorder.state === "recording") recorder.pause();
+      liveBrowserHandle?.pause();
     },
     resume: () => {
       if (recorder.state === "paused") recorder.resume();
+      liveBrowserHandle?.resume();
     },
     stop: async () => {
+      const browserText = liveBrowserHandle
+        ? await liveBrowserHandle.stop()
+        : liveBrowserText;
       const blob = await new Promise<Blob>((resolve) => {
         recorder.onstop = () => {
           resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
@@ -309,8 +331,9 @@ export async function startListening({
         } else resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
       });
       stopTracks();
-      if (blob.size === 0) return "";
-      return transcribeBlob(blob);
+      if (blob.size === 0) return browserText;
+      const transcribed = await transcribeBlob(blob);
+      return transcribed || browserText;
     },
   };
 }

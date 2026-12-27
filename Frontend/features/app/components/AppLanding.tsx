@@ -28,6 +28,7 @@ import {
   localizeAgentDescription,
   localizeAgentName,
 } from "@/features/agents/catalog/agent-copy";
+import { isCustomerAgentVisible } from "@/features/agents/catalog/visibility";
 import { useI18n } from "@/lib/i18n/locale-provider";
 
 const AGENT_ICONS: Record<string, LucideIcon> = {
@@ -197,8 +198,21 @@ export function AppLanding({
   const { locale, t } = useI18n();
   const brandName = workspace.access.brandName;
   const vipSkills = workspace.vipSkills ?? [];
+  const visibleVipSkills = vipSkills.filter((skill) =>
+    isCustomerAgentVisible(
+      skill.key,
+      skill.name,
+      skill.slug,
+      skill.service,
+      skill.runtimeAgentKey,
+    ),
+  );
   const brandVip = vipSkills.length > 0;
-  const featured = workspace.agents.slice(0, 4);
+  const featured = workspace.agents
+    .filter((agent) =>
+      isCustomerAgentVisible(agent.key, agent.name, agent.slug),
+    )
+    .slice(0, 4);
   const noteText = ownerNote?.trim() ?? "";
   const ctaLabel = t("home.cta");
   const ctaChars = locale === "en" ? Array.from(ctaLabel) : null;
@@ -304,7 +318,7 @@ export function AppLanding({
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {brandVip
-              ? vipSkills.map((skill) => (
+              ? visibleVipSkills.map((skill) => (
                   <Link
                     className="group relative flex aspect-square flex-col justify-between overflow-hidden rounded-2xl border border-[#e4e7ec] bg-[linear-gradient(180deg,#fbfcfd_0%,#e6e9ee_100%)] px-6 pb-5 pt-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d0d5dd] hover:shadow-[0_18px_36px_rgba(16,24,40,0.10)]"
                     href={skill.studio ? studioPath(skill.slug) : agentPath(skill.slug)}

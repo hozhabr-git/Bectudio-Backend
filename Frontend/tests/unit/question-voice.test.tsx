@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +33,17 @@ afterEach(() => {
 });
 
 function stubVoiceApis() {
+  type RecognitionResultEvent = {
+    resultIndex: number;
+    results: ArrayLike<{
+      isFinal: boolean;
+      0: { transcript: string };
+    }>;
+  };
+  let activeRecognition: {
+    onresult: ((event: RecognitionResultEvent) => void) | null;
+  } | null = null;
+
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -84,15 +95,30 @@ function stubVoiceApis() {
       lang = "";
       continuous = false;
       interimResults = false;
-      onresult = null;
+      onresult: ((event: RecognitionResultEvent) => void) | null = null;
       onerror = null;
       onend = null;
       start = recognitionStart;
       stop = recognitionStop;
+
+      constructor() {
+        activeRecognition = {
+          onresult: (event) => this.onresult?.(event),
+        };
+      }
     },
   );
 
-  return { speak, recognitionStart };
+  return {
+    speak,
+    recognitionStart,
+    emitPartial(text: string) {
+      activeRecognition?.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: false, 0: { transcript: text } }],
+      });
+    },
+  };
 }
 
 describe("per-question voice", () => {
@@ -102,6 +128,7 @@ describe("per-question voice", () => {
 
     render(
       <QuestionRenderer
+        onQueuedChange={vi.fn()}
         question={question}
         sessionId="session-1"
         value={null}
@@ -127,5 +154,18 @@ describe("per-question voice", () => {
     });
     expect(apis.speak).not.toHaveBeenCalled();
     expect(screen.getByText("Listening for your answer")).toBeVisible();
+
+    act(() => {
+      apis.emitPartial("Live spoken answer");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveValue("Live spoken answer");
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: "Stop voice answer" }),
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("Live spoken answer");
   });
 });
