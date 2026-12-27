@@ -95,7 +95,16 @@ async function transcribeOpenAICompatible({
 }): Promise<TranscribedSpeech> {
   const form = new FormData();
   form.set("model", model);
-  if (language) form.set("language", language);
+  if (language) {
+    if (model === "gpt-transcribe") form.set("languages[]", language);
+    else form.set("language", language);
+  }
+  if (language === "fa") {
+    form.set(
+      "prompt",
+      "گفتار فارسی در پاسخ به پرسشنامه برند است. متن را با خط فارسی و نشانه‌گذاری طبیعی بنویس.",
+    );
+  }
   form.set(
     "file",
     new File([new Uint8Array(bytes)], filename, { type: mimeType || "audio/webm" }),
@@ -288,13 +297,30 @@ export async function transcribeAnswerSpeech({
       }
     }
 
+    if (
+      provider !== "openrouter" &&
+      readTrimmedRuntimeEnv("OPENROUTER_API_KEY")
+    ) {
+      try {
+        return await transcribeOpenRouter(
+          bytes,
+          mimeType,
+          filename,
+          "openai/gpt-transcribe",
+          language,
+        );
+      } catch (fallbackError) {
+        logServerError({ label: "voice.stt.openrouter", error: fallbackError });
+      }
+    }
+
     const openaiKey = await openaiApiKey();
     if (openaiKey && provider !== "openai" && provider !== "whisper") {
       try {
         return await transcribeOpenAICompatible({
           url: "https://api.openai.com/v1/audio/transcriptions",
           apiKey: openaiKey,
-          model: "whisper-1",
+          model: "gpt-transcribe",
           bytes,
           mimeType,
           filename,

@@ -53,6 +53,8 @@ function stubVoiceApis() {
   );
 
   const speak = vi.fn();
+  const recognitionStart = vi.fn();
+  const recognitionStop = vi.fn();
   vi.stubGlobal("speechSynthesis", {
     speak,
     cancel: vi.fn(),
@@ -76,12 +78,25 @@ function stubVoiceApis() {
       }
     },
   );
+  vi.stubGlobal(
+    "SpeechRecognition",
+    class {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult = null;
+      onerror = null;
+      onend = null;
+      start = recognitionStart;
+      stop = recognitionStop;
+    },
+  );
 
-  return { speak };
+  return { speak, recognitionStart };
 }
 
 describe("per-question voice", () => {
-  it("starts speaking that question when the speech icon is clicked", async () => {
+  it("starts listening without speaking the question", async () => {
     const apis = stubVoiceApis();
     const user = userEvent.setup();
 
@@ -94,14 +109,13 @@ describe("per-question voice", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Start voice for this question" }),
+      screen.getByRole("button", { name: "Answer this question by voice" }),
     );
 
     await waitFor(() => {
-      expect(apis.speak).toHaveBeenCalled();
+      expect(apis.recognitionStart).toHaveBeenCalled();
     });
-    const utterance = apis.speak.mock.calls[0]?.[0] as { text?: string };
-    expect(utterance.text).toContain("What is the strategic role of the company?");
-    expect(screen.getByText("Asking the question")).toBeVisible();
+    expect(apis.speak).not.toHaveBeenCalled();
+    expect(screen.getByText("Listening for your answer")).toBeVisible();
   });
 });

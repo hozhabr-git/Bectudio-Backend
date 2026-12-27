@@ -38,7 +38,7 @@ const STT_PROVIDERS: VoiceSttProvider[] = [
 
 const DEFAULT_OPENROUTER_TTS_MODEL = "elevenlabs/eleven-flash-v2.5";
 const DEFAULT_OPENROUTER_TTS_VOICE = "sarah";
-const DEFAULT_OPENROUTER_STT_MODEL = "openai/whisper-1";
+const DEFAULT_OPENROUTER_STT_MODEL = "openai/gpt-transcribe";
 const DEFAULT_OPENAI_TTS_MODEL = "gpt-4o-mini-tts";
 const DEFAULT_OPENAI_TTS_VOICE = "nova";
 const DEFAULT_OPENAI_STT_MODEL = "gpt-transcribe";

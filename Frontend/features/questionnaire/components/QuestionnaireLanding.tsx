@@ -5,7 +5,6 @@ import {
   ArrowRightIcon,
   DownloadIcon,
   LockIcon,
-  MicIcon,
 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -137,16 +136,6 @@ export function QuestionnaireLanding({
             <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-[var(--bv-ink-3)]">
               {pageDescription}
             </p>
-            {!locked && sections[0] ? (
-              <a
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[var(--bv-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--bv-ink-2)] shadow-sm transition-all hover:border-[var(--bv-line-2)] hover:text-[var(--bv-ink)]"
-                href={`${questionnaireSectionPath(sections[0].key)}?voice=1`}
-              >
-                <MicIcon className="size-3.5" />
-                {t("questionnaire.startVoice")}
-              </a>
-            ) : null}
-
             {locked && (
               <Alert className="mt-4" variant="success">
                 <LockIcon />

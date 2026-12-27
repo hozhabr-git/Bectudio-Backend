@@ -199,11 +199,12 @@ export function QuestionRenderer({
     IntakeAnswerValue | undefined
   >(undefined);
   const [savedValue, setSavedValue] = useState<IntakeAnswerValue>(value);
-  const [isEditing, setIsEditing] = useState(() =>
-    isMarkedDone === undefined
-      ? !isIntakeAnswerComplete(value)
-      : !isMarkedDone,
-  );
+  const [isEditing, setIsEditing] = useState(() => {
+    const hasStoredAnswer = isIntakeAnswerComplete(value);
+    const startsCompleted =
+      hasStoredAnswer && (isMarkedDone === undefined || isMarkedDone);
+    return !startsCompleted;
+  });
   // Text inputs hold their in-progress value locally while focused so typing
   // never triggers a save; we resync from the committed value only when the
   // field is not being edited (a restored draft or a completed save).
@@ -303,11 +304,9 @@ export function QuestionRenderer({
     (isPending && !usesQueuedAutosave) ||
     indicatorStatus === "queued" ||
     indicatorStatus === "saving";
-  const markDoneLabel = canMarkDone
-    ? isTextKind
-      ? t("questionnaire.saveMarkDone")
-      : t("questionnaire.markDone")
-    : t("questionnaire.done");
+  const markDoneLabel = isTextKind
+    ? t("questionnaire.saveMarkDone")
+    : t("questionnaire.markDone");
 
   function queueValue(nextValue: IntakeAnswerValue, flush = false) {
     onQueuedChange?.(question.id, nextValue, { flush });
@@ -740,7 +739,6 @@ export function QuestionRenderer({
               setIsEditing(true);
             }}
             onTranscript={applySpokenTranscript}
-            question={question}
           />
           <span aria-live="polite" id={statusId} role="status">
             {isEditing ? (
@@ -762,7 +760,7 @@ export function QuestionRenderer({
             )}
           </span>
         </div>
-        {isEditing ? (
+        {isEditing && hasAnswer ? (
           <Button
             className={cn(
               "h-9 shrink-0 rounded-full px-4 text-sm",
@@ -786,7 +784,7 @@ export function QuestionRenderer({
             <CheckIcon className="size-3.5" />
             {markDoneLabel}
           </Button>
-        ) : (
+        ) : !isEditing ? (
           <Button
             className="h-9 shrink-0 rounded-full px-4 text-sm"
             onClick={() => {
@@ -800,7 +798,7 @@ export function QuestionRenderer({
             <PencilIcon className="size-3.5" />
             {t("questionnaire.edit")}
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );

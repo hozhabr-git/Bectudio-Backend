@@ -367,7 +367,7 @@ describe("intake UI components", () => {
     ).not.toHaveAttribute("aria-invalid");
     expect(screen.getByText("Use concise executive language.")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Start voice for this question" }),
+      screen.getByRole("button", { name: "Answer this question by voice" }),
     ).toBeVisible();
   });
 
@@ -402,7 +402,7 @@ describe("intake UI components", () => {
     expect(screen.getByText("Completed")).toBeVisible();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Start voice for this question" }),
+      screen.getByRole("button", { name: "Answer this question by voice" }),
     ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /Edit/ }));
@@ -410,7 +410,7 @@ describe("intake UI components", () => {
     expect(screen.getByRole("textbox")).toBeVisible();
   });
 
-  it("disables done for an empty required answer", () => {
+  it("hides the done action for an empty required answer", () => {
     render(
       <QuestionRenderer
         autosaveAction={vi.fn()}
@@ -421,10 +421,27 @@ describe("intake UI components", () => {
     );
 
     expect(screen.getByRole("textbox")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Edit/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not show completed for an empty answer with a stale done flag", () => {
+    render(
+      <QuestionRenderer
+        autosaveAction={vi.fn()}
+        isMarkedDone
+        question={question}
+        sessionId="session-1"
+        value={null}
+      />,
+    );
+
+    expect(screen.queryByText("Completed")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeVisible();
   });
 
   it("hides a stale saved status after a saved required answer is cleared", async () => {
@@ -445,7 +462,9 @@ describe("intake UI components", () => {
     );
 
     expect(screen.queryByText("Draft saved")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
   });
 
   it("enables save and mark done once a required text answer is filled", async () => {
@@ -1102,6 +1121,31 @@ describe("intake UI components", () => {
     expect(
       screen.getByLabelText("What is the company website?"),
     ).not.toHaveFocus();
+  });
+
+  it("gives a confirmed answer card a soft green background", () => {
+    const { container } = render(
+      <SectionQuestionnaire
+        allSections={[section]}
+        answers={{
+          "question-1": "A confirmed answer",
+          "question-2": null,
+        }}
+        brandName="Helio"
+        completion={completion()}
+        markedDoneQuestionIds={["question-1", "question-2"]}
+        section={section}
+        session={session()}
+      />,
+    );
+
+    const completedCard = container.querySelector("#question-card-question-1");
+    const unansweredCard = container.querySelector("#question-card-question-2");
+
+    expect(completedCard).toHaveAttribute("data-completed", "true");
+    expect(completedCard).toHaveClass("bg-emerald-50/60");
+    expect(unansweredCard).not.toHaveAttribute("data-completed");
+    expect(unansweredCard).toHaveClass("bg-card");
   });
 
   it("scrolls answered-but-unconfirmed (Draft saved) questions into view on validate", () => {

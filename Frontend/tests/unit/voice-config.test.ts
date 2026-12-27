@@ -64,7 +64,7 @@ describe("voice env config", () => {
     expect(config.sttProvider).toBe("openrouter");
     expect(config.ttsVoice).toBe("sarah");
     expect(config.ttsModel).toBe("elevenlabs/eleven-flash-v2.5");
-    expect(config.sttModel).toBe("openai/whisper-1");
+    expect(config.sttModel).toBe("openai/gpt-transcribe");
   });
 });
 

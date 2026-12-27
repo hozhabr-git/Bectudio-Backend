@@ -7,7 +7,6 @@ import {
   PlayIcon,
   SkipForwardIcon,
   SquareIcon,
-  Volume2Icon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,10 +23,8 @@ import type {
 import {
   canUseBrowserSpeech,
   readVoiceStatus,
-  speakQuestion,
   startListening,
   type ListenHandle,
-  type SpeakHandle,
   type VoiceProviderStatus,
 } from "@/features/questionnaire/voice/client";
 import { localizeQuestion } from "@/features/questionnaire/question-copy";
@@ -36,7 +33,6 @@ import { cn } from "@/lib/utils";
 
 type InterviewPhase =
   | "idle"
-  | "speaking"
   | "listening"
   | "paused"
   | "transcribing"
@@ -47,12 +43,6 @@ function answerText(value: IntakeAnswerValue, yes: string, no: string) {
   if (typeof value === "boolean") return value ? yes : no;
   if (Array.isArray(value)) return value.join(", ");
   return "";
-}
-
-function spokenPrompt(question: IntakeQuestion) {
-  return question.helpText
-    ? `${question.questionText}. ${question.helpText}`
-    : question.questionText;
 }
 
 export function VoiceInterview({
@@ -92,26 +82,17 @@ export function VoiceInterview({
     ),
   );
   const [phase, setPhase] = useState<InterviewPhase>("idle");
-  const [pausedFrom, setPausedFrom] = useState<InterviewPhase>("speaking");
   const [error, setError] = useState("");
   const [status, setStatus] = useState<VoiceProviderStatus | null>(null);
-  const speakRef = useRef<SpeakHandle | null>(null);
   const listenRef = useRef<ListenHandle | null>(null);
-  const phaseRef = useRef<InterviewPhase>("idle");
   const statusRef = useRef<VoiceProviderStatus | null>(null);
-  const askIdRef = useRef(0);
   const question = questions[index] ?? null;
   const kind = question ? resolveQuestionInputKind(question.inputType) : "textarea";
   const isTextKind =
     kind === "text" || kind === "textarea" || kind === "url" || kind === "number";
 
   useEffect(() => {
-    phaseRef.current = phase;
-  }, [phase]);
-
-  useEffect(() => {
     return () => {
-      speakRef.current?.stop();
       void listenRef.current?.stop();
     };
   }, []);
@@ -119,29 +100,27 @@ export function VoiceInterview({
   useEffect(() => {
     if (!question) return;
     let cancelled = false;
-    setDraft(
-      answerText(
-        answers[question.id] ?? null,
-        t("questionnaire.yes"),
-        t("questionnaire.no"),
-      ),
-    );
-    setError("");
 
     void (async () => {
       const nextStatus = statusRef.current ?? (await readVoiceStatus());
       if (cancelled) return;
+      setDraft(
+        answerText(
+          answers[question.id] ?? null,
+          t("questionnaire.yes"),
+          t("questionnaire.no"),
+        ),
+      );
+      setError("");
       statusRef.current = nextStatus;
       setStatus(nextStatus);
-      await askCurrentQuestion(question);
+      await beginListening(nextStatus);
     })();
 
     return () => {
       cancelled = true;
-      askIdRef.current += 1;
-      speakRef.current?.stop();
     };
-    // Ask whenever the active question changes.
+    // Listen for an answer whenever the active question changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question?.id]);
 
@@ -162,15 +141,14 @@ export function VoiceInterview({
     }
   }
 
-  async function beginListening() {
+  async function beginListening(providerStatus = statusRef.current ?? status) {
     if (!question || !isTextKind) {
       setPhase("ready");
       return;
     }
     try {
-      const currentStatus = statusRef.current ?? status;
       const preferBrowser =
-        currentStatus?.sttProvider === "browser" || currentStatus?.sttReady === false;
+        providerStatus?.sttProvider === "browser" || providerStatus?.sttReady === false;
       listenRef.current = await startListening({
         preferBrowser: preferBrowser && canUseBrowserSpeech(),
         onPartial: (text) => {
@@ -184,48 +162,15 @@ export function VoiceInterview({
     }
   }
 
-  async function askCurrentQuestion(current: IntakeQuestion) {
-    const askId = ++askIdRef.current;
-    speakRef.current?.stop();
-    if (listenRef.current) {
-      await stopListening();
-    }
-    if (askId !== askIdRef.current) return;
-    setPhase("speaking");
-    const handle = await speakQuestion(spokenPrompt(current));
-    if (askId !== askIdRef.current) {
-      handle.stop();
-      return;
-    }
-    speakRef.current = handle;
-    await handle.finished;
-    if (askId !== askIdRef.current || speakRef.current !== handle) return;
-    speakRef.current = null;
-    if (phaseRef.current === "paused") return;
-    await beginListening();
-  }
-
   async function pauseInterview() {
-    if (phase === "speaking") {
-      speakRef.current?.pause();
-      setPausedFrom("speaking");
-      setPhase("paused");
-      return;
-    }
     if (phase === "listening") {
       listenRef.current?.pause();
-      setPausedFrom("listening");
       setPhase("paused");
     }
   }
 
   async function resumeInterview() {
-    if (pausedFrom === "speaking") {
-      speakRef.current?.resume();
-      setPhase("speaking");
-      return;
-    }
-    if (pausedFrom === "listening") {
+    if (phase === "paused") {
       listenRef.current?.resume();
       setPhase("listening");
     }
@@ -240,24 +185,20 @@ export function VoiceInterview({
       setPhase("ready");
       return;
     }
-    speakRef.current?.stop();
     await beginListening();
   }
 
   async function goNext() {
     if (!question) return;
-    if (phase === "listening") {
+    let value = draft.trim();
+    if (phase === "listening" || phase === "paused") {
       const spoken = await stopListening();
-      if (spoken) {
-        setDraft((current) => (current.trim() ? current : spoken));
+      if (spoken && !value) {
+        value = spoken;
+        setDraft(spoken);
       }
-    } else {
-      askIdRef.current += 1;
-      speakRef.current?.stop();
-      speakRef.current = null;
     }
 
-    const value = draft.trim();
     if (question.isRequired && !value) {
       setError(t("questionnaire.needsAnswer"));
       return;
@@ -275,11 +216,6 @@ export function VoiceInterview({
     setIndex((current) => current + 1);
   }
 
-  async function replayQuestion() {
-    if (!question) return;
-    await askCurrentQuestion(question);
-  }
-
   if (!question) {
     return (
       <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -289,9 +225,7 @@ export function VoiceInterview({
   }
 
   const phaseLabel =
-    phase === "speaking"
-      ? t("voice.asking")
-      : phase === "listening"
+    phase === "listening"
         ? t("voice.listening")
         : phase === "paused"
           ? t("voice.paused")
@@ -316,7 +250,7 @@ export function VoiceInterview({
       </div>
 
       <div className="mb-4 flex items-center gap-2 text-sm text-[var(--bv-ink-3)]">
-        <Volume2Icon className="size-4" />
+        <MicIcon className="size-4" />
         <span>{phaseLabel}</span>
       </div>
 
@@ -341,6 +275,7 @@ export function VoiceInterview({
 
       <div className="mt-5 flex flex-wrap gap-2">
         <Button
+          disabled={phase !== "listening" && phase !== "paused"}
           onClick={() => void (phase === "paused" ? resumeInterview() : pauseInterview())}
           type="button"
           variant="outline"
@@ -355,10 +290,6 @@ export function VoiceInterview({
         >
           {phase === "listening" ? <SquareIcon /> : <MicIcon />}
           {phase === "listening" ? t("voice.stopAnswer") : t("voice.answerByVoice")}
-        </Button>
-        <Button onClick={() => void replayQuestion()} type="button" variant="outline">
-          <Volume2Icon />
-          {t("voice.hearAgain")}
         </Button>
         <Button onClick={() => void goNext()} type="button">
           {t("voice.next")}

@@ -87,8 +87,8 @@ function stubVoiceApis() {
 }
 
 describe("VoiceInterview", () => {
-  it("asks the question, accepts a typed answer, and moves next", async () => {
-    stubVoiceApis();
+  it("shows the question silently, accepts a typed answer, and moves next", async () => {
+    const apis = stubVoiceApis();
     const user = userEvent.setup();
     const onAnswer = vi.fn();
     const onMarkDone = vi.fn();
@@ -110,6 +110,8 @@ describe("VoiceInterview", () => {
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
     expect(screen.getByRole("button", { name: /Answer by voice|Stop voice answer/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Hear question again" })).not.toBeInTheDocument();
+    expect(apis.speak).not.toHaveBeenCalled();
 
     await user.type(
       screen.getByLabelText("What is the strategic role of the company?"),
@@ -124,9 +126,8 @@ describe("VoiceInterview", () => {
     expect(await screen.findByText("What is the company website?")).toBeVisible();
   });
 
-  it("pauses and resumes the spoken question", async () => {
+  it("never sends the question to speech synthesis", async () => {
     const apis = stubVoiceApis();
-    const user = userEvent.setup();
 
     render(
       <VoiceInterview
@@ -141,11 +142,6 @@ describe("VoiceInterview", () => {
     );
 
     await screen.findByText("What is the strategic role of the company?");
-    await user.click(screen.getByRole("button", { name: "Pause" }));
-    expect(screen.getByRole("button", { name: "Resume" })).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Resume" }));
-    expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
-    expect(apis.pause).toHaveBeenCalled();
-    expect(apis.resume).toHaveBeenCalled();
+    await waitFor(() => expect(apis.speak).not.toHaveBeenCalled());
   });
 });

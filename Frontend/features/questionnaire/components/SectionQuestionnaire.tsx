@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, CircleCheckIcon, MicIcon } from "lucide-react";
+import { ArrowLeftIcon, CircleCheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,6 @@ import {
   isIntakeSessionLocked,
 } from "@/features/questionnaire/schemas";
 import { QuestionRenderer } from "@/features/questionnaire/components/QuestionRenderer";
-import { VoiceInterview } from "@/features/questionnaire/components/VoiceInterview";
 import { ProgressSidePanel } from "@/features/questionnaire/components/ProgressSidePanel";
 import { useIntakeAutosaveQueue } from "@/features/questionnaire/components/useIntakeAutosaveQueue";
 import type {
@@ -60,7 +59,6 @@ export function SectionQuestionnaire({
   answers: initialAnswers,
   allSections: incomingAllSections,
   autoValidate = false,
-  autoVoice = false,
   markedDoneQuestionIds = null,
 }: {
   section: IntakeSectionWithQuestions;
@@ -70,7 +68,6 @@ export function SectionQuestionnaire({
   brandName: string;
   allSections: IntakeSectionWithQuestions[];
   autoValidate?: boolean;
-  autoVoice?: boolean;
   // Question ids the user has explicitly "Save & mark done"-ed. null when the
   // marked_done column isn't available — then we fall back to value-based.
   markedDoneQuestionIds?: string[] | null;
@@ -202,7 +199,6 @@ export function SectionQuestionnaire({
   });
   const [animateTabIndicator, setAnimateTabIndicator] = useState(false);
   const [showErrors] = useState(autoValidate);
-  const [voiceInterview, setVoiceInterview] = useState(autoVoice && !locked);
 
   // Sticky tab bar: a zero-height sentinel sits where the bar starts. Once it
   // scrolls past the viewport top the bar is "stuck", and we wrap it in a
@@ -321,17 +317,6 @@ export function SectionQuestionnaire({
               {t("questionnaire.overview")}
             </Link>
           </Button>
-          {!locked ? (
-            <Button
-              onClick={() => setVoiceInterview((open) => !open)}
-              size="sm"
-              type="button"
-              variant={voiceInterview ? "default" : "outline"}
-            >
-              <MicIcon className="size-3.5" />
-              {voiceInterview ? t("questionnaire.typingForm") : t("questionnaire.voiceInterview")}
-            </Button>
-          ) : null}
         </div>
 
         <div className="mb-5">
@@ -428,77 +413,74 @@ export function SectionQuestionnaire({
         </div>
 
         <div className="space-y-4">
-          {voiceInterview && !locked ? (
-            <VoiceInterview
-              answers={displayedAnswers}
-              key={activeSection.id}
-              onAnswer={(questionId, value) => enqueueAnswer(questionId, value, { flush: true })}
-              onExit={() => setVoiceInterview(false)}
-              onFinished={() => {
-                const nextSection = allSections[sectionIndex];
-                if (nextSection) {
-                  switchToSection(nextSection.id, nextSection.key);
-                  return;
-                }
-                setVoiceInterview(false);
-              }}
-              onMarkDone={handleMarkDone}
-              questions={activeSection.questions}
-              sectionTitle={activeSection.title}
-            />
-          ) : activeSection.questions.length === 0 ? (
+          {activeSection.questions.length === 0 ? (
             <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-xs">
               {t("voice.noQuestions")}
             </div>
           ) : (
-            activeSection.questions.map((question, index) => (
-              <div
-                className="flex flex-col gap-12 rounded-lg border border-border bg-card p-6 shadow-xs transition-colors duration-200 focus-within:bg-[#F2F2F2]"
-                id={`question-card-${question.id}`}
-                key={question.id}
-              >
-                <div className="flex w-full min-w-0 items-start gap-2">
-                  <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground">
-                    {sectionIndex}.{String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h2 className="min-w-0 text-sm font-medium leading-none text-foreground">
-                    {question.questionText}
-                  </h2>
-                </div>
+            activeSection.questions.map((question, index) => {
+              const hasAnswer = isIntakeAnswerComplete(
+                displayedAnswers[question.id] ?? null,
+              );
+              const isQuestionDone =
+                hasAnswer &&
+                (markedDoneIds ? markedDoneIds.has(question.id) : true);
 
-                <div className="flex w-full flex-col gap-6">
-                  {question.helpText && (
-                    <p className="text-sm font-medium leading-none text-muted-foreground">
-                      {question.helpText}
-                    </p>
+              return (
+                <div
+                  className={cn(
+                    "flex flex-col gap-12 rounded-lg border p-6 shadow-xs transition-colors duration-200",
+                    isQuestionDone
+                      ? "border-emerald-200 bg-emerald-50/60 focus-within:bg-emerald-50/80 dark:border-emerald-900 dark:bg-emerald-950/20 dark:focus-within:bg-emerald-950/30"
+                      : "border-border bg-card focus-within:bg-[#F2F2F2] dark:focus-within:bg-muted/40",
                   )}
-                  {locked ? (
-                    <div className="rounded-md border border-input bg-muted/40 px-3 py-2 text-sm leading-6 whitespace-pre-wrap text-foreground shadow-xs">
-                      {formatAnswerValue(displayedAnswers[question.id] ?? null)}
-                    </div>
-                  ) : (
-                    <QuestionRenderer
-                      hidePrompt
-                      isMarkedDone={
-                        markedDoneIds
-                          ? markedDoneIds.has(question.id)
-                          : undefined
-                      }
-                      key={question.id}
-                      onEdit={handleEdit}
-                      onMarkDone={handleMarkDone}
-                      onQueuedChange={enqueueAnswer}
-                      onRetryQueuedSave={retryQuestion}
-                      question={question}
-                      requiredError={showErrors}
-                      saveState={saveStates[question.id]}
-                      sessionId={session.id}
-                      value={displayedAnswers[question.id] ?? null}
-                    />
-                  )}
+                  data-completed={isQuestionDone ? "true" : undefined}
+                  id={`question-card-${question.id}`}
+                  key={question.id}
+                >
+                  <div className="flex w-full min-w-0 items-start gap-2">
+                    <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground">
+                      {sectionIndex}.{String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h2 className="min-w-0 text-sm font-medium leading-none text-foreground">
+                      {question.questionText}
+                    </h2>
+                  </div>
+
+                  <div className="flex w-full flex-col gap-6">
+                    {question.helpText && (
+                      <p className="text-sm font-medium leading-none text-muted-foreground">
+                        {question.helpText}
+                      </p>
+                    )}
+                    {locked ? (
+                      <div className="rounded-md border border-input bg-muted/40 px-3 py-2 text-sm leading-6 whitespace-pre-wrap text-foreground shadow-xs">
+                        {formatAnswerValue(displayedAnswers[question.id] ?? null)}
+                      </div>
+                    ) : (
+                      <QuestionRenderer
+                        hidePrompt
+                        isMarkedDone={
+                          markedDoneIds
+                            ? markedDoneIds.has(question.id)
+                            : undefined
+                        }
+                        key={question.id}
+                        onEdit={handleEdit}
+                        onMarkDone={handleMarkDone}
+                        onQueuedChange={enqueueAnswer}
+                        onRetryQueuedSave={retryQuestion}
+                        question={question}
+                        requiredError={showErrors}
+                        saveState={saveStates[question.id]}
+                        sessionId={session.id}
+                        value={displayedAnswers[question.id] ?? null}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 

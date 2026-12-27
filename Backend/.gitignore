@@ -4,6 +4,7 @@ jspm_packages/
 
 # Build output
 dist/
+dist-dev/
 build/
 out/
 *.tsbuildinfo

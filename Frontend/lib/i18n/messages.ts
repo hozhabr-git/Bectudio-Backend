@@ -122,7 +122,7 @@ export const messages = {
     "questionnaire.openLead":
       "Six short sections capture the raw signal behind your brand — voice, audience, market and ambition. Pick any section to start; your answers save automatically as you go.",
     "questionnaire.startVoice": "Start voice interview",
-    "questionnaire.voiceForQuestion": "Start voice for this question",
+    "questionnaire.voiceForQuestion": "Answer this question by voice",
     "questionnaire.lockedTitle": "Questionnaire approved and locked",
     "questionnaire.lockedBody":
       "Your responses are now finalized and being used to develop your brand roadmap. Sections are read-only, but you can open any section to review your answers.",
@@ -200,7 +200,7 @@ export const messages = {
     "voice.hearAgain": "Hear question again",
     "voice.next": "Next",
     "voice.hint":
-      "The question is asked in a soft woman's voice. You can type, speak, pause, then go to the next question.",
+      "Read the question on screen, then answer by voice or type. Questions are not played aloud.",
     "voice.micNeeded":
       "Microphone access is needed to answer by voice. You can type instead.",
     "voice.transcribeFailed": "The spoken answer could not be transcribed.",
@@ -688,7 +688,7 @@ export const messages = {
     "questionnaire.openLead":
       "شش بخش کوتاه سیگنال خام برند را ثبت می‌کند — صدا، مخاطب، بازار و جاه‌طلبی. هر بخشی را برای شروع انتخاب کنید؛ پاسخ‌ها به‌صورت خودکار ذخیره می‌شوند.",
     "questionnaire.startVoice": "شروع مصاحبه صوتی",
-    "questionnaire.voiceForQuestion": "شروع صدا برای این پرسش",
+    "questionnaire.voiceForQuestion": "پاسخ صوتی به این پرسش",
     "questionnaire.lockedTitle": "پرسشنامه تأیید و قفل شد",
     "questionnaire.lockedBody":
       "پاسخ‌های شما نهایی شده و برای توسعه نقشه برند استفاده می‌شود. بخش‌ها فقط خواندنی هستند، اما می‌توانید هر بخش را برای مرور پاسخ‌ها باز کنید.",
@@ -767,7 +767,7 @@ export const messages = {
     "voice.hearAgain": "شنیدن دوباره پرسش",
     "voice.next": "بعدی",
     "voice.hint":
-      "پرسش با صدای نرم زنانه پرسیده می‌شود. می‌توانید تایپ کنید، صحبت کنید، توقف کنید و به پرسش بعد بروید.",
+      "پرسش را روی صفحه بخوانید، سپس پاسخ را بگویید یا تایپ کنید. پرسش‌ها با صدا پخش نمی‌شوند.",
     "voice.micNeeded":
       "برای پاسخ صوتی به دسترسی میکروفون نیاز است. می‌توانید به‌جای آن تایپ کنید.",
     "voice.transcribeFailed": "پاسخ گفتاری قابل تبدیل به متن نبود.",
