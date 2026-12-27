@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -9,9 +9,11 @@ import {
   AgentRunEntity,
   KnowledgeBaseEntity,
   KnowledgeFileEntity,
+  UserAgentOverrideEntity,
 } from '../../database/knowledge.entity';
+import { BrandMembershipEntity } from '../../database/brand.entity';
 import { chunkText, embedText, toVectorLiteral } from '../../helper/embedding';
-import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto } from './brain.dto';
+import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto } from './brain.dto';
 
 const BRAIN_AGENT_KEY = 'BRAND_INTEGRATOR_BRAIN';
 
@@ -29,6 +31,8 @@ export class BrainService {
     @InjectRepository(AgentEntity) private readonly agents: Repository<AgentEntity>,
     @InjectRepository(AgentEntitlementEntity) private readonly entitlements: Repository<AgentEntitlementEntity>,
     @InjectRepository(AgentRunEntity) private readonly runs: Repository<AgentRunEntity>,
+    @InjectRepository(UserAgentOverrideEntity) private readonly overrides: Repository<UserAgentOverrideEntity>,
+    @InjectRepository(BrandMembershipEntity) private readonly memberships: Repository<BrandMembershipEntity>,
   ) {}
 
   async listSources(brandId: string, query: BrainSourceQueryDto) {
@@ -173,6 +177,65 @@ export class BrainService {
       where: { brandId },
       select: { id: true, agentId: true, status: true, activatedAt: true },
     });
+  }
+
+  async activateAllAgents(brandId: string) {
+    const agents = await this.agents.find({ where: { isActive: true } });
+    for (const agent of agents) {
+      const existing = await this.entitlements.findOne({ where: { brandId, agentId: agent.id } });
+      if (existing) {
+        if (existing.status !== 'ACTIVE' && existing.status !== 'SUSPENDED') {
+          existing.status = 'ACTIVE';
+          existing.activatedAt = existing.activatedAt ?? new Date();
+          await this.entitlements.save(existing);
+        }
+        continue;
+      }
+      await this.entitlements.save(
+        this.entitlements.create({ brandId, agentId: agent.id, status: 'ACTIVE', activatedAt: new Date() }),
+      );
+    }
+  }
+
+  async listUserAgentOverrides(brandId: string, userId?: string) {
+    const rows = await this.overrides.find({
+      where: userId ? { brandId, userId } : { brandId },
+    });
+    return rows.map((row) => ({
+      userId: row.userId,
+      agentId: row.agentId,
+      isEnabled: row.isEnabled,
+    }));
+  }
+
+  async setUserAgentAccess(actorId: string, brandId: string, dto: SetUserAgentAccessDto) {
+    const membership = await this.memberships.findOne({
+      where: { brandId, userId: dto.userId, status: 'ACTIVE' },
+    });
+    if (!membership) throw new NotFoundException('Resource not found');
+    const agent = await this.agents.findOne({ where: { id: dto.agentId, key: dto.agentKey, isActive: true } });
+    if (!agent) throw new NotFoundException('Resource not found');
+    const existing = await this.overrides.findOne({
+      where: { brandId, userId: dto.userId, agentId: dto.agentId },
+    });
+    if (existing) {
+      existing.isEnabled = dto.isEnabled;
+      existing.updatedBy = actorId;
+      existing.updatedAt = new Date();
+      await this.overrides.save(existing);
+    } else {
+      await this.overrides.save(
+        this.overrides.create({
+          brandId,
+          userId: dto.userId,
+          agentId: dto.agentId,
+          isEnabled: dto.isEnabled,
+          updatedBy: actorId,
+          updatedAt: new Date(),
+        }),
+      );
+    }
+    return this.listUserAgentOverrides(brandId);
   }
 
   private publicFile(file: KnowledgeFileEntity) {

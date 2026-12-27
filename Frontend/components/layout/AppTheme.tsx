@@ -11,7 +11,7 @@ const theme = createTheme({
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: "var(--font-geist-sans), Vazirmatn, sans-serif",
+    fontFamily: "var(--font-sans)",
   },
 });
 

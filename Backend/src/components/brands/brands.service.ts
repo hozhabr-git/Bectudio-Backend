@@ -17,6 +17,7 @@ import {
 import { UserEntity } from '../../database/user.entity';
 import { BRAND_OWNER_ROLE } from '../../helper/access';
 import { generateAccessKey, hashAccessKey } from '../../helper/access-key';
+import { BrainService } from '../brain/brain.service';
 import {
   AccessKeyListQueryDto,
   BrandListQueryDto,
@@ -27,6 +28,7 @@ import {
   PlanListQueryDto,
   RedeemBrandDto,
   UpdateBrandDto,
+  UpdateBrandOwnerNoteDto,
 } from './brands.dto';
 
 function like(value: string) {
@@ -77,6 +79,7 @@ export class BrandsService {
     @InjectRepository(BrandEntity) private readonly brands: Repository<BrandEntity>,
     @InjectRepository(PlanEntity) private readonly plans: Repository<PlanEntity>,
     @InjectRepository(AccessKeyEntity) private readonly keys: Repository<AccessKeyEntity>,
+    private readonly brain: BrainService,
   ) {}
 
   async listForUser(userId: string, query: BrandListQueryDto) {
@@ -188,6 +191,32 @@ export class BrandsService {
     };
   }
 
+  private ownerNotePayload(brand: BrandEntity) {
+    return {
+      brandId: brand.id,
+      brandName: brand.name,
+      note: brand.ownerNote,
+      updatedAt: brand.ownerNoteUpdatedAt?.toISOString() ?? null,
+    };
+  }
+
+  async getOwnerNote(brandId: string) {
+    const brand = await this.brands.findOne({ where: { id: brandId } });
+    if (!brand) throw new NotFoundException('Resource not found');
+    return this.ownerNotePayload(brand);
+  }
+
+  async updateOwnerNote(actorId: string, brandId: string, dto: UpdateBrandOwnerNoteDto) {
+    const brand = await this.brands.findOne({ where: { id: brandId } });
+    if (!brand) throw new NotFoundException('Resource not found');
+    const note = dto.note.trim();
+    brand.ownerNote = note.length ? note : null;
+    brand.ownerNoteUpdatedAt = new Date();
+    brand.ownerNoteUpdatedBy = actorId;
+    const saved = await this.brands.save(brand);
+    return this.ownerNotePayload(saved);
+  }
+
   async updateForOwner(brandId: string, dto: UpdateBrandDto, superAdmin: boolean) {
     const brand = await this.brands.findOne({ where: { id: brandId } });
     if (!brand) throw new NotFoundException('Resource not found');
@@ -276,6 +305,9 @@ export class BrandsService {
         accessActive: plan != null,
         createdAt: brand.createdAt.toISOString(),
       };
+    }).then(async (created) => {
+      await this.brain.activateAllAgents(created.id);
+      return created;
     });
   }
 
@@ -299,13 +331,15 @@ export class BrandsService {
         status: brand.status,
         createdBy: brand.createdBy,
         createdAt: brand.createdAt.toISOString(),
+        ownerNote: brand.ownerNote,
+        ownerNoteUpdatedAt: brand.ownerNoteUpdatedAt?.toISOString() ?? null,
       })),
       paginationMeta(query.page, query.limit, total),
     );
   }
 
   async createBrand(actorId: string, dto: CreateBrandDto) {
-    return this.dataSource.transaction(async (manager) => {
+    const created = await this.dataSource.transaction(async (manager) => {
       const brand = await manager.save(
         manager.create(BrandEntity, {
           name: dto.name,
@@ -338,6 +372,8 @@ export class BrandsService {
         createdAt: brand.createdAt.toISOString(),
       };
     });
+    await this.brain.activateAllAgents(created.id);
+    return created;
   }
 
   async grantEntitlement(actorId: string, brandId: string, dto: GrantEntitlementDto) {

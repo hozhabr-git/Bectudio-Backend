@@ -12,6 +12,7 @@ import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButto
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { sanitizeRedirectPath } from "@/features/auth/redirects";
 import { api, type BackendSession } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function LoginForm({
   nextPath,
@@ -20,6 +21,7 @@ export function LoginForm({
   nextPath: string;
   message?: string;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const registerHref =
@@ -42,7 +44,7 @@ export function LoginForm({
     });
     if (!signedIn.ok || !signedIn.data) {
       setPending(false);
-      setError(signedIn.message || "Invalid email or password.");
+      setError(signedIn.message || t("auth.invalidCredentials"));
       return;
     }
     window.location.assign(sanitizeRedirectPath(nextPath));
@@ -59,7 +61,7 @@ export function LoginForm({
               src="/square-sign.png"
               unoptimized
               width={16}
-              className="mr-1.5 size-5"
+              className="me-1.5 size-5"
             />
             <span className="text-sm font-semibold tracking-wider">
               Bextudio
@@ -67,7 +69,7 @@ export function LoginForm({
           </div>
 
           <div className="flex flex-col gap-4">
-            <h1 className="text-2xl font-semibold">Sign in</h1>
+            <h1 className="text-2xl font-semibold">{t("auth.signIn")}</h1>
             {message ? (
               <Alert>
                 <AlertDescription>{message}</AlertDescription>
@@ -84,13 +86,13 @@ export function LoginForm({
           <div className="relative">
             <Separator />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 text-xs text-muted-foreground">
-              Or
+              {t("auth.or")}
             </span>
           </div>
 
           <form className="flex flex-col gap-4" onSubmit={onSubmit}>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("auth.email")}</Label>
               <Input
                 autoComplete="email"
                 id="email"
@@ -102,12 +104,12 @@ export function LoginForm({
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth.password")}</Label>
                 <Link
                   className="text-sm text-foreground underline"
                   href="/forgot-password"
                 >
-                  Forgot your password?
+                  {t("auth.forgotPassword")}
                 </Link>
               </div>
               <Input
@@ -120,11 +122,11 @@ export function LoginForm({
               />
             </div>
             <div className="mt-6 flex flex-col gap-6">
-              <SubmitButton idleLabel="Login" pending={pending} pendingLabel="Logging in…" />
+              <SubmitButton idleLabel={t("auth.login")} pending={pending} pendingLabel={t("auth.loggingIn")} />
               <p className="text-center text-sm text-card-foreground">
-                Don&apos;t have an account?{" "}
+                {t("auth.noAccount")}{" "}
                 <Link className="text-foreground underline" href={registerHref}>
-                  Sign up
+                  {t("auth.signUp")}
                 </Link>
               </p>
             </div>
@@ -133,13 +135,13 @@ export function LoginForm({
       </div>
 
       <p className="mt-6 text-center text-xs leading-4 text-muted-foreground">
-        By clicking continue, you agree to our{" "}
+        {t("auth.termsLead")}{" "}
         <Link className="underline" href="/terms">
-          Terms of Service
+          {t("auth.terms")}
         </Link>{" "}
-        and{" "}
+        {t("auth.and")}{" "}
         <Link className="underline" href="/privacy">
-          Privacy Policy
+          {t("auth.privacy")}
         </Link>
       </p>
     </>

@@ -1,6 +1,6 @@
 export const supportedLocales = ['en', 'fa', 'ar'] as const;
 export type AppLocale = (typeof supportedLocales)[number];
-export const defaultLocale: AppLocale = 'en';
+export const defaultLocale: AppLocale = 'fa';
 
 const catalogs: Record<AppLocale, Record<string, string>> = {
   en: {

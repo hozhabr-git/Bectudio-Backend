@@ -16,6 +16,7 @@ import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButto
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { resolveRoleDestination } from "@/features/auth/redirects";
 import { api, removeApiTokens, type BackendSession } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 function staffDestination(session: BackendSession, requested?: string | null) {
   const user = session.user;
@@ -36,6 +37,7 @@ export function AdminLoginForm({
   message?: string;
   nextPath?: string | null;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -54,14 +56,14 @@ export function AdminLoginForm({
     });
     if (!signedIn.ok || !signedIn.data) {
       setPending(false);
-      setError(signedIn.message || "Invalid email or password.");
+      setError(signedIn.message || t("auth.invalidCredentials"));
       return;
     }
     const destination = staffDestination(signedIn.data, nextPath);
     if (!destination) {
       removeApiTokens();
       setPending(false);
-      setError("Platform Owner access only.");
+      setError(t("auth.ownerOnly"));
       return;
     }
     window.location.assign(destination);
@@ -71,10 +73,10 @@ export function AdminLoginForm({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1>Admin sign in</h1>
+          <h1>{t("auth.adminSignIn")}</h1>
         </CardTitle>
         <CardDescription>
-          Platform Owner access only. Accounts are provisioned by invitation.
+          {t("auth.adminHint")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -95,12 +97,12 @@ export function AdminLoginForm({
               <span className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">or</span>
+              <span className="bg-card px-2 text-muted-foreground">{t("auth.or")}</span>
             </div>
           </div>
           <form className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Email</Label>
+              <Label htmlFor="admin-email">{t("auth.email")}</Label>
               <Input
                 autoComplete="email"
                 id="admin-email"
@@ -111,7 +113,7 @@ export function AdminLoginForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="admin-password">Password</Label>
+              <Label htmlFor="admin-password">{t("auth.password")}</Label>
               <Input
                 autoComplete="current-password"
                 id="admin-password"
@@ -121,7 +123,7 @@ export function AdminLoginForm({
                 type="password"
               />
             </div>
-            <SubmitButton idleLabel="Sign in" pending={pending} pendingLabel="Signing in" />
+            <SubmitButton idleLabel={t("auth.signIn")} pending={pending} pendingLabel={t("auth.signingIn")} />
           </form>
         </div>
       </CardContent>

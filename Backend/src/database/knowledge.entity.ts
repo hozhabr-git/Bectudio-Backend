@@ -45,6 +45,18 @@ export class KnowledgeChunkEntity {
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;
 }
 
+@Entity('user_agent_overrides')
+@Index(['brandId', 'userId', 'agentId'], { unique: true })
+export class UserAgentOverrideEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column({ name: 'brand_id', type: 'uuid' }) brandId!: string;
+  @Column({ name: 'user_id', type: 'uuid' }) userId!: string;
+  @Column({ name: 'agent_id', type: 'uuid' }) agentId!: string;
+  @Column({ name: 'is_enabled', default: true }) isEnabled!: boolean;
+  @Column({ name: 'updated_by', type: 'uuid', nullable: true }) updatedBy!: string | null;
+  @Column({ name: 'updated_at', type: 'timestamptz' }) updatedAt!: Date;
+}
+
 @Entity('agent_entitlements')
 @Index(['brandId', 'agentId'], { unique: true })
 export class AgentEntitlementEntity {

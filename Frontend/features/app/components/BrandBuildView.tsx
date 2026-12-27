@@ -13,21 +13,17 @@ import type {
   SubstepProgress,
   SubstepState,
 } from "@/features/app/build-progress";
+import {
+  phaseLead,
+  phaseTitle,
+  stateCopy,
+  substepLead,
+  substepTitle,
+} from "@/features/app/roadmap-copy";
 import { FinalSubmitReadiness } from "@/features/questionnaire/components/FinalSubmitReadiness";
 import type { IntakeCompletion } from "@/features/questionnaire/types";
-
-const STATE_COPY: Record<SubstepState, string> = {
-  done: "Completed",
-  "in-progress": "In progress",
-  "awaiting-review": "Awaiting review",
-  locked: "Locked",
-};
-
-function getStateCopy(state: SubstepState, progress?: number) {
-  return state === "in-progress" && progress === 0
-    ? "Ready to start"
-    : STATE_COPY[state];
-}
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 
 
@@ -63,6 +59,7 @@ function BackArrow() {
       strokeWidth="1.8"
       viewBox="0 0 24 24"
       width="14"
+      className="rtl-flip"
     >
       <line x1="19" x2="5" y1="12" y2="12" />
       <polyline points="12 19 5 12 12 5" />
@@ -191,6 +188,7 @@ function StatePill({
   progress?: number;
   state: SubstepState;
 }) {
+  const { t } = useI18n();
   const isReadyToStart = state === "in-progress" && progress === 0;
   const stateStyles: Record<SubstepState, React.CSSProperties> = {
     done: { color: "#157a52", borderColor: "rgba(43,199,138,0.28)", background: "rgba(43,199,138,0.12)" },
@@ -212,7 +210,7 @@ function StatePill({
             : undefined
         }
       />
-      {getStateCopy(state, progress)}
+      {stateCopy(t, state, progress)}
     </span>
   );
 }
@@ -233,19 +231,28 @@ const STEPPER_FILL_GRADIENT =
   "linear-gradient(90deg,rgba(6,182,212,0.16) 0%,rgba(45,212,191,0.18) 52%,rgba(124,255,107,0.24) 100%)";
 const STEPPER_IDLE_FILL = "linear-gradient(180deg,#fff 0%,#fbfcfe 100%)";
 
-const BRAIN_BUILD_STEPPER_STEPS = [
-  "Knowledge Sync",
-  "Brain Training",
-  "QA Testing",
-  "Brain Ready",
-] as const;
+const BRAIN_BUILD_STEPPER_STEPS: MessageKey[] = [
+  "roadmap.sync",
+  "roadmap.training",
+  "roadmap.qa",
+  "roadmap.ready",
+];
 
 function clampPercent(value: number) {
   return Math.max(0, Math.min(100, value));
 }
 
-function stepperClipPath(index: number, total: number) {
+function stepperClipPath(index: number, total: number, rtl: boolean) {
   const notch = "14px";
+  if (rtl) {
+    if (index === 0) {
+      return `polygon(${notch} 0, 100% 0, 100% 100%, ${notch} 100%, 0 50%)`;
+    }
+    if (index === total - 1) {
+      return `polygon(0 0, 100% 0, calc(100% - ${notch}) 50%, 100% 100%, 0 100%)`;
+    }
+    return `polygon(${notch} 0, 100% 0, calc(100% - ${notch}) 50%, 100% 100%, ${notch} 100%, 0 50%)`;
+  }
   if (index === 0) {
     return `polygon(0 0, calc(100% - ${notch}) 0, 100% 50%, calc(100% - ${notch}) 100%, 0 100%)`;
   }
@@ -266,12 +273,14 @@ function BrainBuildStepper({
   ready: boolean;
   scheduled: boolean;
 }) {
+  const { dir, t } = useI18n();
+  const rtl = dir === "rtl";
   const safePercent = isLocked || !scheduled ? 0 : clampPercent(percent);
   const stepSize = 100 / BRAIN_BUILD_STEPPER_STEPS.length;
 
   return (
     <div
-      aria-label={`Brain Build progress: ${safePercent}%`}
+      aria-label={`${t("roadmap.brainBuild")}: ${safePercent}%`}
       className="-mx-1 px-1 pb-1"
       role="list"
     >
@@ -285,6 +294,7 @@ function BrainBuildStepper({
           const clipPath = stepperClipPath(
             index,
             BRAIN_BUILD_STEPPER_STEPS.length,
+            rtl,
           );
 
           return (
@@ -312,7 +322,7 @@ function BrainBuildStepper({
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-y-0 left-0 block transition-all duration-700"
+                  className="absolute inset-y-0 start-0 block transition-all duration-700"
                   style={{
                     background: STEPPER_FILL_GRADIENT,
                     transitionTimingFunction: "var(--bv-ease)",
@@ -321,9 +331,9 @@ function BrainBuildStepper({
                 />
               </div>
               <div
-                className="relative z-[1] flex h-full min-w-0 items-center py-2 pr-3"
+                className="relative z-[1] flex h-full min-w-0 items-center py-2 pe-3"
                 style={{
-                  paddingLeft: index === 0 ? 16 : 22,
+                  paddingInlineStart: index === 0 ? 16 : 22,
                 }}
               >
                 <span
@@ -336,7 +346,7 @@ function BrainBuildStepper({
                         : "var(--bv-ink-2)",
                   }}
                 >
-                  {step}
+                  {t(step)}
                 </span>
               </div>
             </div>
@@ -351,34 +361,36 @@ function getLockedStepCopy({
   phase,
   substep,
   phaseLocked,
+  t,
 }: {
   phase: PhaseProgress;
   substep: SubstepProgress;
   phaseLocked: boolean;
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string;
 }) {
   if (phaseLocked) {
-    if (phase.phase === 2) return "Unlocks after Brand Research.";
-    if (phase.phase === 3) return "Unlocks after Strategies.";
-    if (phase.phase === 4) return "Unlocks after Aesthetics.";
-    return "Unlocks after the previous phase.";
+    if (phase.phase === 2) return t("roadmap.unlockResearch");
+    if (phase.phase === 3) return t("roadmap.unlockStrategies");
+    if (phase.phase === 4) return t("roadmap.unlockAesthetics");
+    return t("roadmap.unlockPreviousPhase");
   }
 
   if (phase.key === "questionnaires") {
     if (substep.id === "stakeholder-interviews") {
-      return "Unlocks after questionnaires.";
+      return t("roadmap.unlockQuestionnaires");
     }
     if (substep.id === "futures-research") {
-      return "Unlocks after stakeholder interviews.";
+      return t("roadmap.unlockStakeholders");
     }
   }
 
   if (phase.key === "brain_build") {
-    if (substep.id === "sync") return "Unlocks after knowledge base.";
-    if (substep.id === "brain") return "Unlocks after knowledge sync.";
-    if (substep.id === "agents") return "Unlocks after brain activation.";
+    if (substep.id === "sync") return t("roadmap.unlockKnowledge");
+    if (substep.id === "brain") return t("roadmap.unlockSync");
+    if (substep.id === "agents") return t("roadmap.unlockBrain");
   }
 
-  return "Unlocks after the previous step.";
+  return t("roadmap.unlockPreviousStep");
 }
 
 function PhaseCard({
@@ -400,6 +412,7 @@ function PhaseCard({
   justUnlocked?: boolean;
   brainBuild?: BrandBuildProgress["brainBuild"];
 }) {
+  const { t } = useI18n();
   const isLocked = phaseState === "locked";
   const isReadyToSubmit = phase.phase === 1 && submitSlot !== undefined;
   const iconFrameBackground =
@@ -433,19 +446,19 @@ function PhaseCard({
     const brainStep = phase.substeps[0];
     const brainReady = phaseState === "complete";
     const statusCopy = isLocked
-      ? "Locked until Aesthetics is complete"
+      ? t("roadmap.lockedUntilAesthetics")
       : brainReady
-        ? "Brain ready"
+        ? t("roadmap.brainReady")
         : brainBuild
-          ? "Build scheduled"
-          : "Waiting for build schedule";
+          ? t("roadmap.buildScheduled")
+          : t("roadmap.waitingSchedule");
     const bodyCopy = brainReady
-      ? "Your Brand Brain is ready. Enter the chat workspace to start using it."
+      ? t("roadmap.brainReadyBody")
       : isLocked
-        ? "Once Aesthetics is approved, Bextudio can schedule and run the build."
+        ? t("roadmap.lockedBody")
         : brainBuild
-          ? "Bextudio is syncing the approved knowledge into the Brand Brain."
-          : "Bextudio will set the target date from the admin panel.";
+          ? t("roadmap.syncingBody")
+          : t("roadmap.scheduleBody");
 
     return (
       <div
@@ -497,16 +510,16 @@ function PhaseCard({
                   />
                 </span>
               ) : null}
-              PHASE {String(phase.phase).padStart(2, "0")}
+              {t("roadmap.phase", { phase: String(phase.phase).padStart(2, "0") })}
             </span>
           </div>
 
           <div className="flex flex-col gap-2">
             <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.006em] text-[var(--bv-ink)]">
-              {phase.title}
+              {phaseTitle(t, phase)}
             </h2>
             <p className="text-[12px] leading-4 text-[var(--bv-ink-3)]">
-              {phase.description}
+              {phaseLead(t, phase)}
             </p>
           </div>
         </div>
@@ -515,7 +528,7 @@ function PhaseCard({
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <p className="text-[12px] font-medium leading-4 text-[var(--bv-ink)]">
-                {brainStep?.title ?? "Brain Build"}
+                {brainStep ? substepTitle(t, brainStep) : t("roadmap.brainBuild")}
               </p>
               <p className="mt-1 text-[11px] leading-4 text-[var(--bv-ink-3)]">
                 {statusCopy}
@@ -541,11 +554,11 @@ function PhaseCard({
         >
           {brainReady ? (
             <Button asChild size="sm">
-              <Link href={ROUTES.brainBrand}>Open Integrated Brand Brain</Link>
+              <Link href={ROUTES.brainBrand}>{t("roadmap.openBrain")}</Link>
             </Button>
           ) : (
             <Button disabled size="sm" type="button" variant="outline">
-              Open Integrated Brand Brain
+              {t("roadmap.openBrain")}
             </Button>
           )}
         </div>
@@ -577,7 +590,7 @@ function PhaseCard({
       <button
         aria-controls={`${phase.key}-panel`}
         aria-expanded={open}
-        className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+        className="block w-full cursor-pointer border-0 bg-transparent p-0 text-start"
         onClick={onToggle}
         type="button"
       >
@@ -611,18 +624,18 @@ function PhaseCard({
                   />
                 </span>
               ) : null}
-              PHASE {String(phase.phase).padStart(2, "0")}
+              {t("roadmap.phase", { phase: String(phase.phase).padStart(2, "0") })}
             </span>
           </div>
 
           <div className="flex flex-col gap-2">
             <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.006em] text-[var(--bv-ink)]">
-              {isReadyToSubmit ? "Ready to Submit" : phase.title}
+              {isReadyToSubmit ? t("roadmap.readyToSubmit") : phaseTitle(t, phase)}
             </h2>
             <p className="text-[12px] leading-4 text-[var(--bv-ink-3)]">
               {isReadyToSubmit
-                ? "All inputs captured. Lock the foundation and pass to Strategy."
-                : phase.description}
+                ? t("roadmap.readyToSubmitLead")
+                : phaseLead(t, phase)}
             </p>
           </div>
         </div>
@@ -655,13 +668,15 @@ function PhaseCard({
           style={{ borderColor: "var(--bv-line-dashed)" }}
         >
           <span className="text-[12px] leading-4">
-            <strong className="font-medium text-[var(--bv-ink)]">
-              {phase.stepsDone} of {phase.stepsTotal}
-            </strong>{" "}
-            <span className="text-[var(--bv-ink-3)]">steps complete</span>
+            <span className="text-[var(--bv-ink-3)]">
+              {t("roadmap.stepsComplete", {
+                done: phase.stepsDone,
+                total: phase.stepsTotal,
+              })}
+            </span>
           </span>
           <span className="inline-flex items-center gap-2.5 text-[12px] font-medium text-[var(--bv-ink-3)] transition-colors duration-200 group-hover/card:text-[var(--bv-ink)]">
-            <span>{open ? "Hide steps" : "View steps"}</span>
+            <span>{open ? t("roadmap.hideSteps") : t("roadmap.viewSteps")}</span>
             <span
               className="transition-transform duration-300"
               style={{
@@ -699,9 +714,9 @@ function PhaseCard({
       >
         <div className="grid gap-2 p-3 pt-3" ref={panelContentRef}>
           <div className="mx-1 mb-1 flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--bv-ink-3)]">
-            <span>Phase steps</span>
+            <span>{t("roadmap.phaseSteps")}</span>
             <span className="text-[var(--bv-ink-4)]">
-              {phase.substeps.length} total
+              {t("roadmap.total", { count: phase.substeps.length })}
             </span>
           </div>
           {phase.substeps.map((s, i) => {
@@ -714,7 +729,7 @@ function PhaseCard({
                 ? "locked"
                 : s.state;
             const cardClassName =
-              "block w-full cursor-pointer rounded-[14px] border bg-[var(--bv-card-soft)] p-3 text-left transition-all duration-200 hover:border-[var(--bv-line-2)] hover:bg-white disabled:cursor-not-allowed disabled:opacity-40";
+              "block w-full cursor-pointer rounded-[14px] border bg-[var(--bv-card-soft)] p-3 text-start transition-all duration-200 hover:border-[var(--bv-line-2)] hover:bg-white disabled:cursor-not-allowed disabled:opacity-40";
             const cardInner = (
               <>
                 <div className="mb-1 flex items-baseline gap-2">
@@ -722,11 +737,11 @@ function PhaseCard({
                     {phase.phase}.{String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="min-w-0 flex-1 text-[13.5px] font-medium tracking-[-0.005em]">
-                    {s.title}
+                    {substepTitle(t, s)}
                   </h3>
                 </div>
                 <p className="mb-2.5 text-xs leading-relaxed text-[var(--bv-ink-3)]">
-                  {s.description}
+                  {substepLead(t, s)}
                 </p>
                 <div className="flex items-center justify-between">
                   {effectiveState === "locked" ? (
@@ -735,6 +750,7 @@ function PhaseCard({
                         phase,
                         substep: s,
                         phaseLocked: isLocked,
+                        t,
                       })}
                     </span>
                   ) : <span />}
@@ -792,6 +808,7 @@ function DetailPage({
   state: SubstepState;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onBack();
@@ -828,38 +845,40 @@ function DetailPage({
       <div className="relative z-10 mx-auto max-w-[980px] px-7 pb-24 pt-9">
         <div className="mb-9 flex items-center justify-between">
           <Button onClick={onBack} size="sm" type="button" variant="outline">
-            <BackArrow /> Back to roadmap
+            <BackArrow /> {t("roadmap.back")}
           </Button>
           <span className="font-mono text-[11px] tracking-wider text-[var(--bv-ink-3)]">
             <kbd className="rounded border border-[var(--bv-line-2)] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[var(--bv-ink-2)]">
               Esc
             </kbd>{" "}
-            to close
+            {t("roadmap.escClose")}
           </span>
         </div>
 
         <div className="mb-3.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--bv-ink-3)]">
-          <span>Brand Brain</span>
+          <span>{t("roadmap.brandBrain")}</span>
           <span className="mx-2 text-[var(--bv-ink-4)]">/</span>
           <span>
-            Phase {String(phase.phase).padStart(2, "0")} · {phase.title}
+            {t("roadmap.phase", { phase: String(phase.phase).padStart(2, "0") })} · {phaseTitle(t, phase)}
           </span>
           <span className="mx-2 text-[var(--bv-ink-4)]">/</span>
-          <span className="text-[var(--bv-ink)]">{substep.title}</span>
+          <span className="text-[var(--bv-ink)]">{substepTitle(t, substep)}</span>
         </div>
 
         <h2 className="mb-3.5 text-[clamp(30px,4vw,40px)] font-semibold leading-[1.07] tracking-[-0.025em] text-[var(--bv-ink)]">
-          {substep.title}
+          {substepTitle(t, substep)}
         </h2>
         <p className="mb-7 max-w-[600px] text-[16.5px] leading-relaxed text-[var(--bv-ink-2)]">
-          {substep.description}
+          {substepLead(t, substep)}
         </p>
 
         <div className="mb-8 flex flex-wrap gap-2">
           <StatePill progress={progress} state={state} />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bv-line)] bg-white px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--bv-ink-2)]">
             <span className="inline-block size-[5px] rounded-full bg-current" />
-            Step {phase.phase}.{String(idxInPhase).padStart(2, "0")}
+            {t("roadmap.step", {
+              step: `${phase.phase}.${String(idxInPhase).padStart(2, "0")}`,
+            })}
           </span>
         </div>
 
@@ -870,12 +889,9 @@ function DetailPage({
           >
             <LockIcon size={18} />
             <div>
-              This step is locked until the previous phase wraps. The team picks
-              this up once{" "}
-              <strong className="text-[var(--bv-ink)]">
-                {`Phase ${String(phase.phase - 1).padStart(2, "0")}`}
-              </strong>{" "}
-              is delivered.
+              {t("roadmap.lockedDetail", {
+                phase: String(phase.phase - 1).padStart(2, "0"),
+              })}
             </div>
           </div>
         )}
@@ -890,7 +906,7 @@ function DetailPage({
             }}
           >
             <h3 className="mb-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--bv-ink-3)]">
-              Progress
+              {t("roadmap.progress")}
             </h3>
             <div className="mb-4 flex items-baseline gap-2.5">
               <span className="font-mono text-[54px] font-medium leading-none tracking-[-0.025em] text-[var(--bv-ink)]">
@@ -915,9 +931,9 @@ function DetailPage({
             </div>
             <div className="mt-5 space-y-0">
               <div className="flex items-center justify-between border-t border-dashed py-3 text-[13px]" style={{ borderColor: "var(--bv-line)" }}>
-                <span className="text-[var(--bv-ink-3)]">Status</span>
+                <span className="text-[var(--bv-ink-3)]">{t("roadmap.status")}</span>
                 <span className="font-mono text-[var(--bv-ink)]">
-                  {getStateCopy(state, progress)}
+                  {stateCopy(t, state, progress)}
                 </span>
               </div>
             </div>
@@ -932,19 +948,19 @@ function DetailPage({
             }}
           >
             <h3 className="mb-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--bv-ink-3)]">
-              Info
+              {t("roadmap.info")}
             </h3>
             <p className="text-sm leading-relaxed text-[var(--bv-ink-2)]">
-              {substep.description}
+              {substepLead(t, substep)}
             </p>
             <div className="mt-4 flex items-center justify-between border-t border-dashed py-3 text-[13px]" style={{ borderColor: "var(--bv-line)" }}>
-              <span className="text-[var(--bv-ink-3)]">Phase</span>
+              <span className="text-[var(--bv-ink-3)]">{t("roadmap.phaseLabel")}</span>
               <span className="font-mono text-[var(--bv-ink)]">
-                {phase.title}
+                {phaseTitle(t, phase)}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-dashed py-3 text-[13px]" style={{ borderColor: "var(--bv-line)" }}>
-              <span className="text-[var(--bv-ink-3)]">Step</span>
+              <span className="text-[var(--bv-ink-3)]">{t("roadmap.stepLabel")}</span>
               <span className="font-mono text-[var(--bv-ink)]">
                 {phase.phase}.{String(idxInPhase).padStart(2, "0")}
               </span>
@@ -991,6 +1007,7 @@ export function BrandBuildView({
   intakeSessionId?: string | null;
   intakeCanApprove?: boolean;
 }) {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const requestedOpenPhaseKey = resolveOpenPhaseKey(
     searchParams.get("open"),
@@ -1180,31 +1197,19 @@ export function BrandBuildView({
       style={{ color: "var(--bv-ink)" }}
     >
       {/* ── Roadmap intro ── */}
-      <section className="mx-auto mb-12 w-full max-w-[600px] text-left">
+      <section className="mx-auto mb-12 w-full max-w-[600px] text-start">
         <span className="mb-3.5 inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--bv-ink-3)]">
           <span
             className="inline-block h-px w-[18px]"
             style={{ background: "var(--bv-line-2)" }}
           />
-          Brand Brain · build roadmap
+          {t("roadmap.eyebrow")}
         </span>
         <h2 className="mb-3 text-[clamp(20px,2.6vw,26px)] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--bv-ink)]">
-          Building your Brand Brain, together
+          {t("roadmap.title")}
         </h2>
         <p className="text-[15px] leading-relaxed text-[var(--bv-ink-2)]">
-          This roadmap is how we build your{" "}
-          <strong className="font-medium text-[var(--bv-ink)]">
-            Brand Brain
-          </strong>{" "}
-          — a brand-aware AI that thinks, writes, and decides the way your
-          brand would. It comes together as a partnership: you bring the raw
-          signal and direction, and the{" "}
-          <strong className="font-medium text-[var(--bv-ink)]">
-            Bextudio
-          </strong>{" "}
-          team turns it into strategy, aesthetics, and a trained brand model.
-          Each phase below is completed hand in hand and unlocks the next, so
-          they move in order — every phase builds on the one before it.
+          {t("roadmap.body")}
         </p>
       </section>
 
@@ -1214,23 +1219,23 @@ export function BrandBuildView({
         style={{ animation: "bv-fade-in 600ms var(--bv-ease)" }}
       >
         {/* Hub */}
-          <div className="mb-16 pl-14 max-sm:pl-9">
+          <div className="mb-16 ps-14 max-sm:ps-9">
             <div className="flex w-full max-w-[600px] items-center justify-center">
             <div className="flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-center text-[14px] font-medium text-[var(--bv-ink)]">
               {activePhase ? (
                 <>
-                  <span>Current phase:</span>
+                  <span>{t("roadmap.currentPhase")}</span>
                   <span className="text-[var(--bv-accent)]">
-                    {activePhase.title}
+                    {phaseTitle(t, activePhase)}
                   </span>
                   <span className="text-[var(--bv-ink-3)]">·</span>
-                  <span>{activePhase.percent}% complete</span>
+                  <span>{t("roadmap.complete", { percent: activePhase.percent })}</span>
                 </>
               ) : (
                 <>
-                  <span className="text-[var(--bv-accent)]">All phases</span>
+                  <span className="text-[var(--bv-accent)]">{t("roadmap.allPhases")}</span>
                   <span className="text-[var(--bv-ink-3)]">·</span>
-                  <span>100% complete</span>
+                  <span>{t("roadmap.complete", { percent: 100 })}</span>
                 </>
               )}
             </div>
@@ -1238,9 +1243,9 @@ export function BrandBuildView({
           </div>
 
           {/* Spine Track */}
-          <div className="relative pl-14 max-sm:pl-9" ref={spineRef}>
+          <div className="relative ps-14 max-sm:ps-9" ref={spineRef}>
             <div
-              className="absolute left-[19px] bottom-[18px] top-[27px] w-0.5 rounded-sm max-sm:left-[11px]"
+              className="absolute start-[19px] bottom-[18px] top-[27px] w-0.5 rounded-sm max-sm:start-[11px]"
               style={{
                 background:
                   "linear-gradient(180deg, rgba(6, 182, 212, 0.22) 0%, rgba(156, 163, 175, 0.42) 38%, rgba(156, 163, 175, 0.28) 72%, rgba(156, 163, 175, 0.06) 100%)",
@@ -1286,7 +1291,7 @@ export function BrandBuildView({
                     ref={(el) => {
                       nodeRefs.current[idx] = el;
                     }}
-                    className="absolute -left-[43px] top-5 z-[2] size-3.5 rounded-full border-2 transition-all duration-500 max-sm:-left-[31px]"
+                    className="absolute -start-[43px] top-5 z-[2] size-3.5 rounded-full border-2 transition-all duration-500 max-sm:-start-[31px]"
                     style={{
                       background:
                         info.phaseState === "complete"
@@ -1319,7 +1324,7 @@ export function BrandBuildView({
                     }}
                   />
                   <div
-                    className="absolute -left-[29px] top-[27px] z-[1] h-0.5 w-[29px] max-sm:hidden"
+                    className="absolute -start-[29px] top-[27px] z-[1] h-0.5 w-[29px] max-sm:hidden"
                     style={{
                       backgroundImage:
                         info.phaseState === "active" || info.phaseState === "complete"

@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 import {
@@ -9,9 +11,7 @@ import {
 } from "@/components/ui/card";
 import { AppActivationCtas } from "@/components/app/AppActivationCtas";
 import { AccessKeyRedemptionForm } from "@/features/access/components/AccessKeyRedemptionForm";
-
-const inactiveAppCopy =
-  "Your strategic workspace is ready, but not yet activated. Activate access to begin the Brand Intelligence process and start building your Brand Brain.";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function InactiveAppState({
   assignedBrain,
@@ -24,24 +24,25 @@ export function InactiveAppState({
   initialRawKey?: string;
   signOutAction: ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Inactive Workspace</CardTitle>
-        <CardDescription>Signed in as {email}</CardDescription>
+        <CardTitle>{t("inactive.title")}</CardTitle>
+        <CardDescription>{t("common.signedInAs", { email })}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-3">
           <p className="text-base leading-7 text-foreground">
-            {inactiveAppCopy}
+            {t("inactive.body")}
           </p>
           <p className="text-sm leading-6 text-muted-foreground">
-            Login verifies identity only. Brand workspace access requires an
-            active brand membership and active entitlement.
+            {t("inactive.identityOnly")}
           </p>
           {assignedBrain ? (
             <p className="text-sm font-medium text-foreground">
-              Assigned brain: {assignedBrain}
+              {t("inactive.assignedBrain", { brain: assignedBrain })}
             </p>
           ) : null}
         </div>

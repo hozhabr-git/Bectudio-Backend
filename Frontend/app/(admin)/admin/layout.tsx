@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { AdminBackBar } from "@/components/app/AdminBackBar";
 import { AdminSidebar } from "@/components/app/AdminSidebar";
+import { LanguageSwitcher } from "@/components/app/LanguageSwitcher";
 import { AuthOutlet } from "@/components/auth/AuthOutlet";
 import { AdminThemeProvider, AdminThemeToggle } from "@/components/app/AdminTheme";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
@@ -45,7 +46,7 @@ export default async function AdminSectionLayout({
       <AdminThemeProvider>
         <div className="flex min-h-svh">
           {platformOwner ? (
-            <Suspense fallback={<aside className="w-64 shrink-0 border-r border-border" />}>
+            <Suspense fallback={<aside className="w-64 shrink-0 border-e border-border" />}>
               <AdminSidebar />
             </Suspense>
           ) : null}
@@ -53,6 +54,7 @@ export default async function AdminSectionLayout({
             <AdminBackBar
               actions={
                 <>
+                  <LanguageSwitcher />
                   <AdminThemeToggle />
                   <NotificationsBell
                     notifications={notifications}

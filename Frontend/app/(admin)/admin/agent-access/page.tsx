@@ -74,10 +74,9 @@ export default async function AdminAgentAccessPage({
           </p>
         ) : !workspace.supportsUserAgentOverrides ? (
           <Alert>
-            <AlertTitle>Agent access table is not available yet</AlertTitle>
+            <AlertTitle>Agent access is not available yet</AlertTitle>
             <AlertDescription>
-              Run the latest Supabase migrations and then refresh PostgREST
-              schema cache with <code>NOTIFY pgrst, 'reload schema';</code>.
+              The brand agent access list could not be loaded from the API.
             </AlertDescription>
           </Alert>
         ) : workspace.members.length === 0 ? (
@@ -114,7 +113,7 @@ export default async function AdminAgentAccessPage({
                     </td>
                     {workspace.agents.map((agent) => {
                       const key = `${member.userId}:${agent.id}`;
-                      const isEnabled = workspace.overrides[key] ?? false;
+                      const isEnabled = workspace.overrides[key] ?? true;
                       return (
                         <td className="px-3 py-3 align-top" key={key}>
                           <form action={setUserAgentAccessAction} className="space-y-2">

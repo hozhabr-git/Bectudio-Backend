@@ -16,6 +16,7 @@ import {
   BrandsController,
   MeBrandsController,
 } from './brands.controller';
+import { BrainModule } from '../brain/brain.module';
 import { BrandsService } from './brands.service';
 
 @Module({
@@ -28,6 +29,7 @@ import { BrandsService } from './brands.service';
       AccessKeyEntity,
       UserEntity,
     ]),
+    BrainModule,
   ],
   controllers: [
     MeBrandsController,

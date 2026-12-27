@@ -4,12 +4,13 @@ import { useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 function GoogleIcon() {
   return (
     <svg
       aria-hidden="true"
-      className="mr-2 h-4 w-4"
+      className="me-2 h-4 w-4"
       viewBox="0 0 48 48"
       xmlns="http://www.w3.org/2000/svg"
     >
@@ -37,6 +38,7 @@ export function GoogleSignInButton(_props: {
   nextPath?: string;
   surface?: "admin";
 }) {
+  const { t } = useI18n();
   const [message, setMessage] = useState("");
 
   return (
@@ -49,13 +51,13 @@ export function GoogleSignInButton(_props: {
       <Button
         className="w-full"
         onClick={() =>
-          setMessage("Google sign-in is handled by the API on port 4000 and is not configured.")
+          setMessage(t("auth.googleUnavailable"))
         }
         type="button"
         variant="outline"
       >
         <GoogleIcon />
-        Continue with Google
+        {t("auth.continueGoogle")}
       </Button>
     </div>
   );

@@ -7,9 +7,16 @@ import {
   AgentRunEntity,
   KnowledgeBaseEntity,
   KnowledgeFileEntity,
+  UserAgentOverrideEntity,
 } from '../../database/knowledge.entity';
 import { BrandAccessGuard } from '../brands/brand-access.guard';
-import { AdminBrainController, BrainController, BrandCatalogController, CatalogController } from './brain.controller';
+import {
+  AdminAgentAccessController,
+  AdminBrainController,
+  BrainController,
+  BrandCatalogController,
+  CatalogController,
+} from './brain.controller';
 import { BrainService } from './brain.service';
 
 @Module({
@@ -20,11 +27,18 @@ import { BrainService } from './brain.service';
       AgentEntity,
       AgentEntitlementEntity,
       AgentRunEntity,
+      UserAgentOverrideEntity,
       BrandEntity,
       BrandMembershipEntity,
     ]),
   ],
-  controllers: [AdminBrainController, BrainController, CatalogController, BrandCatalogController],
+  controllers: [
+    AdminBrainController,
+    AdminAgentAccessController,
+    BrainController,
+    CatalogController,
+    BrandCatalogController,
+  ],
   providers: [BrainService, BrandAccessGuard],
   exports: [BrainService],
 })

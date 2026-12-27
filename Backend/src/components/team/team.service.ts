@@ -14,7 +14,7 @@ import { BrandMemberAgentEntity, TeamInviteEntity } from '../../database/team.en
 import { UserEntity, publicUser } from '../../database/user.entity';
 import { ActivityService } from '../activity/activity.service';
 import { MailService } from '../mail/mail.service';
-import { AcceptInviteDto, CreateTeamMemberDto, InviteTeamMemberDto } from './team.dto';
+import { AcceptInviteDto, CreateTeamMemberDto, InviteTeamMemberDto, UpdateTeamMemberDto } from './team.dto';
 
 function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -111,6 +111,65 @@ export class TeamService {
         ? `${user.email} can sign in with the password you set. No license key is required.`
         : `${user.email} already has an account. Their brand role was updated and their password was left unchanged.`,
     };
+  }
+
+  async updateMember(actorId: string, brandId: string, userId: string, dto: UpdateTeamMemberDto) {
+    const brand = await this.requireBrand(brandId);
+    const membership = await this.requireSubUser(brandId, userId);
+    const agentKeys = await this.knownAgentKeys(dto.agentKeys);
+    if (!agentKeys.length) throw new BadRequestException('Choose at least one skill for a sub user.');
+    await this.assignments.delete({ brandId, userId });
+    await this.assignments.save(
+      agentKeys.map((agentKey) => this.assignments.create({ brandId, userId, agentKey, assignedBy: actorId })),
+    );
+    await this.activity.record({
+      event: 'team_member_updated',
+      area: 'team',
+      userId: actorId,
+      brandId: brand.id,
+      brandName: brand.name,
+      stepKey: 'agents',
+      stepLabel: 'Updated member agents',
+      detail: { memberUserId: userId, role: membership.role, agents: agentKeys.join(',') },
+    });
+    return this.list(brandId);
+  }
+
+  async removeMember(actorId: string, brandId: string, userId: string) {
+    const brand = await this.requireBrand(brandId);
+    const membership = await this.requireSubUser(brandId, userId);
+    await this.assignments.delete({ brandId, userId });
+    await this.memberships.delete({ id: membership.id });
+    await this.activity.record({
+      event: 'team_member_removed',
+      area: 'team',
+      userId: actorId,
+      brandId: brand.id,
+      brandName: brand.name,
+      stepKey: 'remove',
+      stepLabel: 'Removed a team member',
+      detail: { memberUserId: userId },
+    });
+    return this.list(brandId);
+  }
+
+  async removeInvite(actorId: string, brandId: string, inviteId: string) {
+    const brand = await this.requireBrand(brandId);
+    const invite = await this.invites.findOne({ where: { id: inviteId, brandId, status: 'PENDING' } });
+    if (!invite) throw new NotFoundException('Resource not found');
+    invite.status = 'REVOKED';
+    await this.invites.save(invite);
+    await this.activity.record({
+      event: 'team_invite_removed',
+      area: 'team',
+      userId: actorId,
+      brandId: brand.id,
+      brandName: brand.name,
+      stepKey: 'invite',
+      stepLabel: 'Removed a pending invite',
+      detail: { memberEmail: invite.email },
+    });
+    return this.list(brandId);
   }
 
   async invite(actorId: string, brandId: string, dto: InviteTeamMemberDto, superAdmin: boolean) {
@@ -251,10 +310,13 @@ export class TeamService {
     agentKeys: string[],
     role: string,
   ) {
-    const memberships = await this.memberships.find({ where: { brandId, status: 'ACTIVE' } });
-    const existing = memberships.find((row) => row.userId === userId);
+    const memberships = await this.memberships.find({ where: { brandId } });
+    const existing = memberships.find((row) => row.userId === userId && row.status === 'ACTIVE')
+      ?? memberships.find((row) => row.userId === userId);
     if (isBrandOwnerRole(role)) {
-      const otherOwner = memberships.find((row) => isBrandOwnerRole(row.role) && row.userId !== userId);
+      const otherOwner = memberships.find(
+        (row) => row.status === 'ACTIVE' && isBrandOwnerRole(row.role) && row.userId !== userId,
+      );
       if (otherOwner) throw new ConflictException('This brand already has an owner.');
     } else if (existing && isBrandOwnerRole(existing.role)) {
       throw new ConflictException('That account is already the brand owner.');
@@ -269,8 +331,10 @@ export class TeamService {
           invitedBy: actorId,
         }),
       );
-    } else if (existing.role !== role) {
+    } else {
       existing.role = role;
+      existing.status = 'ACTIVE';
+      existing.invitedBy = actorId;
       await this.memberships.save(existing);
     }
     await this.assignments.delete({ brandId, userId });
@@ -299,6 +363,14 @@ export class TeamService {
     const brand = await this.brands.findOne({ where: { id: brandId } });
     if (!brand) throw new NotFoundException('Resource not found');
     return brand;
+  }
+
+  private async requireSubUser(brandId: string, userId: string) {
+    const membership = await this.memberships.findOne({ where: { brandId, userId, status: 'ACTIVE' } });
+    if (!membership) throw new NotFoundException('Resource not found');
+    if (isBrandOwnerRole(membership.role))
+      throw new ForbiddenException('The brand owner cannot be changed from this list.');
+    return membership;
   }
 }
 

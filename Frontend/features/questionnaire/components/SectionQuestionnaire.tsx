@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, CircleCheckIcon } from "lucide-react";
+import { ArrowLeftIcon, CircleCheckIcon, MicIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ import {
   isIntakeSessionLocked,
 } from "@/features/questionnaire/schemas";
 import { QuestionRenderer } from "@/features/questionnaire/components/QuestionRenderer";
+import { VoiceInterview } from "@/features/questionnaire/components/VoiceInterview";
 import { ProgressSidePanel } from "@/features/questionnaire/components/ProgressSidePanel";
 import { useIntakeAutosaveQueue } from "@/features/questionnaire/components/useIntakeAutosaveQueue";
 import type {
@@ -39,6 +40,8 @@ import type {
   IntakeSession,
 } from "@/features/questionnaire/types";
 import { ROUTES, questionnaireSectionPath } from "@/lib/routes";
+import { localizeSectionWithQuestions } from "@/features/questionnaire/question-copy";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 function formatAnswerValue(value: IntakeAnswerValue) {
@@ -52,11 +55,12 @@ function formatAnswerValue(value: IntakeAnswerValue) {
 }
 
 export function SectionQuestionnaire({
-  section,
+  section: incomingSection,
   session,
   answers: initialAnswers,
-  allSections,
+  allSections: incomingAllSections,
   autoValidate = false,
+  autoVoice = false,
   markedDoneQuestionIds = null,
 }: {
   section: IntakeSectionWithQuestions;
@@ -66,10 +70,16 @@ export function SectionQuestionnaire({
   brandName: string;
   allSections: IntakeSectionWithQuestions[];
   autoValidate?: boolean;
+  autoVoice?: boolean;
   // Question ids the user has explicitly "Save & mark done"-ed. null when the
   // marked_done column isn't available — then we fall back to value-based.
   markedDoneQuestionIds?: string[] | null;
 }) {
+  const { dir, locale, t } = useI18n();
+  const section = localizeSectionWithQuestions(incomingSection, locale);
+  const allSections = incomingAllSections.map((item) =>
+    localizeSectionWithQuestions(item, locale),
+  );
   const locked = isIntakeSessionLocked(session);
   const { answers, enqueueAnswer, retryQuestion, saveStates } =
     useIntakeAutosaveQueue({
@@ -192,6 +202,7 @@ export function SectionQuestionnaire({
   });
   const [animateTabIndicator, setAnimateTabIndicator] = useState(false);
   const [showErrors] = useState(autoValidate);
+  const [voiceInterview, setVoiceInterview] = useState(autoVoice && !locked);
 
   // Sticky tab bar: a zero-height sentinel sits where the bar starts. Once it
   // scrolls past the viewport top the bar is "stuck", and we wrap it in a
@@ -299,17 +310,28 @@ export function SectionQuestionnaire({
 
   return (
     <div
-      className="min-h-svh px-4 pb-6 pt-12 sm:px-6 sm:pb-8"
+      className={`min-h-svh px-4 pb-6 pt-12 sm:px-6 sm:pb-8 ${dir === "rtl" ? "2xl:pl-[19.5rem]" : "2xl:pr-[19.5rem]"}`}
       style={{ background: "#ffffff", color: "var(--bv-ink)" }}
     >
-      <div className="mx-auto max-w-[1057px]">
-        <div className="mb-6 space-y-4">
+      <div className="mx-auto w-full max-w-[1057px]">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
           <Button asChild size="sm" variant="outline">
             <Link href={ROUTES.questionnaire}>
-              <ArrowLeftIcon className="size-3.5" />
-              Questionnaire overview
+              <ArrowLeftIcon className="rtl-flip size-3.5" />
+              {t("questionnaire.overview")}
             </Link>
           </Button>
+          {!locked ? (
+            <Button
+              onClick={() => setVoiceInterview((open) => !open)}
+              size="sm"
+              type="button"
+              variant={voiceInterview ? "default" : "outline"}
+            >
+              <MicIcon className="size-3.5" />
+              {voiceInterview ? t("questionnaire.typingForm") : t("questionnaire.voiceInterview")}
+            </Button>
+          ) : null}
         </div>
 
         <div className="mb-5">
@@ -406,9 +428,27 @@ export function SectionQuestionnaire({
         </div>
 
         <div className="space-y-4">
-          {activeSection.questions.length === 0 ? (
+          {voiceInterview && !locked ? (
+            <VoiceInterview
+              answers={displayedAnswers}
+              key={activeSection.id}
+              onAnswer={(questionId, value) => enqueueAnswer(questionId, value, { flush: true })}
+              onExit={() => setVoiceInterview(false)}
+              onFinished={() => {
+                const nextSection = allSections[sectionIndex];
+                if (nextSection) {
+                  switchToSection(nextSection.id, nextSection.key);
+                  return;
+                }
+                setVoiceInterview(false);
+              }}
+              onMarkDone={handleMarkDone}
+              questions={activeSection.questions}
+              sectionTitle={activeSection.title}
+            />
+          ) : activeSection.questions.length === 0 ? (
             <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-xs">
-              No questions configured for this section yet.
+              {t("voice.noQuestions")}
             </div>
           ) : (
             activeSection.questions.map((question, index) => (
@@ -518,7 +558,7 @@ export function SectionQuestionnaire({
             <Button asChild className="text-[var(--bv-ink-3)] hover:text-[var(--bv-ink)]" variant="ghost">
               <Link href={ROUTES.questionnaire}>
                 <ArrowLeftIcon className="size-3.5" />
-                Questionnaire overview
+                {t("questionnaire.overview")}
               </Link>
             </Button>
 
@@ -534,7 +574,9 @@ export function SectionQuestionnaire({
                     )
                   }
                 >
-                  Next: {allSections[sectionIndex].title}
+                  {t("questionnaire.nextSection", {
+                    section: allSections[sectionIndex].title,
+                  })}
                   <span className="text-[var(--bv-ink-4)] transition-transform group-hover:translate-x-0.5">
                     -&gt;
                   </span>

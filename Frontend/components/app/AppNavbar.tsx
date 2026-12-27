@@ -5,7 +5,9 @@ import Image from "next/image";
 import { ChevronDownIcon, LogOutIcon, UserIcon } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/app/AppBreadcrumb";
+import { LanguageSwitcher } from "@/components/app/LanguageSwitcher";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import type { NotificationRecord } from "@/features/notifications/types";
 import {
   DropdownMenu,
@@ -35,6 +37,7 @@ export function AppNavbar({
   notifications,
   unreadCount,
 }: AppNavbarProps) {
+  const { t } = useI18n();
   // The header is sticky (pinned at the top of every page); lift it with a soft
   // shadow once the page scrolls so it reads as floating above the content.
   const [scrolled, setScrolled] = useState(false);
@@ -54,7 +57,7 @@ export function AppNavbar({
       <div className="flex flex-1 items-center justify-between gap-4">
         {/* Left: sidebar toggle + breadcrumb */}
         <div className="flex items-center gap-2">
-          <SidebarTrigger className="-ml-1" />
+          <SidebarTrigger className="-ms-1" />
           <AppBreadcrumb />
         </div>
 
@@ -65,6 +68,7 @@ export function AppNavbar({
               {brandName}
             </span>
           ) : null}
+          <LanguageSwitcher />
           <NotificationsBell
             notifications={notifications}
             unreadCount={unreadCount}
@@ -100,7 +104,7 @@ export function AppNavbar({
                 <DropdownMenuItem asChild>
                   <button className="w-full" type="submit">
                     <LogOutIcon />
-                    Sign out
+                    {t("nav.signOut")}
                   </button>
                 </DropdownMenuItem>
               </SignOutForm>

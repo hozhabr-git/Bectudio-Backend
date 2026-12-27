@@ -18,10 +18,10 @@ export default async function QuestionnaireSectionPage({
   searchParams,
 }: {
   params: Promise<{ sectionKey: string }>;
-  searchParams: Promise<{ validate?: string }>;
+  searchParams: Promise<{ validate?: string; voice?: string }>;
 }) {
   const { sectionKey } = await params;
-  const { validate } = await searchParams;
+  const { validate, voice } = await searchParams;
   const { profile } = await requireUserProfile(
     questionnaireSectionPath(sectionKey),
   );
@@ -56,6 +56,7 @@ export default async function QuestionnaireSectionPage({
         allSections={data.sections}
         answers={data.answers}
         autoValidate={validate === "1"}
+        autoVoice={voice === "1"}
         brandName={data.access.brandName}
         completion={data.completion}
         markedDoneQuestionIds={data.markedDoneQuestionIds}

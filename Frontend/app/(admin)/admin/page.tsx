@@ -17,6 +17,7 @@ import {
   SparklesIcon,
   CpuIcon,
   MessageSquareTextIcon,
+  NotebookPenIcon,
   TagIcon,
   TelescopeIcon,
   UsersIcon,
@@ -33,6 +34,7 @@ import {
 import { SignOutForm } from "@/features/auth/components/SignOutForm";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { getPendingDemoRequestCount } from "@/features/demo-requests/queries";
+import { getI18n } from "@/lib/i18n/get-locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
@@ -51,6 +53,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export default async function AdminPage() {
   const { user, profile } = await requirePlatformOwner("/admin");
+  const { t } = await getI18n();
   const email = user.email ?? profile.email;
   const pendingDemoRequests = await getPendingDemoRequestCount();
   const admin = createAdminClient();
@@ -84,25 +87,23 @@ export default async function AdminPage() {
       <section className="mx-auto w-full max-w-4xl space-y-6">
         <div>
           <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">
-            Platform owner
+            {t("admin.platformOwner")}
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-normal">
-            Admin
+            {t("admin.admin")}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Operational tools for the Bextudio team — grouped by what you&apos;re
-            doing. Every action is scoped to a brand and audited.
+            {t("admin.overviewLead")}
           </p>
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Admin access verified</CardTitle>
-            <CardDescription>Signed in as {email}</CardDescription>
+            <CardTitle>{t("admin.accessVerified")}</CardTitle>
+            <CardDescription>{t("common.signedInAs", { email })}</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-6 text-muted-foreground">
-              Platform Owner access is active. Use admin tools for scoped,
-              audited operational actions.
+              {t("admin.accessActive")}
             </p>
           </CardContent>
         </Card>
@@ -110,7 +111,7 @@ export default async function AdminPage() {
         {recentSubmissions && recentSubmissions.length > 0 ? (
           <Card>
             <CardHeader className="pb-3">
-              <SectionLabel>Recent Questionnaire Submissions</SectionLabel>
+              <SectionLabel>{t("admin.recentSubmissions")}</SectionLabel>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -143,7 +144,7 @@ export default async function AdminPage() {
         {/* Access & Activation */}
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>Access &amp; Activation</SectionLabel>
+            <SectionLabel>{t("admin.accessActivation")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -163,6 +164,12 @@ export default async function AdminPage() {
                 <Link href="/admin/brands">
                   <Building2Icon className="size-4" />
                   Add brand
+                </Link>
+              </Button>
+              <Button asChild className="justify-start gap-2" size="lg">
+                <Link href="/admin/brand-owner-note">
+                  <NotebookPenIcon className="size-4" />
+                  Brand owner note
                 </Link>
               </Button>
               <Button asChild className="justify-start gap-2" size="lg">
@@ -200,7 +207,7 @@ export default async function AdminPage() {
         {/* Content & Workflow */}
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>Content &amp; Workflow</SectionLabel>
+            <SectionLabel>{t("admin.contentWorkflow")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -298,7 +305,7 @@ export default async function AdminPage() {
 
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>Skills</SectionLabel>
+            <SectionLabel>{t("nav.skills")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -315,7 +322,7 @@ export default async function AdminPage() {
         {/* Brain Build */}
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>Brain Build</SectionLabel>
+            <SectionLabel>{t("admin.brainBuild")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -332,7 +339,7 @@ export default async function AdminPage() {
         {/* Documents & Knowledge */}
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>Documents &amp; Knowledge</SectionLabel>
+            <SectionLabel>{t("admin.documentsKnowledge")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -409,7 +416,7 @@ export default async function AdminPage() {
         {/* System */}
         <Card>
           <CardHeader className="pb-3">
-            <SectionLabel>System</SectionLabel>
+            <SectionLabel>{t("admin.system")}</SectionLabel>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -454,7 +461,7 @@ export default async function AdminPage() {
                   variant="outline"
                 >
                   <LogOutIcon className="size-4" />
-                  Sign out
+                  {t("nav.signOut")}
                 </Button>
               </SignOutForm>
             </div>

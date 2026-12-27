@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ListQueryDto } from '../../common/list-query.dto';
 
@@ -41,4 +41,25 @@ export class AskBrainDto {
   @MinLength(1)
   @MaxLength(1000)
   question!: string;
+}
+
+export class SetUserAgentAccessDto {
+  @ApiProperty()
+  @IsUUID('4')
+  userId!: string;
+
+  @ApiProperty()
+  @IsUUID('4')
+  agentId!: string;
+
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  agentKey!: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  isEnabled!: boolean;
 }

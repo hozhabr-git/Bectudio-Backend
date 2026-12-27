@@ -20,6 +20,7 @@ import {
   KnowledgeBaseEntity,
   KnowledgeChunkEntity,
   KnowledgeFileEntity,
+  UserAgentOverrideEntity,
 } from './knowledge.entity';
 import { InitialUsers1700000000000 } from './migrations/1700000000000-InitialUsers';
 import { AddGoogleAuth1700000000001 } from './migrations/1700000000001-AddGoogleAuth';
@@ -31,6 +32,8 @@ import { DemoRequests1700000000006 } from './migrations/1700000000006-DemoReques
 import { VipSkills1700000000007 } from './migrations/1700000000007-VipSkills';
 import { TeamAgents1700000000008 } from './migrations/1700000000008-TeamAgents';
 import { BrainCanvas1700000000009 } from './migrations/1700000000009-BrainCanvas';
+import { AgentAccess1700000000010 } from './migrations/1700000000010-AgentAccess';
+import { BrandOwnerNote1700000000011 } from './migrations/1700000000011-BrandOwnerNote';
 import { DemoRequestEntity } from './demo-request.entity';
 import { BrandVipSkillAssignmentEntity, VipSkillEntity } from './vip-skill.entity';
 import { BrandMemberAgentEntity, TeamInviteEntity } from './team.entity';
@@ -73,6 +76,7 @@ export default new DataSource({
     BrainCanvasFileEntity,
     BrainCanvasBrandEntity,
     BrainCanvasSyncEntity,
+    UserAgentOverrideEntity,
   ],
   migrations: [
     InitialUsers1700000000000,
@@ -85,6 +89,8 @@ export default new DataSource({
     VipSkills1700000000007,
     TeamAgents1700000000008,
     BrainCanvas1700000000009,
+    AgentAccess1700000000010,
+    BrandOwnerNote1700000000011,
   ],
   synchronize: false,
 });

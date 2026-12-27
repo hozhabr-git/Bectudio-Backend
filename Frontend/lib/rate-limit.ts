@@ -28,7 +28,9 @@ export type RateLimitBucket =
   | "moodboard.generate"
   | "proposal.asset.build"
   | "proposal.asset.write"
-  | "plugin-maker.generate";
+  | "plugin-maker.generate"
+  | "voice.speak"
+  | "voice.transcribe";
 
 export type RateLimitResult = {
   allowed: boolean;

@@ -18,13 +18,23 @@ import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { uploadDocumentAction } from "@/features/documents/actions";
 import {
   defaultUploadVisibility,
-  documentVisibilityLabels,
   getUploadVisibilityOptions,
   initialDocumentUploadFormState,
 } from "@/features/documents/schema";
 import type { DocumentAccessContext } from "@/features/documents/types";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
+
+const VISIBILITY_KEYS: Record<string, MessageKey> = {
+  OWNER_ONLY: "docs.ownerOnly",
+  BRAND_TEAM: "docs.brandTeam",
+  HELIO_INTERNAL: "docs.bextudio",
+  CLIENT_REVIEW: "docs.clientReview",
+  AGENT_VISIBLE: "docs.agentVisible",
+};
 
 export function DocumentUploader({ access }: { access: DocumentAccessContext }) {
+  const { t } = useI18n();
   const [state, formAction] = useActionState(
     uploadDocumentAction,
     initialDocumentUploadFormState,
@@ -37,10 +47,10 @@ export function DocumentUploader({ access }: { access: DocumentAccessContext }) 
       <DSCardHeader>
         <h2 className="ds-h2 flex items-center gap-2">
           <UploadIcon className="size-4" />
-          Upload document
+          {t("docs.upload")}
         </h2>
         <p className="ds-body mt-1">
-          Store documents securely for {access.brandName}. Downloads always require a signed URL.
+          {t("docs.uploadLead", { brand: access.brandName })}
         </p>
       </DSCardHeader>
       <DSCardBody>
@@ -58,7 +68,7 @@ export function DocumentUploader({ access }: { access: DocumentAccessContext }) 
 
           <div className="grid gap-4 md:grid-cols-[1fr_240px]">
             <div className="space-y-2">
-              <Label htmlFor="file">Document</Label>
+              <Label htmlFor="file">{t("docs.document")}</Label>
               <Input
                 accept=".pdf,.docx,.txt,.md,.markdown,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv"
                 id="file"
@@ -69,7 +79,7 @@ export function DocumentUploader({ access }: { access: DocumentAccessContext }) 
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="visibility">Visibility</Label>
+              <Label htmlFor="visibility">{t("docs.visibility")}</Label>
               <Select defaultValue={defaultVisibility} name="visibility">
                 <SelectTrigger id="visibility">
                   <SelectValue />
@@ -77,7 +87,7 @@ export function DocumentUploader({ access }: { access: DocumentAccessContext }) 
                 <SelectContent>
                   {visibilityOptions.map((visibility) => (
                     <SelectItem key={visibility} value={visibility}>
-                      {documentVisibilityLabels[visibility]}
+                      {t(VISIBILITY_KEYS[visibility] ?? "docs.visibility")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -87,13 +97,12 @@ export function DocumentUploader({ access }: { access: DocumentAccessContext }) 
 
           {access.membershipRole === "BRAND_SPECIALIST" ? (
             <p className="text-sm text-muted-foreground">
-              Brand Specialist uploads are held for Owner approval before they
-              become broadly available to the brand team.
+              {t("docs.specialistHint")}
             </p>
           ) : null}
 
           <div className="flex justify-end">
-            <SubmitButton idleLabel="Upload document" pendingLabel="Uploading" />
+            <SubmitButton idleLabel={t("docs.upload")} pendingLabel={t("docs.uploading")} />
           </div>
         </form>
       </DSCardBody>

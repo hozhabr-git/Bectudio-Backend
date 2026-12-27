@@ -1,3 +1,5 @@
+"use client";
+
 import { CheckCircleIcon, DownloadIcon, FileIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,10 +17,15 @@ import type {
   BrandDocumentRecord,
   DocumentAccessContext,
 } from "@/features/documents/types";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-function formatSize(sizeBytes: number | null) {
+function formatSize(
+  sizeBytes: number | null,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string,
+) {
   if (!sizeBytes || sizeBytes <= 0) {
-    return "Unknown size";
+    return t("docs.unknownSize");
   }
 
   if (sizeBytes < 1024 * 1024) {
@@ -28,12 +35,16 @@ function formatSize(sizeBytes: number | null) {
   return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDate(value: string | null) {
+function formatDate(
+  value: string | null,
+  locale: string,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string,
+) {
   if (!value) {
-    return "Unknown date";
+    return t("docs.unknownDate");
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",
@@ -49,6 +60,7 @@ export function DocumentList({
   files: BrandDocumentRecord[];
   profileId: string;
 }) {
+  const { locale, t } = useI18n();
   if (files.length === 0) {
     return (
       <DSCard tone="soft">
@@ -64,9 +76,9 @@ export function DocumentList({
             <FileIcon className="size-6" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="ds-h3">No documents yet</h2>
+            <h2 className="ds-h3">{t("docs.emptyTitle")}</h2>
             <p className="ds-body max-w-md mx-auto">
-              Upload your first document using the form above. All documents are stored privately.
+              {t("docs.emptyBody")}
             </p>
           </div>
         </div>
@@ -77,9 +89,9 @@ export function DocumentList({
   return (
     <DSCard>
       <DSCardHeader>
-        <h2 className="ds-h2">Documents</h2>
+        <h2 className="ds-h2">{t("docs.listTitle")}</h2>
         <p className="ds-body mt-1">
-          Files are stored privately. Download creates a short-lived signed URL.
+          {t("docs.listLead")}
         </p>
       </DSCardHeader>
       <DSCardBody className="space-y-4">
@@ -106,14 +118,13 @@ export function DocumentList({
                     {file.originalName}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {formatSize(file.sizeBytes)} | Uploaded{" "}
-                    {formatDate(file.createdAt)} by Bextudio
+                    {formatSize(file.sizeBytes, t)} | {t("docs.uploadedBy", { date: formatDate(file.createdAt, locale, t) })}
                   </p>
                 </div>
                 {file.approvedAt ? (
                   <p className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                     <CheckCircleIcon className="size-3.5" />
-                    Approved {formatDate(file.approvedAt)}
+                    {t("docs.approved", { date: formatDate(file.approvedAt, locale, t) })}
                   </p>
                 ) : null}
               </div>
@@ -124,7 +135,7 @@ export function DocumentList({
                     <input name="file_id" type="hidden" value={file.id} />
                     <Button type="submit" variant="outline">
                       <DownloadIcon className="size-4" />
-                      Download
+                      {t("docs.download")}
                     </Button>
                   </form>
                 ) : null}
@@ -135,14 +146,14 @@ export function DocumentList({
                       <input name="file_id" type="hidden" value={file.id} />
                       <Button type="submit" variant="outline">
                         <ShieldCheckIcon className="size-4" />
-                        Approve
+                        {t("docs.approve")}
                       </Button>
                     </form>
                     <form action={rejectSpecialistDocumentAction}>
                       <input name="file_id" type="hidden" value={file.id} />
                       <Button type="submit" variant="destructive">
                         <ShieldXIcon className="size-4" />
-                        Reject
+                        {t("docs.reject")}
                       </Button>
                     </form>
                   </>

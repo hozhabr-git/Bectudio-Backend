@@ -10,6 +10,9 @@ export class BrandEntity {
   @Index()
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy!: string | null;
+  @Column({ name: 'owner_note', type: 'text', nullable: true }) ownerNote!: string | null;
+  @Column({ name: 'owner_note_updated_at', type: 'timestamptz', nullable: true }) ownerNoteUpdatedAt!: Date | null;
+  @Column({ name: 'owner_note_updated_by', type: 'uuid', nullable: true }) ownerNoteUpdatedBy!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' }) updatedAt!: Date;
 }

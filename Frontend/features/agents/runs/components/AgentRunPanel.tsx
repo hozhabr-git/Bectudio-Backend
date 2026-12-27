@@ -31,6 +31,8 @@ import {
   VideoIcon,
 } from "lucide-react";
 
+import { localizeAgentName } from "@/features/agents/catalog/agent-copy";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { InlineLoader } from "@/components/ui/inline-loader";
 import { liveThoughts } from "@/features/agents/runs/live-thoughts";
@@ -503,10 +505,11 @@ function ComposerSubmitButton({
   pending: boolean;
   pendingLabel: string;
 }) {
+  const { t } = useI18n();
   const isDisabled = pending || disabled;
   return (
     <Button
-      aria-label={pending ? "Running" : "Send"}
+      aria-label={t("studio.send")}
       className="size-[30px] rounded-full bg-[#0A0A2E] p-0 text-[#FAFAFA] shadow-xs hover:bg-[#0A0A2E]/90 disabled:opacity-50"
       disabled={isDisabled}
       type="submit"
@@ -614,6 +617,8 @@ export function AgentChatPanel({
   skillLines?: readonly string[];
   initialChatIndex?: SkillChatIndex | null;
 }) {
+  const { locale, t } = useI18n();
+  const agentName = localizeAgentName(agent.key, agent.name, locale);
   const memoryKey = brandChat ? "BRAND_CHAT" : vipSkillKey || agent.key;
   const pageKey =
     brandId && userId ? `${brandId}:${userId}:${memoryKey}` : memoryKey;
@@ -2162,7 +2167,7 @@ function AgentChatSession({
       <aside className="flex w-60 shrink-0 flex-col border-r border-black/5 bg-white">
         <div className="px-3 pt-4">
           <Button
-            aria-label="New Chat"
+            aria-label={t("studio.newChat")}
             className="h-9 gap-0 rounded-md bg-transparent p-0 text-sm font-medium leading-5 tracking-normal text-[#0A0A0A] shadow-none hover:bg-transparent hover:text-[#0A0A0A]"
             disabled={isPending}
             onClick={() => {
@@ -2178,17 +2183,17 @@ function AgentChatSession({
               <PlusIcon className="size-4" />
             </span>
             <span className="flex h-9 items-center rounded-md bg-transparent pl-[5px] pr-4">
-              New Chat
+              {t("studio.newChat")}
             </span>
           </Button>
         </div>
         <nav
-          aria-label="Chats"
+          aria-label={t("studio.chats")}
           className="scrollbar-hide mt-2 flex-1 overflow-y-auto px-2 pb-4"
         >
           {chats.length === 0 ? (
             <p className="px-2 py-6 text-xs text-muted-foreground">
-              Chats from this skill will show up here.
+              {t("studio.chatsEmpty")}
             </p>
           ) : (
             <div className="flex flex-col gap-0.5">
@@ -2552,7 +2557,7 @@ function AgentChatSession({
             {isEmpty ? (
               <EmptyChatWelcome
                 agentKey={agent.key}
-                agentName={agent.name}
+                agentName={agentName}
                 brandChat={brandChat}
                 brandName={brandName}
                 skillRuntime={skillRuntime}
@@ -2704,8 +2709,8 @@ function AgentChatSession({
                       : promptEditsLatest
                         ? "Describe a change to the latest image"
                         : brandChat
-                        ? `Ask ${brandName} for an image, video, campaign, or visual.`
-                        : getPlaceholder(agent.name, mentionTags)
+                        ? t("studio.askBrand", { brand: brandName })
+                        : getPlaceholder(agentName, mentionTags)
                   }
                   rows={1}
                   value={draft}
@@ -2719,7 +2724,7 @@ function AgentChatSession({
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      aria-label="Attach a reference image"
+                      aria-label={t("studio.attach")}
                       className="flex size-[30px] items-center justify-center rounded-full bg-[#F5F5F5] text-[#0A0A0A]"
                       disabled={isPending}
                       onClick={() => fileRef.current?.click()}

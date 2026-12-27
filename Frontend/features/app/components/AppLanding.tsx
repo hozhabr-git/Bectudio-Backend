@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,6 +24,11 @@ import type {
   AgentCatalogWorkspace,
 } from "@/features/agents/catalog/types";
 import { ROUTES, agentPath, studioPath } from "@/lib/routes";
+import {
+  localizeAgentDescription,
+  localizeAgentName,
+} from "@/features/agents/catalog/agent-copy";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 const AGENT_ICONS: Record<string, LucideIcon> = {
   IMAGE_GENERATOR: ImageIcon,
@@ -76,8 +83,6 @@ const BANNER_PATTERN_CELLS = Array.from({ length: 300 }, (_, index) => {
   };
 });
 
-const HOME_CTA_LABEL = "Open Integrated Brand Brain";
-const HOME_CTA_LABEL_CHARS = Array.from(HOME_CTA_LABEL);
 
 function BannerGridBackground({ className }: { className?: string }) {
   return (
@@ -150,6 +155,7 @@ function AgentCard({
   agent: AgentCatalogItem;
   vip?: boolean;
 }) {
+  const { locale, t } = useI18n();
   const Icon = AGENT_ICONS[agent.key] ?? SparklesIcon;
 
   return (
@@ -167,10 +173,12 @@ function AgentCard({
       </span>
       <div className="space-y-[3px]">
         <h3 className="line-clamp-1 text-[16px] font-semibold leading-normal text-[#344054]">
-          {agent.name}
+          {localizeAgentName(agent.key, agent.name, locale)}
         </h3>
         <p className="line-clamp-2 text-[12px] leading-4 text-[#667085]">
-          {vip ? "VIP agent" : agent.description}
+          {vip
+            ? t("home.vipAgent")
+            : localizeAgentDescription(agent.key, agent.description, locale)}
         </p>
       </div>
     </Link>
@@ -179,13 +187,21 @@ function AgentCard({
 
 export function AppLanding({
   workspace,
+  ownerNote,
+  canEditOwnerNote = false,
 }: {
   workspace: AgentCatalogWorkspace;
+  ownerNote?: string | null;
+  canEditOwnerNote?: boolean;
 }) {
+  const { locale, t } = useI18n();
   const brandName = workspace.access.brandName;
   const vipSkills = workspace.vipSkills ?? [];
   const brandVip = vipSkills.length > 0;
   const featured = workspace.agents.slice(0, 4);
+  const noteText = ownerNote?.trim() ?? "";
+  const ctaLabel = t("home.cta");
+  const ctaChars = locale === "en" ? Array.from(ctaLabel) : null;
 
   return (
     <main
@@ -205,20 +221,18 @@ export function AppLanding({
           }}
         >
           <BannerGridBackground className="pointer-events-none absolute inset-0 overflow-hidden" />
-          <MaskedCubesArt className="pointer-events-none absolute inset-y-0 right-0 z-[1] hidden w-[42%] overflow-hidden md:block" />
+          <MaskedCubesArt className="pointer-events-none absolute inset-y-0 end-0 z-[1] hidden w-[42%] overflow-hidden md:block" />
           <div className="relative z-[2] grid gap-8 p-8 sm:p-10 md:grid-cols-[1.35fr_1fr] md:items-center">
             <div className="space-y-5">
-              <Eyebrow>Bextudio · Brand OS</Eyebrow>
+              <Eyebrow>{t("home.eyebrow")}</Eyebrow>
               <h1
                 className="ds-h1 max-w-xl"
                 style={{ fontSize: "clamp(26px, 3vw, 34px)" }}
               >
-                The brain behind every on-brand decision
+                {t("home.title")}
               </h1>
               <p className="ds-body max-w-lg">
-                The Integrated Brand Brain holds {brandName}&apos;s approved
-                knowledge. Every agent plugs into it — so everything they
-                create stays unmistakably on-brand.
+                {t("home.body", { brand: brandName ?? "" })}
               </p>
               <div className="flex flex-wrap gap-3 pt-4">
                 <Button
@@ -226,23 +240,27 @@ export function AppLanding({
                   className="orbit-cta h-12 rounded-xl bg-[#101828] px-5 text-[14px] font-semibold text-white shadow-[0_16px_38px_rgba(16,24,40,0.22)] transition-[transform,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.012] hover:bg-[#101828] hover:text-white hover:shadow-[0_18px_46px_rgba(16,24,40,0.27)] active:scale-[0.99] focus-visible:ring-cyan-300/70"
                   size="lg"
                 >
-                  <Link aria-label={HOME_CTA_LABEL} href={ROUTES.brain}>
+                  <Link aria-label={ctaLabel} href={ROUTES.brain}>
                     <span className="relative z-[2] inline-flex items-center gap-2">
                       <BrainCircuitIcon data-icon="inline-start" />
-                      <span className="inline-flex overflow-hidden">
-                        {HOME_CTA_LABEL_CHARS.map((char, index) => (
-                          <span
-                            aria-hidden
-                            className="orbit-cta-letter"
-                            key={`${char}-${index}`}
-                            style={{ transitionDelay: `${index * 10}ms` }}
-                          >
-                            {char === " " ? "\u00A0" : char}
-                          </span>
-                        ))}
-                      </span>
+                      {ctaChars ? (
+                        <span className="inline-flex overflow-hidden">
+                          {ctaChars.map((char, index) => (
+                            <span
+                              aria-hidden
+                              className="orbit-cta-letter"
+                              key={`${char}-${index}`}
+                              style={{ transitionDelay: `${index * 10}ms` }}
+                            >
+                              {char === " " ? "\u00A0" : char}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span>{ctaLabel}</span>
+                      )}
                       <ArrowRightIcon
-                        className="size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/button:translate-x-1"
+                        className="rtl-flip size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/button:translate-x-1"
                         data-icon="inline-end"
                       />
                     </span>
@@ -253,18 +271,34 @@ export function AppLanding({
           </div>
         </section>
 
+        <section className="rounded-2xl border border-[#e4e7ec] bg-white px-6 py-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-2">
+              <Eyebrow>{t("home.ownerNote")}</Eyebrow>
+              {noteText ? (
+                <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6 text-[#344054]">{noteText}</p>
+              ) : (
+                <p className="text-sm text-[#667085]">
+                  {canEditOwnerNote ? t("home.addNote") : t("home.noNote")}
+                </p>
+              )}
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link href={ROUTES.brandOwnerNote}>{canEditOwnerNote ? t("home.editNote") : t("home.viewNote")}</Link>
+            </Button>
+          </div>
+        </section>
+
         <section className="space-y-5">
           <div className="space-y-2">
-            <Eyebrow>{brandVip ? "Agents" : "Powered by the Brain"}</Eyebrow>
+            <Eyebrow>{brandVip ? t("home.agents") : t("home.poweredByBrain")}</Eyebrow>
             <h2 className="ds-h2">
               {brandVip
-                ? `Agents for ${brandName}`
-                : `Agents that already know ${brandName}`}
+                ? t("home.agentsFor", { brand: brandName ?? "" })
+                : t("home.agentsKnow", { brand: brandName ?? "" })}
             </h2>
             <p className="ds-body max-w-xl">
-              {brandVip
-                ? "Each VIP skill shows here under its agent type."
-                : "Each agent draws on the Brand Brain's approved knowledge base — no re-briefing, always on-brand."}
+              {brandVip ? t("home.vipHint") : t("home.agentsHint")}
             </p>
           </div>
 
@@ -285,7 +319,7 @@ export function AppLanding({
                         {skill.name}
                       </h3>
                       <p className="line-clamp-2 text-[12px] leading-4 text-[#667085]">
-                        Agent
+                        {t("home.agent")}
                       </p>
                     </div>
                   </Link>

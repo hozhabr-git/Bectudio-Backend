@@ -11,7 +11,7 @@ test("root redirects to the app home flow", async ({ page }) => {
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
   await expect(
     page.locator(
       "[data-nextjs-dialog], .vite-error-overlay, #webpack-dev-server-client-overlay",
@@ -32,7 +32,7 @@ test("root OAuth errors still redirect into the app home flow", async ({
     await page.goto(url);
 
     await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
   }
 });
 
@@ -47,9 +47,9 @@ test("renders the generic not found page", async ({ page }) => {
   const response = await page.goto("/definitely-not-a-real-route");
 
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "صفحه پیدا نشد" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Back to home" }),
+    page.getByRole("link", { name: "بازگشت به خانه" }),
   ).toBeVisible();
   await expect(
     page.locator(

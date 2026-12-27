@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import {
   DEFAULT_PAGE_SIZE,
   type PaginationState,
@@ -49,13 +52,18 @@ export function PaginationControls({
   pagination: PaginationState;
   params?: Record<string, string | undefined>;
 }) {
+  const { t } = useI18n();
+
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t("pagination.label")}
       className="flex items-center justify-between gap-3"
     >
       <p className="font-mono text-xs text-muted-foreground">
-        Page {pagination.page} | {pagination.pageSize} per page
+        {t("pagination.status", {
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        })}
       </p>
       <div className="flex items-center gap-2">
         {pagination.hasPreviousPage ? (
@@ -68,14 +76,14 @@ export function PaginationControls({
                 params,
               })}
             >
-              <ChevronLeftIcon className="size-4" />
-              Previous
+              <ChevronLeftIcon className="rtl-flip size-4" />
+              {t("pagination.previous")}
             </Link>
           </Button>
         ) : (
           <Button disabled size="sm" variant="outline">
-            <ChevronLeftIcon className="size-4" />
-            Previous
+            <ChevronLeftIcon className="rtl-flip size-4" />
+            {t("pagination.previous")}
           </Button>
         )}
 
@@ -89,14 +97,14 @@ export function PaginationControls({
                 params,
               })}
             >
-              Next
-              <ChevronRightIcon className="size-4" />
+              {t("pagination.next")}
+              <ChevronRightIcon className="rtl-flip size-4" />
             </Link>
           </Button>
         ) : (
           <Button disabled size="sm" variant="outline">
-            Next
-            <ChevronRightIcon className="size-4" />
+            {t("pagination.next")}
+            <ChevronRightIcon className="rtl-flip size-4" />
           </Button>
         )}
       </div>

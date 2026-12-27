@@ -18,16 +18,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { createChangeRequestAction } from "@/features/change-requests/actions";
 import { initialCreateChangeRequestFormState } from "@/features/change-requests/schema";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function QuestionnaireChangeRequestDialog({
   sectionKey,
   triggerClassName,
-  triggerLabel = "Request a Change",
+  triggerLabel,
 }: {
   sectionKey: string;
   triggerClassName?: string;
   triggerLabel?: string;
 }) {
+  const { t } = useI18n();
+  const label = triggerLabel ?? t("questionnaire.requestChange");
   const [open, setOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -42,9 +45,7 @@ export function QuestionnaireChangeRequestDialog({
       if (nextState.status === "success") {
         setOpen(false);
         setReason("");
-        setSubmittedMessage(
-          "Your request is now under review. We'll notify you by email once a decision is made.",
-        );
+        setSubmittedMessage(t("questionnaire.changeReview"));
         setSuccessOpen(true);
       }
 
@@ -60,10 +61,10 @@ export function QuestionnaireChangeRequestDialog({
         <DialogTrigger asChild>
           {triggerClassName ? (
             <button className={triggerClassName} type="button">
-              {triggerLabel}
+              {label}
             </button>
           ) : (
-            <Button type="button">{triggerLabel}</Button>
+            <Button type="button">{label}</Button>
           )}
         </DialogTrigger>
         <DialogContent
@@ -71,10 +72,9 @@ export function QuestionnaireChangeRequestDialog({
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <DialogHeader>
-            <DialogTitle>Request a Change</DialogTitle>
+            <DialogTitle>{t("questionnaire.requestChange")}</DialogTitle>
             <DialogDescription>
-              Tell us what needs to be updated. Your request will be reviewed
-              before any locked answers are changed.
+              {t("questionnaire.changeBody")}
             </DialogDescription>
           </DialogHeader>
           <form action={formAction} className="grid gap-4">
@@ -91,12 +91,12 @@ export function QuestionnaireChangeRequestDialog({
             ) : null}
 
             <div className="space-y-2">
-              <Label htmlFor="change-request-reason">Reason</Label>
+              <Label htmlFor="change-request-reason">{t("questionnaire.changeReason")}</Label>
               <Textarea
                 id="change-request-reason"
                 name="reason"
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Write the reason for this change request"
+                placeholder={t("questionnaire.changePlaceholder")}
                 required
                 value={reason}
               />
@@ -105,8 +105,8 @@ export function QuestionnaireChangeRequestDialog({
             <div className="flex justify-end">
               <SubmitButton
                 disabled={reasonIsEmpty}
-                idleLabel="Request a Change"
-                pendingLabel="Submitting"
+                idleLabel={t("questionnaire.requestChange")}
+                pendingLabel={t("questionnaire.changeSubmitting")}
               />
             </div>
           </form>

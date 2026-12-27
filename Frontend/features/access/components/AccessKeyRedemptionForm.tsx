@@ -7,12 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function AccessKeyRedemptionForm({
   initialRawKey = "",
 }: {
   initialRawKey?: string;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -28,7 +30,7 @@ export function AccessKeyRedemptionForm({
     });
     if (!redeemed.ok) {
       setPending(false);
-      setError(redeemed.message || "That access key could not be redeemed.");
+      setError(redeemed.message || t("inactive.redeemFailed"));
       return;
     }
     window.location.assign("/home");
@@ -36,7 +38,7 @@ export function AccessKeyRedemptionForm({
 
   return (
     <form
-      aria-label="Access Key activation"
+      aria-label={t("inactive.redeem")}
       className="space-y-3"
       onSubmit={onSubmit}
     >
@@ -46,21 +48,20 @@ export function AccessKeyRedemptionForm({
         </Alert>
       ) : null}
       <div className="space-y-2">
-        <Label htmlFor="accessKey">Access Key</Label>
+        <Label htmlFor="accessKey">{t("inactive.accessKey")}</Label>
         <Input
           autoComplete="off"
           defaultValue={initialRawKey}
           id="accessKey"
           name="accessKey"
-          placeholder="Enter your Brand Access Key"
+          placeholder={t("inactive.accessKeyPlaceholder")}
           required
           type="text"
         />
       </div>
-      <SubmitButton idleLabel="Redeem Access Key" pending={pending} pendingLabel="Redeeming" />
+      <SubmitButton idleLabel={t("inactive.redeem")} pending={pending} pendingLabel={t("inactive.redeeming")} />
       <p className="text-sm leading-6 text-muted-foreground">
-        CREATE_BRAND and CLAIM_BRAND keys activate the secure brand workspace
-        flow.
+        {t("inactive.keyHint")}
       </p>
     </form>
   );

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpenIcon,
   BotIcon,
+  NotebookPenIcon,
   ChevronDownIcon,
   FolderIcon,
   HomeIcon,
@@ -22,6 +23,8 @@ import {
 
 // import { CreditCounter } from "@/components/app/CreditCounter";
 import { ROUTES, agentPath, studioPath } from "@/lib/routes";
+import { localizeAgentName } from "@/features/agents/catalog/agent-copy";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import {
   Collapsible,
   CollapsibleContent,
@@ -73,19 +76,21 @@ type SidebarProps = {
 const primaryNav = [
   {
     href: ROUTES.home,
-    label: "Home",
+    labelKey: "nav.home" as const,
     icon: HomeIcon,
   },
 ];
 
 const brainNav = [
-  { href: ROUTES.brainRoadmap, label: "Build Roadmap" },
-  { href: ROUTES.brainBrand, label: "Brand Brain" },
+  { href: ROUTES.brainRoadmap, labelKey: "nav.roadmap" as const },
+  { href: ROUTES.brainBrand, labelKey: "nav.brandBrain" as const },
+  { href: ROUTES.brainInfo, labelKey: "nav.brainInfo" as const },
 ];
 
 const secondaryNav = [
-  { href: ROUTES.documents, label: "Documents", icon: BookOpenIcon },
-  { href: ROUTES.settings, label: "Settings", icon: Settings2Icon },
+  { href: ROUTES.brandOwnerNote, labelKey: "nav.brandOwnerNote" as const, icon: NotebookPenIcon },
+  { href: ROUTES.documents, labelKey: "nav.documents" as const, icon: BookOpenIcon },
+  { href: ROUTES.settings, labelKey: "nav.settings" as const, icon: Settings2Icon },
 ];
 
 const collapsibleTriggerClassName =
@@ -121,6 +126,7 @@ export function Sidebar({
   canManageTeam = false,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { dir, locale, t } = useI18n();
 
   const isActive = (href: string) =>
     href === ROUTES.home
@@ -142,18 +148,18 @@ export function Sidebar({
     isActive(ROUTES.invitations) || isActive(ROUTES.usage);
 
   return (
-    <SidebarRoot collapsible="offcanvas">
+    <SidebarRoot collapsible="offcanvas" side={dir === "rtl" ? "right" : "left"}>
       {/* Header */}
       <SidebarHeader className="h-[68px] shrink-0 justify-center">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              className="ml-2 h-auto w-[45%] gap-0 rounded-none p-0 hover:bg-transparent"
+              className="ms-2 h-auto w-[45%] gap-0 rounded-none p-0 hover:bg-transparent"
               size="lg"
             >
               <Link
-                aria-label="Bextudio home"
+                aria-label={t("nav.bextudioHome")}
                 href={showPluginMaker ? ROUTES.pluginMaker : "/"}
               >
                 <Image
@@ -181,11 +187,11 @@ export function Sidebar({
                 <SidebarMenuButton
                   asChild
                   isActive={isActive(item.href)}
-                  tooltip={item.label}
+                  tooltip={t(item.labelKey)}
                 >
                   <Link href={item.href}>
                     <item.icon />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -218,12 +224,12 @@ export function Sidebar({
                     asChild
                     className={collapsibleTriggerClassName}
                     isActive={brainActive}
-                    tooltip="Integrated Brand Brain"
+                    tooltip={t("nav.brain")}
                   >
                     <Link href={ROUTES.brain}>
                       <BrainIcon />
-                      <span>Integrated Brand Brain</span>
-                      <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      <span>{t("nav.brain")}</span>
+                      <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                     </Link>
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
@@ -236,7 +242,7 @@ export function Sidebar({
                           isActive={isActive(item.href)}
                         >
                           <Link href={item.href}>
-                            <span>{item.label}</span>
+                            <span>{t(item.labelKey)}</span>
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
@@ -259,11 +265,11 @@ export function Sidebar({
                     <SidebarMenuButton
                       className={collapsibleTriggerClassName}
                       isActive={agentsActive}
-                      tooltip="Studios"
+                      tooltip={t("nav.studios")}
                     >
                       <BotIcon />
-                      <span>Studios</span>
-                      <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      <span>{t("nav.studios")}</span>
+                      <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -277,7 +283,7 @@ export function Sidebar({
                               isActive={pathname === href}
                             >
                               <Link href={href}>
-                                <span>{agent.name}</span>
+                                <span>{localizeAgentName(agent.key, agent.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -300,11 +306,11 @@ export function Sidebar({
                     <SidebarMenuButton
                       className={collapsibleTriggerClassName}
                       isActive={studioActive}
-                      tooltip="Studio"
+                      tooltip={t("nav.studio")}
                     >
                       <FolderIcon />
-                      <span>Studio</span>
-                      <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      <span>{t("nav.studio")}</span>
+                      <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -318,7 +324,7 @@ export function Sidebar({
                               isActive={pathname === href}
                             >
                               <Link href={href}>
-                                <span>{skill.name}</span>
+                                <span>{localizeAgentName(skill.key, skill.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -336,11 +342,11 @@ export function Sidebar({
                 <SidebarMenuButton
                   asChild
                   isActive={isActive(ROUTES.campaignStudio)}
-                  tooltip="Campaign Studio"
+                  tooltip={t("nav.campaignStudio")}
                 >
                   <Link href={ROUTES.campaignStudio}>
                     <MegaphoneIcon />
-                    <span>Campaign Studio</span>
+                    <span>{t("nav.campaignStudio")}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -357,15 +363,16 @@ export function Sidebar({
                   <SidebarMenuButton
                     className={collapsibleTriggerClassName}
                     isActive={adminActive}
-                    tooltip="Administration"
+                    tooltip={t("nav.administration")}
                   >
                     <SquareUserIcon />
-                    <span>Administration</span>
-                    <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                    <span>{t("nav.administration")}</span>
+                    <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub className="border-l-0">
+                    {canManageTeam ? (
                     <SidebarMenuSubItem>
                       <SidebarMenuSubButton
                         asChild
@@ -373,10 +380,11 @@ export function Sidebar({
                       >
                         <Link href={ROUTES.invitations}>
                           <PlusIcon />
-                          <span>Invite Member</span>
+                          <span>{t("nav.inviteMember")}</span>
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
+                    ) : null}
                     <SidebarMenuSubItem>
                       <SidebarMenuSubButton
                         asChild
@@ -384,7 +392,7 @@ export function Sidebar({
                       >
                         <Link href={ROUTES.usage}>
                           <WalletCardsIcon />
-                          <span>Usage &amp; Budget</span>
+                          <span>{t("nav.usage")}</span>
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
@@ -400,11 +408,11 @@ export function Sidebar({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(ROUTES.pluginMaker)}
-                    tooltip="Plugin Maker"
+                    tooltip={t("nav.pluginMaker")}
                   >
                     <Link href={ROUTES.pluginMaker}>
                       <PuzzleIcon />
-                      <span>Plugin Maker</span>
+                      <span>{t("nav.pluginMaker")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -412,11 +420,11 @@ export function Sidebar({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(ROUTES.presentationMaker)}
-                    tooltip="Presentation Maker"
+                    tooltip={t("nav.presentationMaker")}
                   >
                     <Link href={ROUTES.presentationMaker}>
                       <PresentationIcon />
-                      <span>Presentation Maker</span>
+                      <span>{t("nav.presentationMaker")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -424,11 +432,11 @@ export function Sidebar({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(ROUTES.developmentTry)}
-                    tooltip="Try skills"
+                    tooltip={t("nav.trySkills")}
                   >
                     <Link href={ROUTES.developmentTry}>
                       <SparklesIcon />
-                      <span>Try skills</span>
+                      <span>{t("nav.trySkills")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -441,7 +449,7 @@ export function Sidebar({
                 className="-mx-2 my-2 list-none border-y border-black/5 bg-[#F7F7F5] px-2 py-2"
               >
                 <p className="px-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  Skills
+                  {t("nav.skills")}
                 </p>
               </li>
             ) : null}
@@ -457,11 +465,11 @@ export function Sidebar({
                     <SidebarMenuButton
                       className={collapsibleTriggerClassName}
                       isActive={agentsActive}
-                      tooltip="Studios"
+                      tooltip={t("nav.studios")}
                     >
                       <BotIcon />
-                      <span>Studios</span>
-                      <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      <span>{t("nav.studios")}</span>
+                      <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -475,7 +483,7 @@ export function Sidebar({
                               isActive={pathname === href}
                             >
                               <Link href={href}>
-                                <span>{agent.name}</span>
+                                <span>{localizeAgentName(agent.key, agent.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -498,11 +506,11 @@ export function Sidebar({
                     <SidebarMenuButton
                       className={collapsibleTriggerClassName}
                       isActive={studioActive}
-                      tooltip="Studio"
+                      tooltip={t("nav.studio")}
                     >
                       <FolderIcon />
-                      <span>Studio</span>
-                      <ChevronDownIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      <span>{t("nav.studio")}</span>
+                      <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -516,7 +524,7 @@ export function Sidebar({
                               isActive={pathname === href}
                             >
                               <Link href={href}>
-                                <span>{skill.name}</span>
+                                <span>{localizeAgentName(skill.key, skill.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -532,15 +540,15 @@ export function Sidebar({
             {showPluginMaker
               ? null
               : secondaryNav.map((item) => (
-              <SidebarMenuItem key={item.label}>
+              <SidebarMenuItem key={item.labelKey}>
                 <SidebarMenuButton
                   asChild
                   isActive={isActive(item.href)}
-                  tooltip={item.label}
+                  tooltip={t(item.labelKey)}
                 >
                   <Link href={item.href}>
                     <item.icon />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -548,10 +556,10 @@ export function Sidebar({
 
             {canManageTeam ? (
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip="Add member to brand">
+                <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip={t("nav.addMember")}>
                   <Link href="/admin/team">
                     <UsersIcon />
-                    <span>Add member to brand</span>
+                    <span>{t("nav.addMember")}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

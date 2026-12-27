@@ -21,6 +21,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { autosaveIntakeAnswerAction } from "@/features/questionnaire/actions";
+import { QuestionVoiceControl } from "@/features/questionnaire/components/QuestionVoiceControl";
+import { localizeQuestion } from "@/features/questionnaire/question-copy";
+import { spokenAnswerValue } from "@/features/questionnaire/voice/spoken-answer";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import type {
   AutosaveQuestionState,
   AutosaveQuestionStatus,
@@ -97,11 +101,12 @@ function SaveIndicator({
   message?: string;
   onRetry?: () => void;
 }) {
+  const { t } = useI18n();
   if (isPending || status === "queued" || status === "saving") {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-[var(--bv-accent)]">
         <LoaderIcon className="size-3 animate-spin" />
-        Saving...
+        {t("questionnaire.saving")}
       </span>
     );
   }
@@ -110,7 +115,7 @@ function SaveIndicator({
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground animate-in fade-in duration-300">
         <CheckIcon className="size-3" />
-        Draft saved
+        {t("questionnaire.draftSaved")}
       </span>
     );
   }
@@ -125,7 +130,7 @@ function SaveIndicator({
         variant="link"
       >
         <AlertCircleIcon className="size-3" />
-        {message || "Failed - tap to retry"}
+        {message || t("questionnaire.retry")}
       </Button>
     );
   }
@@ -134,10 +139,11 @@ function SaveIndicator({
 }
 
 function DoneIndicator() {
+  const { t } = useI18n();
   return (
     <span className="inline-flex items-center gap-1 text-xs text-emerald-600">
       <CheckIcon className="size-3" />
-      Completed
+      {t("questionnaire.completed")}
     </span>
   );
 }
@@ -183,6 +189,8 @@ export function QuestionRenderer({
   // (e.g. the marked_done column isn't available), fall back to value-based.
   isMarkedDone?: boolean;
 }) {
+  const { locale, t } = useI18n();
+  question = localizeQuestion(question, locale);
   const [localValue, setLocalValue] = useState<IntakeAnswerValue>(value);
   const [status, setStatus] = useState<AutosaveQuestionStatus>("idle");
   const [message, setMessage] = useState("");
@@ -297,9 +305,9 @@ export function QuestionRenderer({
     indicatorStatus === "saving";
   const markDoneLabel = canMarkDone
     ? isTextKind
-      ? "Save & mark done"
-      : "Mark as done"
-    : "Done";
+      ? t("questionnaire.saveMarkDone")
+      : t("questionnaire.markDone")
+    : t("questionnaire.done");
 
   function queueValue(nextValue: IntakeAnswerValue, flush = false) {
     onQueuedChange?.(question.id, nextValue, { flush });
@@ -422,6 +430,26 @@ export function QuestionRenderer({
     }
   }
 
+  function applySpokenTranscript(spoken: string) {
+    const nextValue = spokenAnswerValue(question, spoken, completionValue);
+    if (nextValue === null) return;
+
+    if (isTextKind) {
+      setLocalValue(nextValue);
+      if (onQueuedChange) {
+        queueValue(nextValue, true);
+      } else {
+        save(nextValue);
+      }
+      return;
+    }
+
+    if (!onQueuedChange) {
+      setLocalValue(nextValue);
+    }
+    save(nextValue);
+  }
+
   function handleDone() {
     if (!canMarkDone) return;
     if (isSaving) return;
@@ -445,8 +473,8 @@ export function QuestionRenderer({
 
   function formatDisplay(): string | null {
     if (kind === "checkbox") {
-      if (currentValue === true) return "Yes";
-      if (currentValue === false) return "No";
+      if (currentValue === true) return t("questionnaire.yes");
+      if (currentValue === false) return t("questionnaire.no");
       return null;
     }
 
@@ -489,7 +517,7 @@ export function QuestionRenderer({
             id={controlId}
             onKeyDown={handleFieldKeyDown}
           >
-            <SelectValue placeholder="Select an answer" />
+            <SelectValue placeholder={t("questionnaire.selectAnswer")} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
@@ -556,7 +584,7 @@ export function QuestionRenderer({
             }}
           />
           <Label className="text-sm font-normal" htmlFor={controlId}>
-            Confirm
+            {t("questionnaire.confirm")}
           </Label>
         </div>
       );
@@ -614,7 +642,7 @@ export function QuestionRenderer({
             queueCaretToEnd(event.currentTarget);
           }}
           onKeyDown={handleFieldKeyDown}
-          placeholder="Enter a considered response"
+          placeholder={t("questionnaire.consideredPlaceholder")}
           value={valueToString(localValue)}
         />
       );
@@ -634,7 +662,7 @@ export function QuestionRenderer({
           queueCaretToEnd(event.currentTarget);
         }}
         onKeyDown={handleFieldKeyDown}
-        placeholder="Enter your response"
+        placeholder={t("questionnaire.responsePlaceholder")}
         type={kind}
         value={valueToString(localValue)}
       />
@@ -668,102 +696,112 @@ export function QuestionRenderer({
                 hidePrompt ? "mt-2" : "mt-1.5",
               )}
             >
-              This question needs an answer.
+              {t("questionnaire.needsAnswer")}
             </p>
           )}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "min-h-20 rounded-md border px-3.5 py-2.5 text-sm leading-6 whitespace-pre-wrap shadow-xs",
+            !hidePrompt && "mt-3",
+          )}
+          dir={detectDir(currentValue)}
+          style={{
+            background: "var(--bv-card-soft)",
+            borderColor: "var(--bv-line)",
+            color: formatDisplay()
+              ? "var(--bv-ink-2)"
+              : "var(--bv-ink-4)",
+          }}
+        >
+          {formatDisplay() ?? t("questionnaire.noAnswer")}
+        </div>
+      )}
 
-          <div
-            className={cn(
-              "flex h-9 items-center justify-between gap-2",
-              hidePrompt ? (showRequiredError ? "mt-3" : "mt-[17px]") : "mt-2",
-            )}
-          >
-            <span aria-live="polite" id={statusId} role="status">
+      <div
+        className={cn(
+          "flex min-h-9 items-center justify-between gap-2",
+          isEditing
+            ? hidePrompt
+              ? showRequiredError
+                ? "mt-3"
+                : "mt-[17px]"
+              : "mt-2"
+            : hidePrompt
+              ? "mt-6"
+              : "mt-2",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <QuestionVoiceControl
+            onStart={() => {
+              onEdit?.(question.id);
+              setIsEditing(true);
+            }}
+            onTranscript={applySpokenTranscript}
+            question={question}
+          />
+          <span aria-live="polite" id={statusId} role="status">
+            {isEditing ? (
               <SaveIndicator
                 isPending={isPending && !usesQueuedAutosave}
                 message={displayedMessage}
                 onRetry={retry}
                 status={indicatorStatus}
               />
-            </span>
-            <Button
-              className={cn(
-                "h-9 shrink-0 rounded-full px-4 text-sm",
-                flagUnconfirmedDraft &&
-                  "border-destructive text-destructive hover:border-destructive hover:text-destructive",
-                isSaving && "cursor-not-allowed opacity-50",
-              )}
-              aria-disabled={isSaving ? true : undefined}
-              disabled={!canMarkDone}
-              onClick={handleDone}
-              onMouseDown={(event) => {
-                // Clicking blurs the field, which fires a blur autosave and
-                // would disable this button mid-press, swallowing the click.
-                // Keep focus so handleDone runs the save itself instead.
-                event.preventDefault();
-              }}
-              size="default"
-              type="button"
-              variant="outline"
-            >
-              <CheckIcon className="size-3.5" />
-              {markDoneLabel}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <div
-            className={cn(
-              "min-h-20 rounded-md border px-3.5 py-2.5 text-sm leading-6 whitespace-pre-wrap shadow-xs",
-              !hidePrompt && "mt-3",
+            ) : showSaveProgress ? (
+              <SaveIndicator
+                isPending={isPending && !usesQueuedAutosave}
+                message={displayedMessage}
+                onRetry={retry}
+                status={indicatorStatus}
+              />
+            ) : (
+              <DoneIndicator />
             )}
-            dir={detectDir(currentValue)}
-            style={{
-              background: "var(--bv-card-soft)",
-              borderColor: "var(--bv-line)",
-              color: formatDisplay()
-                ? "var(--bv-ink-2)"
-                : "var(--bv-ink-4)",
+          </span>
+        </div>
+        {isEditing ? (
+          <Button
+            className={cn(
+              "h-9 shrink-0 rounded-full px-4 text-sm",
+              flagUnconfirmedDraft &&
+                "border-destructive text-destructive hover:border-destructive hover:text-destructive",
+              isSaving && "cursor-not-allowed opacity-50",
+            )}
+            aria-disabled={isSaving ? true : undefined}
+            disabled={!canMarkDone}
+            onClick={handleDone}
+            onMouseDown={(event) => {
+              // Clicking blurs the field, which fires a blur autosave and
+              // would disable this button mid-press, swallowing the click.
+              // Keep focus so handleDone runs the save itself instead.
+              event.preventDefault();
             }}
+            size="default"
+            type="button"
+            variant="outline"
           >
-            {formatDisplay() ?? "No answer yet"}
-          </div>
-
-          <div
-            className={cn(
-              "flex h-9 items-center justify-between gap-2",
-              hidePrompt ? "mt-6" : "mt-2",
-            )}
+            <CheckIcon className="size-3.5" />
+            {markDoneLabel}
+          </Button>
+        ) : (
+          <Button
+            className="h-9 shrink-0 rounded-full px-4 text-sm"
+            onClick={() => {
+              onEdit?.(question.id);
+              setIsEditing(true);
+            }}
+            size="default"
+            type="button"
+            variant="outline"
           >
-            <span aria-live="polite" id={statusId} role="status">
-              {showSaveProgress ? (
-                <SaveIndicator
-                  isPending={isPending && !usesQueuedAutosave}
-                  message={displayedMessage}
-                  onRetry={retry}
-                  status={indicatorStatus}
-                />
-              ) : (
-                <DoneIndicator />
-              )}
-            </span>
-            <Button
-              className="h-9 shrink-0 rounded-full px-4 text-sm"
-              onClick={() => {
-                onEdit?.(question.id);
-                setIsEditing(true);
-              }}
-              size="default"
-              type="button"
-              variant="outline"
-            >
-              <PencilIcon className="size-3.5" />
-              Edit
-            </Button>
-          </div>
-        </div>
-      )}
+            <PencilIcon className="size-3.5" />
+            {t("questionnaire.edit")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

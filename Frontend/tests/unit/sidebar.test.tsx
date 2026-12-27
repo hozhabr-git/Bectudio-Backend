@@ -110,12 +110,25 @@ describe("app sidebar", () => {
     );
   });
 
+  it("opens the brand owner note from the sidebar", () => {
+    renderSidebar();
+
+    expect(screen.getByRole("link", { name: "Brand owner note" })).toHaveAttribute(
+      "href",
+      "/brand-owner-note",
+    );
+  });
+
   it("opens Integrated Brand Brain from the sidebar", () => {
     renderSidebar();
 
     expect(
       screen.getByRole("link", { name: /Integrated Brand Brain/ }),
     ).toHaveAttribute("href", "/integrated-brand-brain");
+    expect(screen.getByRole("link", { name: "Brain info" })).toHaveAttribute(
+      "href",
+      "/integrated-brand-brain/brain-info",
+    );
   });
 
   it("renders direct agent page links without linking to the removed catalog page", () => {
@@ -192,5 +205,36 @@ describe("app sidebar", () => {
     expect(screen.queryByText("Plan")).toBeNull();
     expect(screen.queryByText("AI Budget")).toBeNull();
     expect(screen.queryByRole("link", { name: /View usage/ })).toBeNull();
+  });
+
+  it("shows Invite Member for a brand owner", () => {
+    routeState.pathname = "/invitations";
+    render(
+      <SidebarProvider>
+        <Sidebar
+          agents={[]}
+          canAccessCampaignStudioPilot={false}
+          canManageTeam
+          credits={0}
+          email="owner@example.com"
+          fullName="Owner"
+          planName="Enterprise"
+          role="OWNER"
+        />
+      </SidebarProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Invite Member" })).toHaveAttribute(
+      "href",
+      "/invitations",
+    );
+  });
+
+  it("hides Invite Member when the account cannot manage the brand team", () => {
+    routeState.pathname = "/usage";
+    renderSidebar();
+
+    expect(screen.queryByRole("link", { name: "Invite Member" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Usage & Budget/ })).toBeInTheDocument();
   });
 });

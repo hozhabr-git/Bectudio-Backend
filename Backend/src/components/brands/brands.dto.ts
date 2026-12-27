@@ -65,6 +65,14 @@ export class RedeemBrandDto {
   website?: string;
 }
 
+export class UpdateBrandOwnerNoteDto {
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(8000)
+  note!: string;
+}
+
 export class UpdateBrandDto {
   @ApiPropertyOptional()
   @IsOptional()

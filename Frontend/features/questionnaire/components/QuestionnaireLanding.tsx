@@ -1,13 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRightIcon,
   DownloadIcon,
   LockIcon,
+  MicIcon,
 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ROADMAP_PHASE_LABELS } from "@/features/app/roadmap-phase-labels";
 import { FinalSubmitReadiness } from "@/features/questionnaire/components/FinalSubmitReadiness";
 import { ProgressSidePanel } from "@/features/questionnaire/components/ProgressSidePanel";
 import { QuestionnaireProgressSummary } from "@/features/questionnaire/components/QuestionnaireProgressSummary";
@@ -18,7 +20,9 @@ import {
   isIntakeSessionLocked,
 } from "@/features/questionnaire/schemas";
 import type { IntakePageData } from "@/features/questionnaire/types";
+import { localizeSectionTitle } from "@/features/questionnaire/question-copy";
 import { questionnaireSectionPath } from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 type SectionState = "done" | "in-progress" | "not-started";
 
@@ -59,12 +63,6 @@ const STATE_STYLE: Record<SectionState, React.CSSProperties> = {
   },
 };
 
-const STATE_LABEL: Record<SectionState, string> = {
-  done: "Completed",
-  "in-progress": "In progress",
-  "not-started": "Not started",
-};
-
 export function QuestionnaireLanding({
   data,
   showSubmitReview = false,
@@ -72,7 +70,13 @@ export function QuestionnaireLanding({
   data: IntakePageData;
   showSubmitReview?: boolean;
 }) {
+  const { dir, locale, t } = useI18n();
   const { sections, completion, session, access, answers } = data;
+  const stateLabel = {
+    done: t("questionnaire.completed"),
+    "in-progress": t("questionnaire.inProgress"),
+    "not-started": t("questionnaire.notStarted"),
+  } as const;
   const locked = isIntakeSessionLocked(session);
   const canApprove = canApproveIntakeRole(access.membershipRole);
   const progressByKey = new Map(
@@ -87,10 +91,10 @@ export function QuestionnaireLanding({
     completionPercent === 100 &&
     completion.answeredQuestions === completion.totalQuestions;
   const pageDescription = locked
-    ? "Your brand questionnaire has been approved and locked. These responses are now being used to develop your brand roadmap. You can still review or download your answers at any time."
+    ? t("questionnaire.lockedLead")
     : questionnaireComplete
-    ? "Your brand questionnaire is complete. Review each section carefully, then approve your responses to move your brand roadmap into development."
-    : "Six short sections capture the raw signal behind your brand — voice, audience, market and ambition. Pick any section to start; your answers save automatically as you go.";
+    ? t("questionnaire.completeLead")
+    : t("questionnaire.openLead");
 
   // Per-section summary for the side panel
   const sectionSummaries = sections.map((section) => {
@@ -98,7 +102,7 @@ export function QuestionnaireLanding({
     return {
       id: section.id,
       key: section.key,
-      title: section.title,
+      title: localizeSectionTitle(section.key, section.title, locale),
       totalQuestions: progress?.totalQuestions ?? section.questions.length,
       answeredQuestions: section.questions.filter((q) =>
         isIntakeAnswerComplete(answers[q.id] ?? null),
@@ -109,10 +113,10 @@ export function QuestionnaireLanding({
 
   return (
     <div
-      className="min-h-svh px-4 pb-6 pt-12 sm:px-6 sm:pb-8"
+      className={`min-h-svh px-4 pb-6 pt-12 sm:px-6 sm:pb-8 ${dir === "rtl" ? "2xl:pl-[19.5rem]" : "2xl:pr-[19.5rem]"}`}
       style={{ background: "#ffffff", color: "var(--bv-ink)" }}
     >
-      <div className="mx-auto max-w-[1057px]">
+      <div className="mx-auto w-full max-w-[1057px]">
         <div>
           {/* Summary */}
           <QuestionnaireProgressSummary
@@ -125,23 +129,30 @@ export function QuestionnaireLanding({
           {/* Page header */}
           <div className="mb-9">
             <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--bv-ink-3)]">
-              {ROADMAP_PHASE_LABELS.questionnaires}
+              {t("questionnaire.phase")}
             </span>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.02em]">
-              Questionnaires
+              {t("questionnaire.title")}
             </h1>
             <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-[var(--bv-ink-3)]">
               {pageDescription}
             </p>
+            {!locked && sections[0] ? (
+              <a
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[var(--bv-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--bv-ink-2)] shadow-sm transition-all hover:border-[var(--bv-line-2)] hover:text-[var(--bv-ink)]"
+                href={`${questionnaireSectionPath(sections[0].key)}?voice=1`}
+              >
+                <MicIcon className="size-3.5" />
+                {t("questionnaire.startVoice")}
+              </a>
+            ) : null}
 
             {locked && (
               <Alert className="mt-4" variant="success">
                 <LockIcon />
-                <AlertTitle>Questionnaire approved and locked</AlertTitle>
+                <AlertTitle>{t("questionnaire.lockedTitle")}</AlertTitle>
                 <AlertDescription>
-                  Your responses are now finalized and being used to develop
-                  your brand roadmap. Sections are read-only, but you can open
-                  any section to review your answers.
+                  {t("questionnaire.lockedBody")}
                 </AlertDescription>
                 <div className="col-start-2 mt-2 flex flex-wrap items-center gap-2">
                   {sections[0] ? (
@@ -157,7 +168,7 @@ export function QuestionnaireLanding({
                       href={`/api/questionnaire/${data.latestSnapshotId}/docx`}
                     >
                       <DownloadIcon className="size-3.5" />
-                      Download Responses
+                      {t("questionnaire.download")}
                     </a>
                   )}
                 </div>
@@ -168,10 +179,10 @@ export function QuestionnaireLanding({
           {/* Section list */}
           <div className="mb-2 flex items-baseline justify-between px-1">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--bv-ink-3)]">
-              Sections
+              {t("questionnaire.sections")}
             </span>
             <span className="font-mono text-[10px] text-[var(--bv-ink-4)]">
-              {sections.length} total
+              {t("questionnaire.total", { count: sections.length })}
             </span>
           </div>
 
@@ -202,7 +213,7 @@ export function QuestionnaireLanding({
                   </span>
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[15px] font-semibold tracking-[-0.005em]">
-                      {section.title}
+                      {localizeSectionTitle(section.key, section.title, locale)}
                     </h2>
                     {section.description && (
                       <p className="truncate text-[12.5px] text-[var(--bv-ink-3)]">
@@ -214,9 +225,9 @@ export function QuestionnaireLanding({
                     {answered}/{total}
                   </span>
                   <Badge variant="outline" style={STATE_STYLE[state]}>
-                    {STATE_LABEL[state]}
+                    {stateLabel[state]}
                   </Badge>
-                  <ArrowRightIcon className="size-4 shrink-0 text-[var(--bv-ink-4)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--bv-ink-2)]" />
+                  <ArrowRightIcon className="rtl-flip size-4 shrink-0 text-[var(--bv-ink-4)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--bv-ink-2)]" />
                 </Link>
               );
             })}

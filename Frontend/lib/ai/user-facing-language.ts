@@ -156,7 +156,7 @@ export function resolveUserFacingLanguage(
   if (brandLanguage) return resolved(brandLanguage, "BRAND", 0.85);
 
   const platformLanguage =
-    knownLanguageCode(input.platformLanguageCode) ?? "en";
+    knownLanguageCode(input.platformLanguageCode) ?? "fa";
   return resolved(platformLanguage, "PLATFORM_DEFAULT", 0.6);
 }
 

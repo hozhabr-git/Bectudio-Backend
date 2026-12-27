@@ -47,6 +47,15 @@ export class CreateTeamMemberDto {
   agentKeys?: string[];
 }
 
+export class UpdateTeamMemberDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  agentKeys!: string[];
+}
+
 export class InviteTeamMemberDto {
   @ApiPropertyOptional()
   @IsOptional()

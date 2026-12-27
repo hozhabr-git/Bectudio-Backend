@@ -7,6 +7,7 @@ import { requireUserProfile } from "@/features/auth/queries";
 import { DocumentList } from "@/features/documents/components/DocumentList";
 import { DocumentUploader } from "@/features/documents/components/DocumentUploader";
 import { getBrandDocumentsWorkspace } from "@/features/documents/queries";
+import { getI18n } from "@/lib/i18n/get-locale";
 import { paginationInputFromSearchParams } from "@/lib/pagination";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default async function DocumentsPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { profile } = await requireUserProfile("/documents");
+  const { t } = await getI18n();
   const workspace = await getBrandDocumentsWorkspace(
     profile.id,
     paginationInputFromSearchParams((await searchParams) ?? {}),
@@ -32,9 +34,9 @@ export default async function DocumentsPage({
 
   return (
     <PageShell
-      eyebrow="Secure Documents"
-      subtitle="Upload, review and share documents for your brand workspace. All transfers use signed URLs."
-      title="Brand Document Workspace"
+      eyebrow={t("docs.eyebrow")}
+      subtitle={t("docs.subtitle")}
+      title={t("docs.title")}
     >
       <DocumentUploader access={workspace.access} />
       <DocumentList

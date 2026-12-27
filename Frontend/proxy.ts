@@ -26,6 +26,8 @@ export const config = {
     "/change-requests/:path*",
     "/create-brand/:path*",
     "/invitations/:path*",
+    "/brand-owner-note",
+    "/brand-owner-note/:path*",
     "/plugin-maker/:path*",
     "/presentation-maker/:path*",
     "/development/:path*",

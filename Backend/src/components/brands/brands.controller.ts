@@ -14,6 +14,7 @@ import {
   PlanListQueryDto,
   RedeemBrandDto,
   UpdateBrandDto,
+  UpdateBrandOwnerNoteDto,
 } from './brands.dto';
 import { BrandsService } from './brands.service';
 
@@ -47,6 +48,21 @@ export class BrandsController {
     return this.brands.getForMember(user.id, brandId, user.superAdmin);
   }
 
+  @Get(':brandId/owner-note')
+  ownerNote(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brands.getOwnerNote(brandId);
+  }
+
+  @BrandOwner()
+  @Patch(':brandId/owner-note')
+  updateOwnerNote(
+    @CurrentUser('id') actorId: string,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Body() dto: UpdateBrandOwnerNoteDto,
+  ) {
+    return this.brands.updateOwnerNote(actorId, brandId, dto);
+  }
+
   @BrandOwner()
   @Patch(':brandId')
   update(
@@ -73,6 +89,11 @@ export class AdminBrandsController {
   @Post()
   create(@CurrentUser('id') actorId: string, @Body() dto: CreateBrandDto) {
     return this.brands.createBrand(actorId, dto);
+  }
+
+  @Get(':brandId/owner-note')
+  ownerNote(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brands.getOwnerNote(brandId);
   }
 
   @Post(':brandId/entitlements')

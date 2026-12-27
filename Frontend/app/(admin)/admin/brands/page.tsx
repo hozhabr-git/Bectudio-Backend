@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { NestCreateBrandForm } from "@/features/admin/brands/components/NestCreateBrandForm";
 import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
+import { getI18n } from "@/lib/i18n/get-locale";
 
 export const metadata: Metadata = {
   title: "Add brand",
@@ -18,10 +19,12 @@ type AdminBrand = {
   website: string | null;
   status: string;
   createdAt: string;
+  ownerNote: string | null;
 };
 
 export default async function AdminBrandsPage() {
   const { user, profile } = await requirePlatformOwner("/admin/brands");
+  const { t } = await getI18n();
   const token = (await cookies()).get(ACCESS_COOKIE)?.value ?? null;
   const result = token
     ? await backendFetch<AdminBrand[]>("admin/brands?sortBy=createdAt&sortOrder=DESC&page=1&limit=100", { token })
@@ -32,10 +35,10 @@ export default async function AdminBrandsPage() {
     <main className="ds-page-gutter min-h-svh bg-background py-10 text-foreground">
       <section className="mx-auto w-full max-w-5xl space-y-6">
         <div>
-          <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">Platform owner</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal">Add brand</h1>
+          <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">{t("admin.platformOwner")}</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-normal">{t("admin.addBrand")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Create a brand, then assign its owner from Add member. Signed in as {user.email ?? profile.email}.
+            {t("admin.addBrandLead")} {t("admin.signedInAs", { email: user.email ?? profile.email })}
           </p>
         </div>
 
@@ -53,6 +56,11 @@ export default async function AdminBrandsPage() {
                 <p className="text-muted-foreground">
                   {[brand.industry, brand.website, brand.status].filter(Boolean).join(" · ")}
                 </p>
+                {brand.ownerNote?.trim() ? (
+                  <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{brand.ownerNote}</p>
+                ) : (
+                  <p className="mt-2 text-muted-foreground">No brand owner note yet.</p>
+                )}
               </li>
             ))}
           </ul>

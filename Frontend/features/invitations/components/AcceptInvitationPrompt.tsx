@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -8,29 +10,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function AcceptInvitationPrompt({
   acceptPath,
 }: {
   acceptPath: string;
 }) {
+  const { t } = useI18n();
   const next = encodeURIComponent(acceptPath);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Accept invitation</CardTitle>
-        <CardDescription>
-          Sign in or create an account with the invited email address to accept
-          this Brand Specialist invitation.
-        </CardDescription>
+        <CardTitle>{t("invite.title")}</CardTitle>
+        <CardDescription>{t("invite.prompt")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
         <Button asChild>
-          <Link href={`/login?next=${next}`}>Sign in</Link>
+          <Link href={`/login?next=${next}`}>{t("auth.signIn")}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href={`/register?next=${next}`}>Create account</Link>
+          <Link href={`/register?next=${next}`}>{t("auth.createAccount")}</Link>
         </Button>
       </CardContent>
     </Card>

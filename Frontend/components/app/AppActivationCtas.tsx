@@ -6,8 +6,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function AppActivationCtas() {
+  const { t } = useI18n();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,10 +26,10 @@ export function AppActivationCtas() {
     });
     setPending(false);
     if (!result.ok) {
-      setError(result.message || "Demo request could not be submitted.");
+      setError(result.message || t("inactive.demoFailed"));
       return;
     }
-    setSuccess("Demo request submitted. Our team will reach out shortly.");
+    setSuccess(t("inactive.demoSent"));
   }
 
   if (success) {
@@ -46,16 +48,16 @@ export function AppActivationCtas() {
         </Alert>
       ) : null}
       <Textarea
-        aria-label="Optional message for the platform team"
+        aria-label={t("inactive.demoPlaceholder")}
         maxLength={1000}
         name="message"
-        placeholder="Tell us briefly what you'd like to evaluate (optional)"
+        placeholder={t("inactive.demoPlaceholder")}
         rows={3}
       />
       <SubmitButton
-        idleLabel="Request Demo Access"
+        idleLabel={t("inactive.requestDemo")}
         pending={pending}
-        pendingLabel="Submitting"
+        pendingLabel={t("inactive.submitting")}
       />
     </form>
   );

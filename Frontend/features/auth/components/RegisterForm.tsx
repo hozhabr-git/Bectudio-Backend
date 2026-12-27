@@ -17,8 +17,10 @@ import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButto
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { sanitizeRedirectPath } from "@/features/auth/redirects";
 import { api, type BackendSession } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
+  const { t } = useI18n();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const loginHref =
@@ -44,7 +46,7 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
     });
     if (!signedUp.ok || !signedUp.data) {
       setPending(false);
-      setError(signedUp.message || "We could not create that account.");
+      setError(signedUp.message || t("auth.registerFailed"));
       return;
     }
     window.location.assign(sanitizeRedirectPath(nextPath));
@@ -54,10 +56,10 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1>Create account</h1>
+          <h1>{t("auth.createAccount")}</h1>
         </CardTitle>
         <CardDescription>
-          Register for identity access. Brand access is granted separately.
+          {t("auth.registerHint")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -73,22 +75,22 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
               <span className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">or</span>
+              <span className="bg-card px-2 text-muted-foreground">{t("auth.or")}</span>
             </div>
           </div>
           <form className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-2">
-              <Label htmlFor="fullName">Full name</Label>
+              <Label htmlFor="fullName">{t("auth.fullName")}</Label>
               <Input
                 autoComplete="name"
                 id="fullName"
                 name="fullName"
-                placeholder="Your name"
+                placeholder={t("auth.yourName")}
                 type="text"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("auth.email")}</Label>
               <Input
                 autoComplete="email"
                 id="email"
@@ -99,7 +101,7 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("auth.password")}</Label>
               <Input
                 autoComplete="new-password"
                 id="password"
@@ -109,13 +111,13 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
                 type="password"
               />
             </div>
-            <SubmitButton idleLabel="Create account" pending={pending} pendingLabel="Creating" />
+            <SubmitButton idleLabel={t("auth.createAccount")} pending={pending} pendingLabel={t("auth.creating")} />
           </form>
         </div>
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          Already registered?{" "}
+          {t("auth.alreadyRegistered")}{" "}
           <Link className="text-foreground underline" href={loginHref}>
-            Sign in
+            {t("auth.signIn")}
           </Link>
         </p>
       </CardContent>

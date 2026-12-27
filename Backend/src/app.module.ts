@@ -35,6 +35,7 @@ import {
   KnowledgeBaseEntity,
   KnowledgeChunkEntity,
   KnowledgeFileEntity,
+  UserAgentOverrideEntity,
 } from './database/knowledge.entity';
 import { PublicModule } from './components/public/public.module';
 import { I18nModule } from './i18n/i18n.module';
@@ -93,6 +94,7 @@ import { HealthController } from './components/health/health.controller';
           BrainCanvasFileEntity,
           BrainCanvasBrandEntity,
           BrainCanvasSyncEntity,
+          UserAgentOverrideEntity,
         ],
         synchronize: false,
         retryAttempts: 3,

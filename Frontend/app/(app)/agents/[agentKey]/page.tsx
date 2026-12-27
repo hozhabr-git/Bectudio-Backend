@@ -21,6 +21,11 @@ import { AssignedVipSkillChat } from "@/features/agents/skills/assigned-skill-pa
 import { listOpenRouterTextModels } from "@/lib/openrouter/text-models";
 import { requireUserProfile } from "@/features/auth/queries";
 import { configuredImageModel } from "@/lib/image/config";
+import {
+  localizeAgentDescription,
+  localizeAgentName,
+} from "@/features/agents/catalog/agent-copy";
+import { getI18n } from "@/lib/i18n/get-locale";
 import { ROUTES } from "@/lib/routes";
 import {
   configuredVideoModel,
@@ -96,6 +101,16 @@ export default async function AgentCatalogDetailPage({
     memoryKey,
     runs: runHistory,
   }).catch(() => null);
+  const { locale, t } = await getI18n();
+  const localizedAgent = {
+    ...detail.agent,
+    name: localizeAgentName(detail.agent.key, detail.agent.name, locale),
+    description: localizeAgentDescription(
+      detail.agent.key,
+      detail.agent.description,
+      locale,
+    ),
+  };
   const hideVideoDuration = Boolean(
     skillVideoExceptionFor({
       brandName: detail.workspace.access.brandName,
@@ -106,12 +121,12 @@ export default async function AgentCatalogDetailPage({
   return (
     <>
       <SetBreadcrumbLabels
-        labels={{ [`/agents/${agentKey}`]: detail.agent.name }}
+        labels={{ [`/agents/${agentKey}`]: localizedAgent.name }}
       />
       {canRunAgent ? (
         <AgentDetail
           access={detail.workspace.access}
-          agent={detail.agent}
+          agent={localizedAgent}
           defaultImageAspectRatio={configuredImageAspectRatio()}
           defaultImageModel={configuredImageModel()}
           defaultTextModel={defaults?.text}
@@ -127,13 +142,13 @@ export default async function AgentCatalogDetailPage({
         />
       ) : (
         <PageShell
-          eyebrow="Agent"
-          subtitle={detail.agent.description}
-          title={detail.agent.name}
+          eyebrow={t("home.agent")}
+          subtitle={localizedAgent.description}
+          title={localizedAgent.name}
         >
           <AgentDetail
             access={detail.workspace.access}
-            agent={detail.agent}
+            agent={localizedAgent}
             defaultImageAspectRatio={configuredImageAspectRatio()}
             defaultImageModel={configuredImageModel()}
             defaultTextModel={defaults?.text}

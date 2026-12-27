@@ -25,7 +25,7 @@ describe("inactive app state", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getByRole("form", { name: "Access Key activation" }),
+      screen.getByRole("form", { name: "Redeem Access Key" }),
     ).toBeVisible();
     expect(screen.getByLabelText("Access Key")).toBeEnabled();
     expect(

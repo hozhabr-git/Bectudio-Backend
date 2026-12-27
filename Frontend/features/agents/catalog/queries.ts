@@ -103,10 +103,19 @@ async function getUserAgentOverridesByAgentId({
   profileId: string;
   agentIds: string[];
 }) {
-  void brandId;
   void profileId;
-  void agentIds;
-  return new Map<string, boolean>();
+  if (agentIds.length === 0) return new Map<string, boolean>();
+  const token = await accessToken();
+  if (!token) return new Map<string, boolean>();
+  const result = await backendFetch<Array<{ agentId: string; isEnabled: boolean }>>(
+    `brands/${brandId}/my-agent-overrides`,
+    { token, headers: { "X-Brand-Id": brandId } },
+  );
+  if (!result.ok || !result.data) return new Map<string, boolean>();
+  const wanted = new Set(agentIds);
+  return new Map(
+    result.data.filter((row) => wanted.has(row.agentId)).map((row) => [row.agentId, row.isEnabled]),
+  );
 }
 
 export async function getAgentCatalogWorkspace(
@@ -175,7 +184,11 @@ export async function getAgentCatalogWorkspace(
         return item;
       }
 
-      return applyUserAgentAccessOverride(item, override ?? false);
+      if (override === true) {
+        return applyUserAgentAccessOverride(item, true);
+      }
+
+      return item;
     },
   );
   const access = await accessToken();

@@ -13,6 +13,7 @@ import {
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { acceptSpecialistInvitationAction } from "@/features/invitations/actions";
 import { initialAcceptInvitationFormState } from "@/features/invitations/schema";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function AcceptInvitationForm({
   rawKey,
@@ -21,6 +22,7 @@ export function AcceptInvitationForm({
   rawKey: string;
   email: string;
 }) {
+  const { t } = useI18n();
   const [state, formAction] = useActionState(
     acceptSpecialistInvitationAction,
     initialAcceptInvitationFormState,
@@ -44,8 +46,8 @@ export function AcceptInvitationForm({
             </Alert>
           ) : null}
           <SubmitButton
-            idleLabel="Accept invitation"
-            pendingLabel="Accepting"
+            idleLabel={t("invite.title")}
+            pendingLabel={t("questionnaire.changeSubmitting")}
           />
         </form>
       </CardContent>

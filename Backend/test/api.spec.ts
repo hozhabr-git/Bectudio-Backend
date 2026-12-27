@@ -23,6 +23,8 @@ import { DemoRequests1700000000006 } from '../src/database/migrations/1700000000
 import { VipSkills1700000000007 } from '../src/database/migrations/1700000000007-VipSkills';
 import { TeamAgents1700000000008 } from '../src/database/migrations/1700000000008-TeamAgents';
 import { BrainCanvas1700000000009 } from '../src/database/migrations/1700000000009-BrainCanvas';
+import { AgentAccess1700000000010 } from '../src/database/migrations/1700000000010-AgentAccess';
+import { BrandOwnerNote1700000000011 } from '../src/database/migrations/1700000000011-BrandOwnerNote';
 import { hashPassword } from '../src/helper/password';
 import { setup } from '../src/setup';
 import { TokenService } from '../src/helper/token.service';
@@ -70,6 +72,8 @@ describe('API integration with real PostgreSQL', () => {
         VipSkills1700000000007,
         TeamAgents1700000000008,
         BrainCanvas1700000000009,
+        AgentAccess1700000000010,
+        BrandOwnerNote1700000000011,
       ],
       synchronize: false,
     });

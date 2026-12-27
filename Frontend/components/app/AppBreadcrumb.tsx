@@ -14,38 +14,52 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { APP_ROOT_SEGMENTS, ROUTES } from "@/lib/routes";
+import { localizeAgentSlug } from "@/features/agents/catalog/agent-copy";
+import { localizeSectionTitle } from "@/features/questionnaire/question-copy";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-// Friendly labels for known route segments. Unknown segments (dynamic ids,
-// slugs) fall back to a humanized version of the segment.
-const SEGMENT_LABELS: Record<string, string> = {
-  "integrated-brand-brain": "Integrated Brand Brain",
-  "brand-brain": "Brand Brain",
-  roadmap: "Build Roadmap",
-  "city-model": "City Model",
-  agents: "Studios",
-  "campaign-studio": "Campaign Studio",
-  documents: "Documents",
-  usage: "Usage & Budget",
-  questionnaire: "Questionnaires",
-  settings: "Settings",
-  modules: "Modules",
-  invitations: "Invitations",
-  "change-requests": "Change Requests",
-  "create-brand": "Create Brand",
-  "plugin-maker": "Plugin Maker",
-  "presentation-maker": "Presentation Maker",
+const SEGMENT_KEYS: Record<string, MessageKey> = {
+  "integrated-brand-brain": "nav.brain",
+  "brand-brain": "nav.brandBrain",
+  "brain-info": "nav.brainInfo",
+  roadmap: "nav.roadmap",
+  "city-model": "nav.cityModel",
+  agents: "nav.studios",
+  "campaign-studio": "nav.campaignStudio",
+  documents: "nav.documents",
+  usage: "nav.usage",
+  questionnaire: "nav.questionnaires",
+  settings: "nav.settings",
+  modules: "nav.modules",
+  invitations: "nav.invitations",
+  "brand-owner-note": "nav.brandOwnerNote",
+  "change-requests": "nav.changeRequests",
+  "create-brand": "nav.createBrand",
+  "plugin-maker": "nav.pluginMaker",
+  "presentation-maker": "nav.presentationMaker",
 };
-
-function humanizeSegment(segment: string) {
-  const decoded = decodeURIComponent(segment);
-  return (
-    SEGMENT_LABELS[decoded] ??
-    decoded.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())
-  );
-}
 
 export function AppBreadcrumb() {
   const pathname = usePathname();
+  const { locale, t } = useI18n();
+
+  function humanizeSegment(segment: string) {
+    const decoded = decodeURIComponent(segment);
+    const key = SEGMENT_KEYS[decoded];
+    const agentName = localizeAgentSlug(decoded, locale);
+    const sectionTitle = localizeSectionTitle(
+      decoded.replace(/-/g, "_").toUpperCase(),
+      "",
+      locale,
+    );
+    return (
+      (key ? t(key) : null) ??
+      agentName ??
+      (sectionTitle || null) ??
+      decoded.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())
+    );
+  }
   // Server-resolved overrides for dynamic segments (section title, agent name…).
   const labelOverrides = useBreadcrumbLabels();
   const segments = pathname.split("/").filter(Boolean);

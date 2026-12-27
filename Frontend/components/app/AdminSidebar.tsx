@@ -7,6 +7,7 @@ import {
   CpuIcon,
   FileTextIcon,
   KeyRoundIcon,
+  NotebookPenIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   MailOpenIcon,
@@ -17,39 +18,42 @@ import {
 } from "lucide-react";
 
 import { SignOutForm } from "@/features/auth/components/SignOutForm";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
-const PRIMARY = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboardIcon },
-  { href: "/admin/brands", label: "Add brand", icon: Building2Icon },
-  { href: "/admin/members", label: "Add member", icon: UsersIcon },
-  { href: "/admin/brain-canvas", label: "Brain and canvas builder", icon: CpuIcon },
-  { href: "/admin/skill-lines", label: "VIP skills", icon: SparklesIcon },
-  { href: "/admin/activity", label: "Activity log", icon: ScrollTextIcon },
-  { href: "/admin/activity?area=login", label: "Audit login", icon: ShieldCheckIcon },
+const PRIMARY: Array<{ href: string; labelKey: MessageKey; icon: typeof LayoutDashboardIcon }> = [
+  { href: "/admin", labelKey: "admin.overview", icon: LayoutDashboardIcon },
+  { href: "/admin/brands", labelKey: "admin.addBrand", icon: Building2Icon },
+  { href: "/admin/brand-owner-note", labelKey: "admin.ownerNote", icon: NotebookPenIcon },
+  { href: "/admin/members", labelKey: "admin.addMember", icon: UsersIcon },
+  { href: "/admin/brain-canvas", labelKey: "admin.brainCanvas", icon: CpuIcon },
+  { href: "/admin/skill-lines", labelKey: "admin.vipSkills", icon: SparklesIcon },
+  { href: "/admin/activity", labelKey: "admin.activity", icon: ScrollTextIcon },
+  { href: "/admin/activity?area=login", labelKey: "admin.auditLogin", icon: ShieldCheckIcon },
 ];
 
-const CURRENT = [
-  { href: "/admin/access-keys", label: "Access keys" },
-  { href: "/admin/entitlements", label: "Plan grants" },
-  { href: "/admin/plans", label: "Pricing plans" },
-  { href: "/admin/agent-access", label: "Agent access" },
-  { href: "/admin/demo-requests", label: "Demo requests" },
-  { href: "/admin/questionnaire-builder", label: "Questionnaire builder" },
-  { href: "/admin/modules", label: "Modules" },
-  { href: "/admin/campaign-studio", label: "Campaign studio" },
-  { href: "/admin/stakeholder-interviews", label: "Stakeholder interviews" },
-  { href: "/admin/futures-research", label: "Futures research" },
-  { href: "/admin/city-model", label: "City model" },
-  { href: "/admin/aesthetics", label: "Aesthetics" },
-  { href: "/admin/change-requests", label: "Change requests" },
-  { href: "/admin/brain-build", label: "Brain build" },
-  { href: "/admin/documents", label: "Brain knowledge" },
-  { href: "/admin/submissions", label: "Questionnaire submissions" },
-  { href: "/admin/agent-instructions", label: "Brand prompts" },
-  { href: "/admin/ai-studio", label: "AI studio" },
-  { href: "/admin/brand-icons", label: "Brand image assets" },
-  { href: "/admin/audit", label: "Audit logs" },
+const CURRENT: Array<{ href: string; labelKey: MessageKey }> = [
+  { href: "/admin/access-keys", labelKey: "admin.accessKeys" },
+  { href: "/admin/entitlements", labelKey: "admin.planGrants" },
+  { href: "/admin/plans", labelKey: "admin.plans" },
+  { href: "/admin/agent-access", labelKey: "admin.agentAccess" },
+  { href: "/admin/demo-requests", labelKey: "admin.demoRequests" },
+  { href: "/admin/questionnaire-builder", labelKey: "admin.questionnaireBuilder" },
+  { href: "/admin/modules", labelKey: "admin.modules" },
+  { href: "/admin/campaign-studio", labelKey: "admin.campaignStudio" },
+  { href: "/admin/stakeholder-interviews", labelKey: "admin.stakeholder" },
+  { href: "/admin/futures-research", labelKey: "admin.futures" },
+  { href: "/admin/city-model", labelKey: "admin.cityModel" },
+  { href: "/admin/aesthetics", labelKey: "admin.aesthetics" },
+  { href: "/admin/change-requests", labelKey: "admin.changeRequests" },
+  { href: "/admin/brain-build", labelKey: "admin.brainBuild" },
+  { href: "/admin/documents", labelKey: "admin.documents" },
+  { href: "/admin/submissions", labelKey: "admin.submissions" },
+  { href: "/admin/agent-instructions", labelKey: "admin.prompts" },
+  { href: "/admin/ai-studio", labelKey: "admin.aiStudio" },
+  { href: "/admin/brand-icons", labelKey: "admin.brandIcons" },
+  { href: "/admin/audit", labelKey: "admin.audit" },
 ];
 
 function isActive(pathname: string, search: string, href: string) {
@@ -63,11 +67,12 @@ function isActive(pathname: string, search: string, href: string) {
 export function AdminSidebar() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const { t } = useI18n();
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-background">
+    <aside className="flex w-64 shrink-0 flex-col border-e border-border bg-background">
       <div className="border-b border-border px-4 py-4">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">Admin</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("admin.admin")}</p>
         <p className="mt-1 text-sm font-semibold">Bextudio</p>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
@@ -84,14 +89,14 @@ export function AdminSidebar() {
                 key={item.href}
               >
                 <item.icon className="size-4 shrink-0" />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </Link>
             );
           })}
         </div>
         <div>
           <p className="px-2.5 pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Current features
+            {t("admin.current")}
           </p>
           <div className="space-y-0.5">
             {CURRENT.map((item) => {
@@ -105,7 +110,7 @@ export function AdminSidebar() {
                   href={item.href}
                   key={item.href}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
@@ -119,7 +124,7 @@ export function AdminSidebar() {
             type="submit"
           >
             <LogOutIcon className="size-4" />
-            Sign out
+            {t("nav.signOut")}
           </button>
         </SignOutForm>
       </div>

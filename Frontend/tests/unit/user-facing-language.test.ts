@@ -136,9 +136,9 @@ describe("resolveUserFacingLanguage", () => {
     ).toMatchObject({ languageCode: "fa", source: "CONVERSATION" });
   });
 
-  it("defaults safely to English when no language evidence exists", () => {
+  it("defaults safely to Persian when no language evidence exists", () => {
     expect(resolveUserFacingLanguage({})).toMatchObject({
-      languageCode: "en",
+      languageCode: "fa",
       source: "PLATFORM_DEFAULT",
     });
   });

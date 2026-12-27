@@ -366,6 +366,9 @@ describe("intake UI components", () => {
       screen.getByLabelText("What is the strategic role of the company?"),
     ).not.toHaveAttribute("aria-invalid");
     expect(screen.getByText("Use concise executive language.")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Start voice for this question" }),
+    ).toBeVisible();
   });
 
   it("marks an empty text area invalid only when validation is requested", () => {
@@ -398,6 +401,9 @@ describe("intake UI components", () => {
     expect(screen.getByText("An existing answer")).toBeVisible();
     expect(screen.getByText("Completed")).toBeVisible();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Start voice for this question" }),
+    ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /Edit/ }));
 

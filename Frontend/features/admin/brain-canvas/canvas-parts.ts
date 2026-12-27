@@ -4,6 +4,7 @@ export const BRAIN_CANVAS_PARTS = [
   "تجربه مشترک",
   "تعامل",
   "جذبه به شهر",
+  "جذب",
   "خروج از شهر",
   "داستان های شهر",
   "رضایت",
@@ -29,6 +30,8 @@ export const BRAIN_CANVAS_PARTS = [
   "هدف",
   "وفاداری",
   "برد استراتژی",
+  "آرکتایپ",
 ] as const;
 
 export const CUSTOM_CANVAS_PART = "__custom__";
+export const ALL_CANVAS_PARTS = "__all__";

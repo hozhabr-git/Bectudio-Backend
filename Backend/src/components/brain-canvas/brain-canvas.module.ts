@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { BrandEntity } from '../../database/brand.entity';
+import { BrandEntity, BrandMembershipEntity } from '../../database/brand.entity';
+import { BrandAccessGuard } from '../brands/brand-access.guard';
 import {
   BrainCanvasBrandEntity,
   BrainCanvasEntity,
@@ -9,7 +10,7 @@ import {
   BrainCanvasSyncEntity,
 } from '../../database/brain-canvas.entity';
 import { BrainModule } from '../brain/brain.module';
-import { AdminBrainCanvasController } from './brain-canvas.controller';
+import { AdminBrainCanvasController, BrandBrainCanvasController } from './brain-canvas.controller';
 import { BrainCanvasService } from './brain-canvas.service';
 
 @Module({
@@ -21,10 +22,11 @@ import { BrainCanvasService } from './brain-canvas.service';
       BrainCanvasBrandEntity,
       BrainCanvasSyncEntity,
       BrandEntity,
+      BrandMembershipEntity,
     ]),
     BrainModule,
   ],
-  controllers: [AdminBrainCanvasController],
-  providers: [BrainCanvasService],
+  controllers: [AdminBrainCanvasController, BrandBrainCanvasController],
+  providers: [BrainCanvasService, BrandAccessGuard],
 })
 export class BrainCanvasModule {}

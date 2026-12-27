@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '../../contracts';
 import { CurrentUser, SuperAdmin } from '../../common/auth.decorators';
 import { BrandAccessGuard } from '../brands/brand-access.guard';
-import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto } from './brain.dto';
+import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto } from './brain.dto';
 import { BrainService } from './brain.service';
 
 @ApiTags('Admin')
@@ -75,5 +75,32 @@ export class BrandCatalogController {
   @Get('agent-entitlements')
   entitlements(@Param('brandId', ParseUUIDPipe) brandId: string) {
     return this.brain.listAgentEntitlements(brandId);
+  }
+
+  @Get('my-agent-overrides')
+  myOverrides(@CurrentUser() user: User, @Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brain.listUserAgentOverrides(brandId, user.id);
+  }
+}
+
+@ApiTags('Admin')
+@ApiBearerAuth()
+@SuperAdmin()
+@Controller('admin/brands/:brandId/agent-access')
+export class AdminAgentAccessController {
+  constructor(private readonly brain: BrainService) {}
+
+  @Get()
+  list(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brain.listUserAgentOverrides(brandId);
+  }
+
+  @Patch()
+  update(
+    @CurrentUser('id') actorId: string,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Body() dto: SetUserAgentAccessDto,
+  ) {
+    return this.brain.setUserAgentAccess(actorId, brandId, dto);
   }
 }

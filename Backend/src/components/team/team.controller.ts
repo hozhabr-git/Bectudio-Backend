@@ -1,9 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { User } from '../../contracts';
 import { BrandOwner, CurrentUser, Public } from '../../common/auth.decorators';
 import { BrandAccessGuard } from '../brands/brand-access.guard';
-import { AcceptInviteDto, CreateTeamMemberDto, InviteTeamMemberDto, PreviewInviteDto } from './team.dto';
+import {
+  AcceptInviteDto,
+  CreateTeamMemberDto,
+  InviteTeamMemberDto,
+  PreviewInviteDto,
+  UpdateTeamMemberDto,
+} from './team.dto';
 import { TeamService } from './team.service';
 
 @ApiTags('Team')
@@ -42,6 +48,37 @@ export class BrandTeamController {
     @Body() dto: InviteTeamMemberDto,
   ) {
     return this.team.invite(user.id, brandId, dto, user.superAdmin);
+  }
+
+  @BrandOwner()
+  @Patch('team/:userId')
+  update(
+    @CurrentUser() user: User,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: UpdateTeamMemberDto,
+  ) {
+    return this.team.updateMember(user.id, brandId, userId, dto);
+  }
+
+  @BrandOwner()
+  @Delete('team/:userId')
+  remove(
+    @CurrentUser() user: User,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.team.removeMember(user.id, brandId, userId);
+  }
+
+  @BrandOwner()
+  @Delete('team/invites/:inviteId')
+  removeInvite(
+    @CurrentUser() user: User,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Param('inviteId', ParseUUIDPipe) inviteId: string,
+  ) {
+    return this.team.removeInvite(user.id, brandId, inviteId);
   }
 }
 

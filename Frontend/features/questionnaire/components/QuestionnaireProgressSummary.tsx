@@ -1,4 +1,7 @@
+"use client";
+
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 export function QuestionnaireProgressSummary({
@@ -12,6 +15,7 @@ export function QuestionnaireProgressSummary({
   completionPercent: number;
   totalQuestions: number;
 }) {
+  const { t } = useI18n();
   const percent = Math.max(0, Math.min(100, completionPercent));
 
   return (
@@ -30,7 +34,10 @@ export function QuestionnaireProgressSummary({
         </div>
       </div>
       <span className="shrink-0 font-mono text-[12px] font-semibold tracking-[0.4px] text-[#64748b]">
-        {answeredQuestions}/{totalQuestions} questions completed
+        {t("questionnaire.questionsCompleted", {
+          answered: answeredQuestions,
+          total: totalQuestions,
+        })}
       </span>
     </div>
   );

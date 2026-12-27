@@ -117,6 +117,22 @@ async function seedDemoBrand(manager: EntityManager, adminId: string, ownerId: s
 }
 
 async function seedBrain(manager: EntityManager, brandId: string, adminId: string) {
+  const agents = await manager.getRepository(AgentEntity).find({ where: { isActive: true } });
+  const entitlements = manager.getRepository(AgentEntitlementEntity);
+  for (const agent of agents) {
+    const existing = await entitlements.findOne({ where: { brandId, agentId: agent.id } });
+    if (!existing) {
+      await entitlements.save(
+        entitlements.create({ brandId, agentId: agent.id, status: 'ACTIVE', activatedAt: new Date() }),
+      );
+      continue;
+    }
+    if (existing.status !== 'ACTIVE' && existing.status !== 'SUSPENDED') {
+      existing.status = 'ACTIVE';
+      existing.activatedAt = existing.activatedAt ?? new Date();
+      await entitlements.save(existing);
+    }
+  }
   const files = manager.getRepository(KnowledgeFileEntity);
   if (await files.findOne({ where: { brandId, title: 'Bextudio overview' } })) return;
   const text =
@@ -140,14 +156,6 @@ async function seedBrain(manager: EntityManager, brandId: string, adminId: strin
     await manager.query(
       `INSERT INTO knowledge_chunks (knowledge_file_id, brand_id, chunk_index, chunk_text, token_count, embedding, embedding_model) VALUES ($1, $2, $3, $4, $5, $6::vector, $7)`,
       [file.id, brandId, index, chunk, chunk.split(/\s+/).length, toVectorLiteral(embedded.vector), embedded.model],
-    );
-  }
-  const agent = await manager.getRepository(AgentEntity).findOne({ where: { key: 'BRAND_INTEGRATOR_BRAIN' } });
-  if (!agent) return;
-  const entitlements = manager.getRepository(AgentEntitlementEntity);
-  if (!(await entitlements.findOne({ where: { brandId, agentId: agent.id } }))) {
-    await entitlements.save(
-      entitlements.create({ brandId, agentId: agent.id, status: 'ACTIVE', activatedAt: new Date() }),
     );
   }
 }

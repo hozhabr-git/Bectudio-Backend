@@ -328,7 +328,7 @@ describe("Campaign Studio responsibility boundaries", () => {
     expect(appLayoutSource).toContain("resolveCampaignStudioNavigationAccess");
     expect(sidebarSource).toContain("canAccessCampaignStudioPilot");
     expect(sidebarSource).toContain("href={ROUTES.campaignStudio}");
-    expect(sidebarSource).toContain("<span>Campaign Studio</span>");
+    expect(sidebarSource).toContain('t("nav.campaignStudio")');
     expect(sidebarSource).not.toContain('role === "ADMIN"');
   });
 

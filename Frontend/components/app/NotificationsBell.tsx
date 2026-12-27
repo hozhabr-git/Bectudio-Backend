@@ -11,6 +11,7 @@ import {
   markNotificationReadAction,
 } from "@/features/notifications/actions";
 import type { NotificationRecord } from "@/features/notifications/types";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 // Only in-app paths may be navigated to. linkPath is written by our own server
@@ -22,18 +23,21 @@ function safeLinkPath(value: string | null): string | null {
   return value;
 }
 
-function timeAgo(value: string | null): string {
+function timeAgo(
+  value: string | null,
+  t: (key: "notify.justNow" | "notify.minutesAgo" | "notify.hoursAgo" | "notify.daysAgo", vars?: Record<string, string | number>) => string,
+): string {
   if (!value) return "";
   const then = new Date(value).getTime();
   if (Number.isNaN(then)) return "";
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (seconds < 60) return "just now";
+  if (seconds < 60) return t("notify.justNow");
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t("notify.minutesAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("notify.hoursAgo", { count: hours });
   const days = Math.round(hours / 24);
-  return `${days}d ago`;
+  return t("notify.daysAgo", { count: days });
 }
 
 export function NotificationsBell({
@@ -43,6 +47,7 @@ export function NotificationsBell({
   notifications: NotificationRecord[];
   unreadCount: number;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -93,7 +98,7 @@ export function NotificationsBell({
       <Button
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Notifications"
+        aria-label={t("notify.title")}
         onClick={() => setOpen((v) => !v)}
         size="icon-lg"
         variant="ghost"
@@ -111,7 +116,7 @@ export function NotificationsBell({
       {open ? (
         <div className="absolute end-0 z-50 mt-2 w-[360px] overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-            <span className="text-sm font-semibold">Notifications</span>
+            <span className="text-sm font-semibold">{t("notify.title")}</span>
             {unreadCount > 0 ? (
               <Button
                 className="gap-1 text-[12px] text-muted-foreground hover:text-foreground"
@@ -121,7 +126,7 @@ export function NotificationsBell({
                 type="button"
                 variant="link"
               >
-                <CheckCheckIcon className="size-3.5" /> Mark all read
+                <CheckCheckIcon className="size-3.5" /> {t("notify.markAll")}
               </Button>
             ) : null}
           </div>
@@ -129,7 +134,7 @@ export function NotificationsBell({
           <div className="max-h-[60vh] overflow-y-auto">
             {notifications.length === 0 ? (
               <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">
-                You&apos;re all caught up.
+                {t("notify.empty")}
               </p>
             ) : (
               <ul className="divide-y divide-border">
@@ -162,7 +167,7 @@ export function NotificationsBell({
                           </p>
                         ) : null}
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {timeAgo(notification.createdAt)}
+                          {timeAgo(notification.createdAt, t)}
                         </p>
                       </div>
                     </div>

@@ -24,41 +24,43 @@ async function expectNoConsoleErrorsOn(page: Page, path: string) {
   expect(pageErrors).toEqual([]);
 }
 
-test("login page renders", async ({ page }) => {
+test("login page renders in Persian by default", async ({ page }) => {
   await page.goto("/login");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
+  await expect(page.getByLabel("ایمیل")).toBeVisible();
+  await expect(page.getByLabel("رمز عبور")).toBeVisible();
 });
 
 test("register page renders", async ({ page }) => {
   await page.goto("/register");
 
   await expect(
-    page.getByRole("heading", { name: "Create account" }),
+    page.getByRole("heading", { name: "ایجاد حساب" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("ایمیل")).toBeVisible();
+  await expect(page.getByLabel("رمز عبور")).toBeVisible();
 });
 
 test("home redirects unauthenticated users to login", async ({ page }) => {
   await page.goto("/home");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("admin login page renders with Google sign-in", async ({ page }) => {
   await page.goto("/admin/login");
 
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("ایمیل")).toBeVisible();
+  await expect(page.getByLabel("رمز عبور")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /continue with google/i }),
+    page.getByRole("button", { name: /ادامه با گوگل/ }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /create an account/i })).toHaveCount(0);
 });
@@ -70,7 +72,7 @@ test("admin redirects unauthenticated users to admin login", async ({
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -81,7 +83,7 @@ test("admin access keys redirects unauthenticated users to admin login", async (
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -92,7 +94,7 @@ test("admin entitlements redirects unauthenticated users to admin login", async 
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -102,7 +104,7 @@ test("create brand redirects unauthenticated users to login", async ({
   await page.goto("/create-brand");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fcreate-brand$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("questionnaire redirects unauthenticated users to login", async ({
@@ -113,7 +115,7 @@ test("questionnaire redirects unauthenticated users to login", async ({
   await expect(page).toHaveURL(
     /\/login\?next=%2Fintegrated-brand-brain%2Froadmap%2Fquestionnaire$/,
   );
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("change requests redirects unauthenticated users to login", async ({
@@ -124,7 +126,7 @@ test("change requests redirects unauthenticated users to login", async ({
   await expect(page).toHaveURL(
     /\/login\?next=%2Fchange-requests$/,
   );
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("invitations redirects unauthenticated users to login", async ({
@@ -133,7 +135,7 @@ test("invitations redirects unauthenticated users to login", async ({
   await page.goto("/invitations");
 
   await expect(page).toHaveURL(/\/login\?next=%2Finvitations$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("documents redirects unauthenticated users to login", async ({
@@ -142,7 +144,7 @@ test("documents redirects unauthenticated users to login", async ({
   await page.goto("/documents");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fdocuments$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("modules redirects unauthenticated users to login", async ({
@@ -151,7 +153,7 @@ test("modules redirects unauthenticated users to login", async ({
   await page.goto("/modules");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fmodules$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("module detail redirects unauthenticated users to login", async ({
@@ -162,7 +164,7 @@ test("module detail redirects unauthenticated users to login", async ({
   await expect(page).toHaveURL(
     /\/login\?next=%2Fmodules%2Fmodule-1$/,
   );
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("agent detail redirects unauthenticated users to login", async ({
@@ -173,7 +175,7 @@ test("agent detail redirects unauthenticated users to login", async ({
   await expect(page).toHaveURL(
     /\/login\?next=%2Fagents%2Fstory-teller$/,
   );
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("brain redirects unauthenticated users to login", async ({
@@ -182,7 +184,7 @@ test("brain redirects unauthenticated users to login", async ({
   await page.goto("/integrated-brand-brain");
 
   await expect(page).toHaveURL(/\/login\?next=%2Fintegrated-brand-brain$/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ورود" })).toBeVisible();
 });
 
 test("admin change requests redirects unauthenticated users to admin login", async ({
@@ -194,7 +196,7 @@ test("admin change requests redirects unauthenticated users to admin login", asy
     /\/admin\/login$/,
   );
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -205,7 +207,7 @@ test("admin modules redirects unauthenticated users to admin login", async ({
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -218,7 +220,7 @@ test("admin module detail redirects unauthenticated users to admin login", async
     /\/admin\/login$/,
   );
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -229,7 +231,7 @@ test("admin RAG approval redirects unauthenticated users to admin login", async 
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -240,7 +242,7 @@ test("admin audit logs redirects unauthenticated users to admin login", async ({
 
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -253,7 +255,7 @@ test("admin intake builder redirects unauthenticated users to admin login", asyn
     /\/admin\/login$/,
   );
   await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
+    page.getByRole("heading", { name: "ورود مدیر" }),
   ).toBeVisible();
 });
 
@@ -261,7 +263,7 @@ test("login page shows Google sign-in option", async ({ page }) => {
   await page.goto("/login");
 
   await expect(
-    page.getByRole("button", { name: /continue with google/i }),
+    page.getByRole("button", { name: /ادامه با گوگل/ }),
   ).toBeVisible();
 });
 
@@ -269,7 +271,7 @@ test("register page shows Google sign-in option", async ({ page }) => {
   await page.goto("/register");
 
   await expect(
-    page.getByRole("button", { name: /continue with google/i }),
+    page.getByRole("button", { name: /ادامه با گوگل/ }),
   ).toBeVisible();
 });
 
@@ -278,9 +280,9 @@ test("public invitation accept prompt renders when logged out", async ({
 }) => {
   await page.goto("/invite/accept?key=bext_example");
 
-  await expect(page.getByText("Accept invitation")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(page.getByText("پذیرش دعوت")).toBeVisible();
+  await expect(page.getByRole("link", { name: "ورود" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ایجاد حساب" })).toBeVisible();
 });
 
 test("public auth and invitation pages do not emit browser errors", async ({

@@ -9,6 +9,11 @@ import {
   type BackendSession,
   type BackendUser,
 } from "@/lib/api";
+import {
+  LOCALE_COOKIE,
+  localeAcceptLanguage,
+  parseLocale,
+} from "@/lib/i18n/config";
 
 export { ACCESS_COOKIE, REFRESH_COOKIE };
 export type { BackendSession, BackendUser };
@@ -31,6 +36,16 @@ export async function backendFetch<T>(
   if (!headers.has("Content-Type") && init?.body && !(init.body instanceof FormData))
     headers.set("Content-Type", "application/json");
   if (init?.token) headers.set("Authorization", `Bearer ${init.token}`);
+  if (!headers.has("Accept-Language")) {
+    let locale = parseLocale(null);
+    try {
+      const jar = await cookies();
+      locale = parseLocale(jar.get(LOCALE_COOKIE)?.value);
+    } catch {
+      // Unit tests and other non-request callers have no cookie store.
+    }
+    headers.set("Accept-Language", localeAcceptLanguage(locale));
+  }
   let response: Response;
   try {
     response = await fetch(`${backendUrl()}/${path.replace(/^\//, "")}`, {

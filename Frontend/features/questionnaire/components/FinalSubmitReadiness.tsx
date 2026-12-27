@@ -21,18 +21,19 @@ import {
   finalSubmitIntakeAction,
 } from "@/features/questionnaire/actions";
 import {
-  finalSubmitConfirmationCopy,
   initialFinalSubmitIntakeFormState,
 } from "@/features/questionnaire/schemas";
 import type { IntakeCompletion } from "@/features/questionnaire/types";
 import { ROUTES } from "@/lib/routes";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 function ConfirmSubmitButton() {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
 
   return (
     <Button disabled={pending} type="submit">
-      {pending ? "Submitting..." : "Approve & go to Roadmap"}
+      {pending ? t("questionnaire.submitting") : t("questionnaire.approveRoadmap")}
     </Button>
   );
 }
@@ -49,6 +50,7 @@ export function FinalSubmitReadiness({
   canApprove?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [state, formAction] = useActionState(
     finalSubmitIntakeAction,
     initialFinalSubmitIntakeFormState,
@@ -72,7 +74,7 @@ export function FinalSubmitReadiness({
   if (!isReady) {
     return (
       <Button disabled size="lg" type="button">
-        Approve questionnaire
+        {t("questionnaire.approve")}
       </Button>
     );
   }
@@ -86,9 +88,7 @@ export function FinalSubmitReadiness({
       >
         <CheckCircleIcon className="size-4 shrink-0 text-emerald-500" />
         <span>
-          All sections are complete — awaiting your brand{" "}
-          <strong className="font-medium text-[var(--bv-ink)]">Owner</strong>{" "}
-          to approve and lock the questionnaire.
+          {t("questionnaire.awaitingOwner")}
         </span>
       </div>
     );
@@ -97,22 +97,21 @@ export function FinalSubmitReadiness({
   return (
     <div className="space-y-3">
       <div className="max-w-[520px] text-sm leading-5 text-[var(--bv-ink-3)]">
-        <p className="font-medium text-[var(--bv-ink-2)]">Ready to approve?</p>
+        <p className="font-medium text-[var(--bv-ink-2)]">{t("questionnaire.ready")}</p>
         <p>
-          Once approved, direct editing will be disabled. Future updates must be
-          submitted as a Change Request.
+          {t("questionnaire.readyBody")}
         </p>
       </div>
       <Dialog>
         <DialogTrigger asChild>
           <Button disabled={disabled} size="lg" type="button">
-            Approve questionnaire
+            {t("questionnaire.approve")}
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve final questionnaire</DialogTitle>
-            <DialogDescription>{finalSubmitConfirmationCopy}</DialogDescription>
+            <DialogTitle>{t("questionnaire.approveTitle")}</DialogTitle>
+            <DialogDescription>{t("questionnaire.approveConfirm")}</DialogDescription>
           </DialogHeader>
           <form action={formAction} className="space-y-4">
             <input name="session_id" type="hidden" value={sessionId} />
@@ -124,7 +123,7 @@ export function FinalSubmitReadiness({
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t("questionnaire.cancel")}
                 </Button>
               </DialogClose>
               <ConfirmSubmitButton />

@@ -5,6 +5,7 @@ export const ROUTES = {
   home: "/home",
   brain: "/integrated-brand-brain",
   brainBrand: "/integrated-brand-brain/brand-brain",
+  brainInfo: "/integrated-brand-brain/brain-info",
   brainRoadmap: "/integrated-brand-brain/roadmap",
   brainRoadmapFuturesResearch:
     "/integrated-brand-brain/roadmap/futures-research",
@@ -30,6 +31,7 @@ export const ROUTES = {
   changeRequests: "/change-requests",
   createBrand: "/create-brand",
   invitations: "/invitations",
+  brandOwnerNote: "/brand-owner-note",
   pluginMaker: "/plugin-maker",
   presentationMaker: "/presentation-maker",
   developmentTry: "/development/try",
@@ -96,6 +98,7 @@ export const APP_ROOT_SEGMENTS = new Set([
   "change-requests",
   "create-brand",
   "invitations",
+  "brand-owner-note",
   "plugin-maker",
   "presentation-maker",
   "development",

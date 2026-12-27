@@ -149,6 +149,15 @@ REDIS_URL=redis://:${redis_password}@redis:6379
 SEED_LOGIN_ACCOUNTS=qa-owner-01@bextudio.test|Bextudio-QA-01!2026,qa-admin@bextudio.test|Bextudio-Admin-QA!2026
 
 OPENROUTER_API_KEY=
+VOICE_PROVIDER=openrouter
+VOICE_TTS_PROVIDER=openrouter
+VOICE_STT_PROVIDER=openrouter
+VOICE_TTS_MODEL=elevenlabs/eleven-flash-v2.5
+VOICE_TTS_VOICE=sarah
+VOICE_STT_MODEL=openai/whisper-1
+ELEVENLABS_API_KEY=
+ELEVENLABS_VOICE_ID=OZ0L6eISlOejga3XjDFt
+GROQ_API_KEY=
 RESEND_API_KEY=
 EMAIL_FROM=no-reply@bextudio.com
 VIDEO_PROVIDER=higgsfield
@@ -196,6 +205,19 @@ const sourcePath = process.argv[2];
 const targetPath = process.argv[3];
 const allowed = new Set([
   "OPENROUTER_API_KEY",
+  "OPENAI_API_KEY",
+  "VOICE_PROVIDER",
+  "VOICE_TTS_PROVIDER",
+  "VOICE_STT_PROVIDER",
+  "VOICE_TTS_MODEL",
+  "VOICE_TTS_VOICE",
+  "VOICE_STT_MODEL",
+  "ELEVENLABS_API_KEY",
+  "ELEVENLABS_VOICE_ID",
+  "ELEVENLABS_TTS_MODEL",
+  "ELEVENLABS_STT_MODEL",
+  "GROQ_API_KEY",
+  "GROQ_STT_MODEL",
   "VIDEO_PROVIDER",
   "IMAGE_PROVIDER",
   "HIGGSFIELD_TRANSPORT",

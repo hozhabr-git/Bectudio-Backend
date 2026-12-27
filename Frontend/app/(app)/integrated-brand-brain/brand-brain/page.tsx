@@ -15,6 +15,7 @@ import { configuredImageAspectRatio, configuredImageResolution } from "@/feature
 import { listAssignedVipSkills } from "@/features/agents/skills/resolve";
 import { requireUserProfile } from "@/features/auth/queries";
 import { configuredImageModel } from "@/lib/image/config";
+import { getI18n } from "@/lib/i18n/get-locale";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -39,14 +40,15 @@ export default async function BrandBrainPage() {
   }
 
   const workspace = await getBrandBrainWorkspace(profile.id);
+  const { t } = await getI18n();
 
   if (!workspace.readiness.isReady || !workspace.access || !workspace.agent) {
     return (
       <PageShell
-        eyebrow="Integrated Brand Brain"
+        eyebrow={t("brain.eyebrow")}
         maxWidth="5xl"
-        subtitle="Brand Brain becomes available after your roadmap knowledge is ready."
-        title="Brand Brain"
+        subtitle={t("brain.lockedLead")}
+        title={t("brain.title")}
       >
         <BrainLockedState
           access={workspace.access}

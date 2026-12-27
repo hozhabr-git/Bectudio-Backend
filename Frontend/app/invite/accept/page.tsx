@@ -16,6 +16,8 @@ import { ensureUserProfile } from "@/features/auth/profile";
 import { buildInvitationAcceptPath } from "@/features/invitations/schema";
 import { AcceptInvitationForm } from "@/features/invitations/components/AcceptInvitationForm";
 import { AcceptInvitationPrompt } from "@/features/invitations/components/AcceptInvitationPrompt";
+import { getRequestLocale } from "@/lib/i18n/get-locale";
+import { translate } from "@/lib/i18n/translate";
 
 export const metadata: Metadata = {
   title: "Accept Invitation",
@@ -32,6 +34,7 @@ export default async function AcceptInvitationPage({
   const rawKey = typeof params.key === "string" ? params.key.trim() : "";
   const acceptPath = rawKey ? buildInvitationAcceptPath(rawKey) : "/invite/accept";
   const user = await getCurrentUser();
+  const locale = await getRequestLocale();
 
   if (!rawKey) {
     return (
@@ -39,14 +42,14 @@ export default async function AcceptInvitationPage({
         <section className="mx-auto w-full max-w-2xl">
           <Card>
             <CardHeader>
-              <CardTitle>Accept invitation</CardTitle>
+              <CardTitle>{translate(locale, "invite.title")}</CardTitle>
               <CardDescription>
-                A valid invitation link is required to join a brand workspace.
+                {translate(locale, "invite.missingLink")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Alert variant="destructive">
-                <AlertDescription>Invitation key is missing.</AlertDescription>
+                <AlertDescription>{translate(locale, "invite.missingKey")}</AlertDescription>
               </Alert>
             </CardContent>
           </Card>

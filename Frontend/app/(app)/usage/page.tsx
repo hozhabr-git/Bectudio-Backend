@@ -26,6 +26,7 @@ import {
   getRecentMonthUsageRows,
   type UsageKind,
 } from "@/features/openrouter/usage";
+import { getI18n } from "@/lib/i18n/get-locale";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -34,14 +35,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const kindLabel: Record<UsageKind, string> = {
-  TEXT: "Text",
-  IMAGE: "Image",
-  EMBEDDING: "Embedding",
-};
-
-function formatUsageDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
+function formatUsageDate(value: string, locale: string) {
+  return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -51,7 +46,13 @@ function formatUsageDate(value: string) {
 
 export default async function UsagePage() {
   const { profile } = await requireUserProfile(ROUTES.usage);
+  const { locale, t } = await getI18n();
   const access = await getBrandAccessSummaryForProfile(profile.id);
+  const kindLabel: Record<UsageKind, string> = {
+    TEXT: t("usage.text"),
+    IMAGE: t("usage.image"),
+    EMBEDDING: t("usage.embedding"),
+  };
 
   if (access.status !== "ACTIVE_ACCESS" || !access.brandId) {
     redirect(ROUTES.home);
@@ -65,14 +66,14 @@ export default async function UsagePage() {
   const usedPercent = budgetUsedPercent(summary);
   const breakdown = [
     {
-      label: "Text",
-      description: `${summary.textRequests.toLocaleString()} requests`,
+      label: t("usage.text"),
+      description: t("usage.requests", { count: summary.textRequests.toLocaleString(locale === "fa" ? "fa-IR" : "en") }),
       cost: summary.textCostCents,
       icon: MessageSquareTextIcon,
     },
     {
-      label: "Images",
-      description: `${summary.imageRequests.toLocaleString()} generations`,
+      label: t("usage.images"),
+      description: t("usage.generations", { count: summary.imageRequests.toLocaleString(locale === "fa" ? "fa-IR" : "en") }),
       cost: summary.imageCostCents,
       icon: ImageIcon,
     },
@@ -80,23 +81,22 @@ export default async function UsagePage() {
 
   return (
     <PageShell
-      eyebrow="AI operations"
+      eyebrow={t("usage.eyebrow")}
       maxWidth="6xl"
-      subtitle={`Track ${access.brandName}'s monthly AI consumption. Completed generations are charged at their final measured usage.`}
-      title="Usage & Budget"
+      subtitle={t("usage.subtitle", { brand: access.brandName ?? "" })}
+      title={t("usage.title")}
     >
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-border bg-muted/25">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <CardTitle>Monthly budget</CardTitle>
+              <CardTitle>{t("usage.monthlyBudget")}</CardTitle>
               <CardDescription className="mt-1">
-                Resets at the beginning of each UTC month. Your platform admin
-                controls this limit.
+                {t("usage.resets")}
               </CardDescription>
             </div>
             <Badge variant={summary.monthlyBudgetCents === null ? "secondary" : "outline"}>
-              {summary.monthlyBudgetCents === null ? "Unlimited" : "Monthly cap"}
+              {summary.monthlyBudgetCents === null ? t("usage.unlimited") : t("usage.monthlyCap")}
             </Badge>
           </div>
         </CardHeader>
@@ -104,7 +104,7 @@ export default async function UsagePage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                Used this month
+                {t("usage.used")}
               </p>
               <p className="mt-2 font-mono text-3xl font-semibold">
                 {formatUsdFromCents(summary.spentCents, { precise: true })}
@@ -112,17 +112,17 @@ export default async function UsagePage() {
             </div>
             <div>
               <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                Remaining
+                {t("usage.remaining")}
               </p>
               <p className="mt-2 font-mono text-3xl font-semibold">
                 {summary.remainingCents === null
-                  ? "Unlimited"
+                  ? t("usage.unlimited")
                   : formatUsdFromCents(summary.remainingCents)}
               </p>
             </div>
             <div>
               <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                Processing reserve
+                {t("usage.reserve")}
               </p>
               <p className="mt-2 font-mono text-3xl font-semibold">
                 {formatUsdFromCents(summary.reservedCents)}
@@ -133,9 +133,9 @@ export default async function UsagePage() {
           {usedPercent !== null ? (
             <div className="space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{usedPercent.toFixed(1)}% committed</span>
+                <span>{t("usage.committed", { percent: usedPercent.toFixed(1) })}</span>
                 <span>
-                  {formatUsdFromCents(summary.monthlyBudgetCents ?? 0)} total
+                  {t("usage.total", { amount: formatUsdFromCents(summary.monthlyBudgetCents ?? 0) })}
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -152,9 +152,7 @@ export default async function UsagePage() {
           {summary.reservedCents > 0 ? (
             <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
               <TimerIcon className="mt-0.5 size-4 shrink-0" />
-              A temporary reserve protects the budget while a generation is
-              running. It is replaced by the exact measured charge as soon as
-              the result finishes.
+              {t("usage.reserveHint")}
             </div>
           ) : null}
         </CardContent>
@@ -181,26 +179,26 @@ export default async function UsagePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent usage</CardTitle>
+          <CardTitle>{t("usage.recent")}</CardTitle>
           <CardDescription>
-            The latest settled text and image charges for this month.
+            {t("usage.recentLead")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {visibleRecentRows.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              No AI usage has been recorded this month.
+              {t("usage.empty")}
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-3 font-medium">Type</th>
-                    <th className="px-3 py-3 font-medium">Model</th>
-                    <th className="px-3 py-3 font-medium">Usage</th>
-                    <th className="px-3 py-3 font-medium">Date</th>
-                    <th className="px-3 py-3 text-right font-medium">Cost</th>
+                    <th className="px-3 py-3 font-medium">{t("usage.type")}</th>
+                    <th className="px-3 py-3 font-medium">{t("usage.model")}</th>
+                    <th className="px-3 py-3 font-medium">{t("usage.usage")}</th>
+                    <th className="px-3 py-3 font-medium">{t("usage.date")}</th>
+                    <th className="px-3 py-3 text-end font-medium">{t("usage.cost")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -212,13 +210,16 @@ export default async function UsagePage() {
                       <td className="px-3 py-3 font-mono text-xs">{row.model}</td>
                       <td className="px-3 py-3 text-muted-foreground">
                         {row.kind === "IMAGE"
-                          ? `${row.imageCount ?? 0} image`
-                          : `${(row.promptTokens ?? 0).toLocaleString()} in / ${(row.completionTokens ?? 0).toLocaleString()} out`}
+                          ? t("usage.imageCount", { count: row.imageCount ?? 0 })
+                          : t("usage.tokens", {
+                              input: (row.promptTokens ?? 0).toLocaleString(locale === "fa" ? "fa-IR" : "en"),
+                              output: (row.completionTokens ?? 0).toLocaleString(locale === "fa" ? "fa-IR" : "en"),
+                            })}
                       </td>
                       <td className="px-3 py-3 text-muted-foreground">
-                        {formatUsageDate(row.createdAt)}
+                        {formatUsageDate(row.createdAt, locale)}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono">
+                      <td className="px-3 py-3 text-end font-mono">
                         {formatUsdFromCents(row.costCents, { precise: true })}
                       </td>
                     </tr>

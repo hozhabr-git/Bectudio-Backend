@@ -1,5 +1,10 @@
 import { publicConfig } from "@/configuration/public";
 import { readBrowserCookie as readCookie, writeBrowserCookie } from "@/helpers/session";
+import {
+  LOCALE_COOKIE,
+  localeAcceptLanguage,
+  parseLocale,
+} from "@/lib/i18n/config";
 
 export const ACCESS_COOKIE = "bextudio_access";
 export const REFRESH_COOKIE = "bextudio_refresh";
@@ -82,6 +87,12 @@ export async function api<T>(
     headers.set("Content-Type", "application/json");
   const token = init?.auth === false || anonymousPaths.has(route) ? null : (init?.token ?? readApiToken());
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (!headers.has("Accept-Language")) {
+    headers.set(
+      "Accept-Language",
+      localeAcceptLanguage(parseLocale(readCookie(LOCALE_COOKIE))),
+    );
+  }
   let response: Response;
   try {
     response = await fetch(`${apiUrl()}/${route}${path.includes("?") ? `?${path.split("?")[1]}` : ""}`, {
