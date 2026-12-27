@@ -26,6 +26,7 @@ import { LockedIntakeView } from "@/features/questionnaire/components/LockedInta
 import { QuestionnaireLanding } from "@/features/questionnaire/components/QuestionnaireLanding";
 import { QuestionRenderer } from "@/features/questionnaire/components/QuestionRenderer";
 import { SectionQuestionnaire } from "@/features/questionnaire/components/SectionQuestionnaire";
+import { LocaleProvider } from "@/lib/i18n/locale-provider";
 import {
   buildIntakeFinalSubmitAfterAudit,
   buildIntakeSnapshotJson,
@@ -369,6 +370,21 @@ describe("intake UI components", () => {
     expect(
       screen.getByRole("button", { name: "Answer this question by voice" }),
     ).toBeVisible();
+  });
+
+  it("renders Persian answer text right-to-left", () => {
+    render(
+      <LocaleProvider locale="fa">
+        <QuestionRenderer
+          question={question}
+          sessionId="session-1"
+          value={null}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByRole("textbox")).toHaveClass("text-right");
   });
 
   it("marks an empty text area invalid only when validation is requested", () => {

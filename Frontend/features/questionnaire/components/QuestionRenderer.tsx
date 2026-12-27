@@ -631,8 +631,9 @@ export function QuestionRenderer({
         <Textarea
           aria-describedby={statusId}
           aria-invalid={hasValidationError ? true : undefined}
+          className={locale === "fa" ? "text-right" : undefined}
           data-intake-field
-          dir={detectDir(localValue)}
+          dir={locale === "fa" ? "rtl" : detectDir(localValue)}
           id={controlId}
           onBlur={handleTextBlur}
           onChange={(event) => setTextValue(event.target.value)}
@@ -651,8 +652,9 @@ export function QuestionRenderer({
       <Input
         aria-describedby={statusId}
         aria-invalid={hasValidationError ? true : undefined}
+        className={locale === "fa" ? "text-right" : undefined}
         data-intake-field
-        dir={detectDir(localValue)}
+        dir={locale === "fa" ? "rtl" : detectDir(localValue)}
         id={controlId}
         onBlur={handleTextBlur}
         onChange={(event) => setTextValue(event.target.value)}
@@ -705,7 +707,7 @@ export function QuestionRenderer({
             "min-h-20 rounded-md border px-3.5 py-2.5 text-sm leading-6 whitespace-pre-wrap shadow-xs",
             !hidePrompt && "mt-3",
           )}
-          dir={detectDir(currentValue)}
+          dir={locale === "fa" ? "rtl" : detectDir(currentValue)}
           style={{
             background: "var(--bv-card-soft)",
             borderColor: "var(--bv-line)",
@@ -718,48 +720,36 @@ export function QuestionRenderer({
         </div>
       )}
 
-      <div
-        className={cn(
-          "flex min-h-9 items-center justify-between gap-2",
-          isEditing
-            ? hidePrompt
-              ? showRequiredError
-                ? "mt-3"
-                : "mt-[17px]"
-              : "mt-2"
-            : hidePrompt
-              ? "mt-6"
-              : "mt-2",
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <QuestionVoiceControl
-            onStart={() => {
-              onEdit?.(question.id);
-              setIsEditing(true);
-            }}
-            onTranscript={applySpokenTranscript}
-          />
-          <span aria-live="polite" id={statusId} role="status">
-            {isEditing ? (
-              <SaveIndicator
-                isPending={isPending && !usesQueuedAutosave}
-                message={displayedMessage}
-                onRetry={retry}
-                status={indicatorStatus}
-              />
-            ) : showSaveProgress ? (
-              <SaveIndicator
-                isPending={isPending && !usesQueuedAutosave}
-                message={displayedMessage}
-                onRetry={retry}
-                status={indicatorStatus}
-              />
-            ) : (
-              <DoneIndicator />
-            )}
-          </span>
-        </div>
+      <div className="mt-4 flex justify-center">
+        <QuestionVoiceControl
+          onStart={() => {
+            onEdit?.(question.id);
+            setIsEditing(true);
+          }}
+          onTranscript={applySpokenTranscript}
+        />
+      </div>
+
+      <div className="mt-2 flex min-h-9 items-center justify-between gap-2">
+        <span aria-live="polite" id={statusId} role="status">
+          {isEditing ? (
+            <SaveIndicator
+              isPending={isPending && !usesQueuedAutosave}
+              message={displayedMessage}
+              onRetry={retry}
+              status={indicatorStatus}
+            />
+          ) : showSaveProgress ? (
+            <SaveIndicator
+              isPending={isPending && !usesQueuedAutosave}
+              message={displayedMessage}
+              onRetry={retry}
+              status={indicatorStatus}
+            />
+          ) : (
+            <DoneIndicator />
+          )}
+        </span>
         {isEditing && hasAnswer ? (
           <Button
             className={cn(

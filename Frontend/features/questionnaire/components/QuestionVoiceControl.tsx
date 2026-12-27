@@ -115,20 +115,20 @@ export function QuestionVoiceControl({
       : t("questionnaire.voiceForQuestion");
   const statusLabel =
     phase === "listening"
-        ? t("voice.listening")
-        : phase === "transcribing"
-          ? t("voice.transcribing")
-          : "";
+      ? t("voice.listening")
+      : phase === "transcribing"
+        ? t("voice.transcribing")
+        : "";
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-col items-center gap-1.5">
       <Button
         aria-label={label}
         aria-pressed={phase === "listening"}
         className={cn(
-          "size-9 shrink-0 rounded-full",
+          "size-12 shrink-0 rounded-full border-[color:var(--bv-brand-tint-32)] bg-[var(--bv-accent-tint)] text-[var(--bv-accent)] shadow-sm transition-all hover:scale-105 hover:bg-[var(--bv-brand-tint-16)] hover:text-[var(--bv-accent)]",
           phase === "listening" &&
-            "border-destructive text-destructive hover:border-destructive hover:text-destructive",
+            "animate-pulse border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive hover:bg-destructive/15 hover:text-destructive",
         )}
         disabled={disabled || phase === "transcribing"}
         onClick={() => void handleClick()}
@@ -141,16 +141,20 @@ export function QuestionVoiceControl({
         variant="outline"
       >
         {phase === "listening" ? (
-          <SquareIcon className="size-3.5" />
+          <SquareIcon className="size-4" />
         ) : (
-          <MicIcon className="size-3.5" />
+          <MicIcon className="size-5" />
         )}
       </Button>
       {statusLabel ? (
-        <span className="truncate text-xs text-[var(--bv-ink-3)]">{statusLabel}</span>
+        <span className="max-w-full text-center text-xs text-[var(--bv-ink-3)]">
+          {statusLabel}
+        </span>
       ) : null}
       {error ? (
-        <span className="truncate text-xs text-destructive">{error}</span>
+        <span className="max-w-full text-center text-xs text-destructive">
+          {error}
+        </span>
       ) : null}
     </div>
   );

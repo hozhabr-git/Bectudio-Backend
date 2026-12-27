@@ -108,9 +108,19 @@ describe("per-question voice", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Answer this question by voice" }),
+    const microphone = screen.getByRole("button", {
+      name: "Answer this question by voice",
+    });
+    expect(microphone).toHaveClass(
+      "size-12",
+      "rounded-full",
+      "bg-[var(--bv-accent-tint)]",
     );
+    expect(microphone.parentElement?.parentElement).toHaveClass(
+      "justify-center",
+    );
+
+    await user.click(microphone);
 
     await waitFor(() => {
       expect(apis.recognitionStart).toHaveBeenCalled();
