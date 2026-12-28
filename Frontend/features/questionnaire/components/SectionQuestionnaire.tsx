@@ -42,6 +42,7 @@ import { ROUTES, questionnaireSectionPath } from "@/lib/routes";
 import { localizeSectionWithQuestions } from "@/features/questionnaire/question-copy";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { BrandWorldBanner } from "@/features/brand-world/BrandWorld";
 
 function formatAnswerValue(value: IntakeAnswerValue) {
   if (Array.isArray(value)) {
@@ -60,6 +61,7 @@ export function SectionQuestionnaire({
   allSections: incomingAllSections,
   autoValidate = false,
   markedDoneQuestionIds = null,
+  brandName,
 }: {
   section: IntakeSectionWithQuestions;
   session: IntakeSession;
@@ -306,10 +308,11 @@ export function SectionQuestionnaire({
 
   return (
     <div
-      className={`min-h-svh px-4 pb-6 pt-12 sm:px-6 sm:pb-8 ${dir === "rtl" ? "2xl:pl-[19.5rem]" : "2xl:pr-[19.5rem]"}`}
+      className={`bw-questionnaire min-h-svh px-4 pb-6 pt-6 sm:px-6 sm:pb-8 ${dir === "rtl" ? "2xl:pl-[19.5rem]" : "2xl:pr-[19.5rem]"}`}
       style={{ background: "#ffffff", color: "var(--bv-ink)" }}
     >
       <div className="mx-auto w-full max-w-[1057px]">
+        <BrandWorldBanner brandName={brandName} />
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <Button asChild size="sm" variant="outline">
             <Link href={ROUTES.questionnaire}>
@@ -429,7 +432,7 @@ export function SectionQuestionnaire({
               return (
                 <div
                   className={cn(
-                    "flex flex-col gap-12 rounded-lg border p-6 shadow-xs transition-colors duration-200",
+                    "bw-answer-card flex flex-col gap-6 rounded-lg border p-6 shadow-xs transition-colors duration-200",
                     isQuestionDone
                       ? "border-emerald-200 bg-emerald-50/60 focus-within:bg-emerald-50/80 dark:border-emerald-900 dark:bg-emerald-950/20 dark:focus-within:bg-emerald-950/30"
                       : "border-border bg-card focus-within:bg-[#F2F2F2] dark:focus-within:bg-muted/40",

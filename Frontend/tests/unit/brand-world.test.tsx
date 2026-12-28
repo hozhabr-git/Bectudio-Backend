@@ -1,0 +1,88 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BrainKnowledgeWorkspace, questionLayer } from "@/features/brand-world/BrainKnowledgeWorkspace";
+import { BrandWorld } from "@/features/brand-world/BrandWorld";
+import { LocaleProvider } from "@/lib/i18n/locale-provider";
+import type { IntakePageData } from "@/features/questionnaire/types";
+import { BrandBrainHub } from "@/features/brand-world/BrandBrainHub";
+import { BrandVideoGallery } from "@/features/brand-world/BrandVideoGallery";
+
+beforeEach(() => window.history.replaceState(null, "", "/"));
+
+vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
+
+const data: IntakePageData = {
+  access: { brandId: "test", brandName: "Nazari", membershipRole: "OWNER", planName: null },
+  session: { id: "s", brandId: "test", status: "DRAFT", completionPercent: 67, lockedAt: null, lockedBy: null },
+  sections: [1, 46, 63].map((order, index) => ({
+    id: `s${index}`, key: `section${index}`, title: `بخش ${index}`, description: null, orderIndex: index, isRequired: true,
+    questions: [{ id: `q${index}`, sectionId: `s${index}`, key: `q${index}`, questionText: `سؤال ${index}`, helpText: null, inputType: "textarea", isRequired: true, orderIndex: order, validationSchema: null }],
+  })),
+  answers: { q0: "رنگ بنفش", q1: "خلق لذت", q2: "" },
+  completion: { totalQuestions: 3, answeredQuestions: 2, completionPercent: 67, sections: [] },
+  latestSnapshotId: null, markedDoneQuestionIds: null,
+};
+
+function workspace() {
+  return render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace brandName="Nazari" data={data} chat={<p>گفتگوی واقعی</p>} ownerNote={<textarea aria-label="متن ملاحظات" defaultValue="یادداشت قبلی" />} /></LocaleProvider>);
+}
+
+describe("brand world design", () => {
+  it("keeps the catalog layer boundaries", () => {
+    expect([1, 45, 46, 62, 63, 95].map(questionLayer)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+  it("searches saved answers and opens the complete answer with an edit link", () => {
+    workspace();
+    fireEvent.change(screen.getByRole("textbox", { name: "جستجوی دانش برند" }), { target: { value: "بنفش" } });
+    expect(screen.queryByText("سؤال 1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("رنگ بنفش");
+    expect(screen.getByRole("link", { name: "ویرایش / تکمیل پاسخ" })).toHaveAttribute("href", expect.stringContaining("#question-card-q0"));
+  });
+  it("shows the supplied owner editor and preserves it when changing tabs", async () => {
+    workspace();
+    fireEvent.click(screen.getByRole("button", { name: "ملاحظات صاحب برند" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "متن ملاحظات" }), { target: { value: "نکته جدید" } });
+    fireEvent.click(screen.getByRole("button", { name: "گفتگو با مغز" }));
+    await waitFor(() => expect(screen.getByText("گفتگوی واقعی")).toBeVisible());
+    fireEvent.click(screen.getByRole("button", { name: "ملاحظات صاحب برند" }));
+    expect(await screen.findByRole("textbox", { name: "متن ملاحظات" })).toHaveValue("نکته جدید");
+  });
+  it("does not show Nazari's library for another brand", () => {
+    render(<LocaleProvider locale="fa"><BrandWorld brandName="Bextudio" /></LocaleProvider>);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText(/هنوز تصویری/)).toBeVisible();
+  });
+  it("switches between eight locations and twelve character references", () => {
+    render(<LocaleProvider locale="fa"><BrandWorld brandName="Nazari" /></LocaleProvider>);
+    expect(screen.getAllByRole("img")).toHaveLength(9);
+    fireEvent.click(screen.getByRole("button", { name: "شخصیت‌ها" }));
+    expect(screen.getAllByRole("img")).toHaveLength(13);
+  });
+  it("keeps all supplied unique videos opt-in and private", () => {
+    const { container } = render(<LocaleProvider locale="fa"><BrandVideoGallery brandName="Nazari" /></LocaleProvider>);
+    const videos = container.querySelectorAll("video");
+    expect(videos).toHaveLength(5);
+    videos.forEach(video => {
+      expect(video).toHaveAttribute("controls");
+      expect(video).toHaveAttribute("preload", "none");
+      expect(video).not.toHaveAttribute("autoplay");
+      expect(video.querySelector("source")?.getAttribute("src")).toMatch(/^\/api\/brand-media\/nazari\//);
+    });
+  });
+  it("does not render Nazari videos for another brand", () => {
+    const { container } = render(<LocaleProvider locale="fa"><BrandVideoGallery brandName="Bextudio" /></LocaleProvider>);
+    expect(container.querySelector("video")).toBeNull();
+  });
+  it("opens the reference-style central brain with real completion counts", () => {
+    render(<LocaleProvider locale="fa"><BrandBrainHub data={data} workspace={{ access: data.access, brainReady: true, brainReadinessMessage: "", agents: [] }} /></LocaleProvider>);
+    expect(screen.getByRole("link", { name: "ورود به مغز مرکزی برند" })).toHaveTextContent("2 / 3");
+    expect(screen.getByRole("link", { name: "ملاحظات صاحب برند" })).toHaveAttribute("href", expect.stringContaining("#notes"));
+  });
+  it("opens numbered cells and moves to the next saved answer", () => {
+    workspace();
+    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: "خانهٔ بعدی" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("خلق لذت");
+  });
+});

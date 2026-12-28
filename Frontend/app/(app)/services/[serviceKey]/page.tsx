@@ -8,6 +8,11 @@ import { PageShell } from "@/components/ds/PageShell";
 import { getI18n } from "@/lib/i18n/get-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ROUTES } from "@/lib/routes";
+import { requireUserProfile } from "@/features/auth/queries";
+import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
+import { BrandWorld } from "@/features/brand-world/BrandWorld";
+import { BrandWorldBanner } from "@/features/brand-world/BrandWorld";
+import { BrandVideoGallery } from "@/features/brand-world/BrandVideoGallery";
 
 const clientServices: Record<string, MessageKey> = {
   "social-networks": "nav.socialNetworks",
@@ -21,8 +26,10 @@ export const metadata: Metadata = {
 
 export default async function ClientServicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ serviceKey: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
   const { serviceKey } = await params;
   const titleKey = clientServices[serviceKey];
@@ -32,6 +39,19 @@ export default async function ClientServicePage({
   }
 
   const { t } = await getI18n();
+  if (serviceKey === "architecture" || serviceKey === "metaverse") {
+    const { profile } = await requireUserProfile(`/services/${serviceKey}`);
+    const access = await getBrandAccessSummaryForProfile(profile.id);
+    const query = await searchParams;
+    return <BrandWorld brandName={access.brandName ?? "bextudio"} initialKind={query.view === "characters" ? "character" : "place"} />;
+  }
+
+  if (serviceKey === "social-networks") {
+    const { profile } = await requireUserProfile(`/services/${serviceKey}`);
+    const access = await getBrandAccessSummaryForProfile(profile.id);
+    const brandName = access.brandName ?? "bextudio";
+    return <div className="bw-page"><BrandWorldBanner brandName={brandName} /><div className="bw-section-heading"><h2>{t(titleKey)}</h2><p>{t("service.preparing")}</p></div><BrandVideoGallery brandName={brandName} category="film" /></div>;
+  }
 
   return (
     <PageShell

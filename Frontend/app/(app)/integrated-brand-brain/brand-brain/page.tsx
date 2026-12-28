@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { BrandOwnerNoteLink } from "@/components/app/BrandOwnerNoteLink";
+import { cookies } from "next/headers";
+import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
+import { BrandOwnerNoteEditor } from "@/features/brand-owner-note/components/BrandOwnerNoteEditor";
+import type { BrandOwnerNote } from "@/features/brand-owner-note/types";
+import { isPlatformOwnerProfile } from "@/features/auth/roles";
+import { getIntakePageData } from "@/features/questionnaire/queries";
+import { BrainKnowledgeWorkspace } from "@/features/brand-world/BrainKnowledgeWorkspace";
 
 import { BrandAccessKeyPrompt } from "@/components/app/BrandAccessKeyPrompt";
 import { PageShell } from "@/components/ds/PageShell";
@@ -38,21 +44,27 @@ export default async function BrandBrainPage() {
 
   const workspace = await getBrandBrainWorkspace(profile.id);
   const { t } = await getI18n();
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  const [data, noteResult] = await Promise.all([
+    getIntakePageData({ profileId: profile.id }),
+    token && accessSummary.brandId ? backendFetch<BrandOwnerNote>(`brands/${accessSummary.brandId}/owner-note`, { token, headers: { "X-Brand-Id": accessSummary.brandId } }) : null,
+  ]);
+  const canEditNote = isPlatformOwnerProfile(profile) || ["brand_owner", "OWNER"].includes(accessSummary.membershipRole ?? "");
+  const ownerNote = accessSummary.brandId && noteResult?.ok ? <BrandOwnerNoteEditor brandId={accessSummary.brandId} initialNote={noteResult.data?.note ?? ""} canEdit={canEditNote} /> : <p>{t("note.saveFailed")}</p>;
 
   if (!workspace.readiness.isReady || !workspace.access || !workspace.agent) {
     return (
-      <PageShell
+      <BrainKnowledgeWorkspace brandName={accessSummary.brandName ?? "bextudio"} data={data} ownerNote={ownerNote} chat={<PageShell
         eyebrow={t("brain.eyebrow")}
         maxWidth="5xl"
         subtitle={t("brain.lockedLead")}
         title={t("brain.title")}
-        actions={<BrandOwnerNoteLink />}
       >
         <BrainLockedState
           access={workspace.access}
           readiness={workspace.readiness}
         />
-      </PageShell>
+      </PageShell>} />
     );
   }
 
@@ -66,16 +78,13 @@ export default async function BrandBrainPage() {
   });
 
   return (
-    <>
-      <div className="ds-page-gutter py-3"><BrandOwnerNoteLink /></div>
-      <BrainChat
+    <BrainKnowledgeWorkspace brandName={workspace.access.brandName} data={data} ownerNote={ownerNote} chat={<BrainChat
         access={workspace.access}
         imageAspectRatio={configuredImageAspectRatio()}
         imageModel={configuredImageModel()}
         imageResolution={configuredImageResolution()}
         model={getBrandBrainModel()}
         runSummaries={runSummaries}
-      />
-    </>
+      />} />
   );
 }

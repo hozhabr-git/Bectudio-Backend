@@ -1,0 +1,86 @@
+[
+  {
+    "id": "wafer-play",
+    "title": "بازی شخصیت ویفری",
+    "description": "شخصیت ویفری در کنار لیوان‌های آب و قاشق؛ مرجع حرکت و بازی شخصیت.",
+    "categories": [
+      "characters",
+      "film"
+    ],
+    "file": "wafer-play.mp4",
+    "poster": "wafer-play-poster.webp",
+    "width": 720,
+    "height": 1280,
+    "duration": 12.011,
+    "bytes": 1625626,
+    "originalBytes": 11780401
+  },
+  {
+    "id": "pastry-care",
+    "title": "شیرینی و لحظهٔ آرامش",
+    "description": "شخصیت شیرینی روی میز کنار فنجان؛ مرجع رفتار، احساس و تجربهٔ محصول.",
+    "categories": [
+      "characters",
+      "experience",
+      "film"
+    ],
+    "file": "pastry-care.mp4",
+    "poster": "pastry-care-poster.webp",
+    "width": 720,
+    "height": 1280,
+    "duration": 12.011,
+    "bytes": 1297010,
+    "originalBytes": 9824224
+  },
+  {
+    "id": "cookie-mirror",
+    "title": "شخصیت شیرینی و آینه",
+    "description": "شخصیت شیرینی با آینه و جزئیات رنگی؛ مرجع ژست و بیان احساس.",
+    "categories": [
+      "characters",
+      "film"
+    ],
+    "file": "cookie-mirror.mp4",
+    "poster": "cookie-mirror-poster.webp",
+    "width": 720,
+    "height": 1280,
+    "duration": 12.011,
+    "bytes": 1414023,
+    "originalBytes": 10025720
+  },
+  {
+    "id": "cafe-story",
+    "title": "تجربهٔ کافهٔ نظری",
+    "description": "کافه، مصالح روشن، حضور انسان و تجربهٔ چشیدن کیک در کنار شخصیت شکلاتی.",
+    "categories": [
+      "architecture",
+      "experience",
+      "film"
+    ],
+    "file": "cafe-story.mp4",
+    "poster": "cafe-story-poster.webp",
+    "width": 480,
+    "height": 854,
+    "duration": 30.042,
+    "bytes": 1751556,
+    "originalBytes": 3634366
+  },
+  {
+    "id": "bakery-story",
+    "title": "داستان شیرینی‌پزی نظری",
+    "description": "شیرینی‌پزی، شخصیت شیرینی و تجربهٔ کودک؛ مرجع پیوند فضا، محصول و انسان.",
+    "categories": [
+      "architecture",
+      "characters",
+      "experience",
+      "film"
+    ],
+    "file": "bakery-story.mp4",
+    "poster": "bakery-story-poster.webp",
+    "width": 480,
+    "height": 854,
+    "duration": 30.042,
+    "bytes": 1925427,
+    "originalBytes": 3955746
+  }
+]

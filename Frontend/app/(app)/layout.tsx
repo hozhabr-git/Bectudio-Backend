@@ -1,4 +1,5 @@
 import { cache } from "react";
+import "@/features/brand-world/city-design.css";
 import { redirect } from "next/navigation";
 
 import { BreadcrumbLabelsProvider } from "@/components/app/breadcrumb-labels";
@@ -153,7 +154,7 @@ export default async function AppLayout({
 
   return (
     <AuthOutlet nextPath="/home">
-      <SidebarProvider>
+      <SidebarProvider className="bextudio-city-shell">
       <Sidebar {...sidebarProps} />
       <BreadcrumbLabelsProvider>
         <SidebarInset>

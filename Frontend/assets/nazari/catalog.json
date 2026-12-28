@@ -1,0 +1,214 @@
+[
+  {
+    "id": "city",
+    "title": "شهر نظری",
+    "kind": "place",
+    "file": "city.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 340670,
+    "originalBytes": 40000334
+  },
+  {
+    "id": "park",
+    "title": "شهربازی نظری",
+    "kind": "place",
+    "file": "park.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 327822,
+    "originalBytes": 9717575
+  },
+  {
+    "id": "park-3",
+    "title": "شهربازی · نمای دوم",
+    "kind": "place",
+    "file": "park-3.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 323792,
+    "originalBytes": 10211462
+  },
+  {
+    "id": "cafe",
+    "title": "کافه نظری",
+    "kind": "place",
+    "file": "cafe.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 179790,
+    "originalBytes": 8153197
+  },
+  {
+    "id": "cafe-b",
+    "title": "کافه · نمای دوم",
+    "kind": "place",
+    "file": "cafe-b.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 141988,
+    "originalBytes": 7610698
+  },
+  {
+    "id": "cafe-c",
+    "title": "کافه · نمای سوم",
+    "kind": "place",
+    "file": "cafe-c.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 140360,
+    "originalBytes": 7412830
+  },
+  {
+    "id": "theatre",
+    "title": "تئاتر شهر نظری",
+    "kind": "place",
+    "file": "theatre.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 115218,
+    "originalBytes": 7058665
+  },
+  {
+    "id": "academy",
+    "title": "آکادمی آشپزی نظری",
+    "kind": "place",
+    "file": "academy.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 278946,
+    "originalBytes": 9482914
+  },
+  {
+    "id": "character-1",
+    "title": "آرین",
+    "variant": "Option-1",
+    "kind": "character",
+    "file": "character-1.webp",
+    "width": 960,
+    "height": 679,
+    "bytes": 39456,
+    "originalBytes": 512186
+  },
+  {
+    "id": "character-2",
+    "title": "ترنج",
+    "variant": "ترنج 2",
+    "kind": "character",
+    "file": "character-2.webp",
+    "width": 960,
+    "height": 540,
+    "bytes": 38792,
+    "originalBytes": 2177829
+  },
+  {
+    "id": "character-3",
+    "title": "ترنج",
+    "variant": "ترنج",
+    "kind": "character",
+    "file": "character-3.webp",
+    "width": 960,
+    "height": 540,
+    "bytes": 64780,
+    "originalBytes": 2784832
+  },
+  {
+    "id": "character-4",
+    "title": "مــــــم",
+    "variant": "Option1-B",
+    "kind": "character",
+    "file": "character-4.webp",
+    "width": 960,
+    "height": 678,
+    "bytes": 40924,
+    "originalBytes": 3619737
+  },
+  {
+    "id": "character-5",
+    "title": "مــــــم",
+    "variant": "Option1",
+    "kind": "character",
+    "file": "character-5.webp",
+    "width": 960,
+    "height": 678,
+    "bytes": 49284,
+    "originalBytes": 4574390
+  },
+  {
+    "id": "character-6",
+    "title": "نلی",
+    "variant": "Neli",
+    "kind": "character",
+    "file": "character-6.webp",
+    "width": 960,
+    "height": 679,
+    "bytes": 46420,
+    "originalBytes": 2710022
+  },
+  {
+    "id": "character-7",
+    "title": "نیکو",
+    "variant": "Option 1",
+    "kind": "character",
+    "file": "character-7.webp",
+    "width": 960,
+    "height": 960,
+    "bytes": 75172,
+    "originalBytes": 5441498
+  },
+  {
+    "id": "character-8",
+    "title": "پنی",
+    "variant": "Option-1",
+    "kind": "character",
+    "file": "character-8.webp",
+    "width": 960,
+    "height": 679,
+    "bytes": 16536,
+    "originalBytes": 886463
+  },
+  {
+    "id": "character-9",
+    "title": "پنی",
+    "variant": "Option-2",
+    "kind": "character",
+    "file": "character-9.webp",
+    "width": 926,
+    "height": 656,
+    "bytes": 17222,
+    "originalBytes": 236296
+  },
+  {
+    "id": "character-10",
+    "title": "پنی",
+    "variant": "Option-3",
+    "kind": "character",
+    "file": "character-10.webp",
+    "width": 960,
+    "height": 680,
+    "bytes": 15618,
+    "originalBytes": 1328507
+  },
+  {
+    "id": "character-11",
+    "title": "پنی",
+    "variant": "Option-4",
+    "kind": "character",
+    "file": "character-11.webp",
+    "width": 960,
+    "height": 679,
+    "bytes": 20606,
+    "originalBytes": 1941645
+  },
+  {
+    "id": "character-12",
+    "title": "پنی",
+    "variant": "Option-5",
+    "kind": "character",
+    "file": "character-12.webp",
+    "width": 960,
+    "height": 679,
+    "bytes": 20188,
+    "originalBytes": 1041791
+  }
+]

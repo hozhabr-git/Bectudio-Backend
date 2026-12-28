@@ -21,6 +21,7 @@ import {
   isIntakeSessionLocked,
 } from "@/features/questionnaire/schemas";
 import { ROUTES } from "@/lib/routes";
+import { BrandWorldBanner } from "@/features/brand-world/BrandWorld";
 
 export const metadata: Metadata = {
   title: "Roadmap",
@@ -70,6 +71,7 @@ export default async function BrandBrainRoadmapPage({
 
     return (
       <div style={{ color: "var(--bv-ink)" }}>
+        <div className="bw-page !pb-0"><BrandWorldBanner brandName={accessSummary.brandName} /></div>
         <div className="ds-page-gutter pt-4"><BrandOwnerNoteLink /></div>
         <BrandBuildView
           ownerNoteSlot={<BrandOwnerNoteEditor brandId={accessSummary.brandId} initialNote={noteResult?.ok ? noteResult.data?.note ?? "" : ""} canEdit={canEditNote && Boolean(noteResult?.ok)} />}

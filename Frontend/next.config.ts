@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ["@higgsfield/client"],
   outputFileTracingIncludes: {
+    "/api/brand-media/nazari/*": ["./assets/nazari/**/*"],
     "/*": [
       "./agent-skills/projects/**/*",
       "./agent-skills/skill-generator-instruction.md",
