@@ -1,4 +1,4 @@
-export type BrandBrainRole = "OWNER" | "EXECUTIVE_MANAGER";
+export type BrandBrainRole = "OWNER" | "EXECUTIVE_MANAGER" | "brand_owner";
 
 export type BrandBrainChatRole = "user" | "assistant";
 

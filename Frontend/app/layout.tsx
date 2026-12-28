@@ -87,12 +87,13 @@ const iranSans = localFont({
 export const metadata: Metadata = {
   title: "Bextudio Platform",
   description: "Bextudio Platform MVP foundation",
-  applicationName: "Bextudio",
+  applicationName: "bextudio",
+  icons: { apple: [{ url: "/pwa-icon/180", sizes: "180x180", type: "image/png" }] },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Bextudio",
+    title: "bextudio",
   },
 };
 

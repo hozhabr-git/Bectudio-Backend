@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { ReopenSubmissionButton } from "@/features/questionnaire/components/ReopenSubmissionButton";
@@ -6,10 +7,14 @@ import { getIntakeSubmissionsForAdmin } from "@/features/questionnaire/queries";
 import { filledSubmissionSections } from "@/features/questionnaire/submission-display";
 
 export const metadata: Metadata = {
-  title: "Questionnaire Submissions",
+  title: "Answered Brain Questions",
 };
 
 export const dynamic = "force-dynamic";
+
+type AdminSubmissionsPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -22,9 +27,23 @@ function formatDate(value: string | null): string {
       });
 }
 
-export default async function AdminSubmissionsPage() {
+export default async function AdminSubmissionsPage({
+  searchParams,
+}: AdminSubmissionsPageProps) {
   const { user, profile } = await requirePlatformOwner("/admin/submissions");
-  const submissions = await getIntakeSubmissionsForAdmin();
+  const params = (await searchParams) ?? {};
+  const requestedBrandId = params.brandId;
+  const brandId =
+    typeof requestedBrandId === "string" && requestedBrandId.trim()
+      ? requestedBrandId.trim()
+      : null;
+  const allSubmissions = await getIntakeSubmissionsForAdmin();
+  const submissions = brandId
+    ? allSubmissions.filter((submission) => submission.brandId === brandId)
+    : allSubmissions;
+  const selectedBrandName = brandId
+    ? allSubmissions.find((submission) => submission.brandId === brandId)?.brandName
+    : null;
   const email = user.email ?? profile.email;
 
   return (
@@ -35,12 +54,21 @@ export default async function AdminSubmissionsPage() {
             Brand research · Questionnaires
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-normal">
-            Questionnaire Submissions
+            Answered Brain Questions
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Signed in as {email}. Download the submitted questions and answers as
-            a Word document.
+            Signed in as {email}. Showing answered questionnaire questions
+            {selectedBrandName ? ` for ${selectedBrandName}` : ""}. Download any
+            submission as a Word document.
           </p>
+          {brandId ? (
+            <Link
+              className="mt-3 inline-block text-sm text-[var(--bv-accent)] hover:underline"
+              href="/admin/submissions"
+            >
+              View all brands
+            </Link>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-border">
@@ -126,7 +154,9 @@ export default async function AdminSubmissionsPage() {
                     className="px-4 py-6 text-center text-muted-foreground"
                     colSpan={4}
                   >
-                    No submitted questionnaires yet.
+                    {brandId
+                      ? "No answered brain questions for this brand yet."
+                      : "No answered brain questions yet."}
                   </td>
                 </tr>
               ) : null}

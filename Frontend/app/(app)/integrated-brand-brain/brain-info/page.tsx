@@ -6,7 +6,6 @@ import { PageShell } from "@/components/ds/PageShell";
 import { generalBrainNeedsAccessKey } from "@/features/access/access-summary";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { BrainCanvasInfo } from "@/features/agents/brain/components/BrainCanvasInfo";
-import { listAssignedVipSkills } from "@/features/agents/skills/resolve";
 import { requireUserProfile } from "@/features/auth/queries";
 import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
 import { getI18n } from "@/lib/i18n/get-locale";
@@ -32,10 +31,7 @@ export default async function BrainInfoPage() {
   const { user, profile } = await requireUserProfile(ROUTES.brainInfo);
   const { t } = await getI18n();
   const accessSummary = await getBrandAccessSummaryForProfile(profile.id);
-  const assignedVipSkills = accessSummary.brandId
-    ? await listAssignedVipSkills(accessSummary.brandId).catch(() => [])
-    : [];
-  if (generalBrainNeedsAccessKey(accessSummary, assignedVipSkills.length)) {
+  if (generalBrainNeedsAccessKey(accessSummary)) {
     return (
       <BrandAccessKeyPrompt
         assignedBrain={accessSummary.brandName}

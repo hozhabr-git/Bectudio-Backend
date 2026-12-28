@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { BrandOwnerNoteEditor } from "@/features/brand-owner-note/components/BrandOwnerNoteEditor";
+import type { BrandOwnerNote } from "@/features/brand-owner-note/types";
+import { isPlatformOwnerProfile } from "@/features/auth/roles";
+import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
+import { BrandOwnerNoteLink } from "@/components/app/BrandOwnerNoteLink";
 
 import { BrandAccessKeyPrompt } from "@/components/app/BrandAccessKeyPrompt";
 import { generalBrainNeedsAccessKey } from "@/features/access/access-summary";
@@ -6,7 +12,6 @@ import {
   getActiveMembershipBrain,
   getBrandAccessSummaryForProfile,
 } from "@/features/access/queries";
-import { listAssignedVipSkills } from "@/features/agents/skills/resolve";
 import { requireUserProfile } from "@/features/auth/queries";
 import { getBrandBuildProgress } from "@/features/app/build-progress";
 import { BrandBuildView } from "@/features/app/components/BrandBuildView";
@@ -35,13 +40,7 @@ export default async function BrandBrainRoadmapPage({
   const initialRawKey =
     typeof params.key === "string" ? params.key.trim() : "";
 
-  const assignedVipSkills = accessSummary.brandId
-    ? await listAssignedVipSkills(accessSummary.brandId).catch(() => [])
-    : [];
-  const askForAccessKey = generalBrainNeedsAccessKey(
-    accessSummary,
-    assignedVipSkills.length,
-  );
+  const askForAccessKey = generalBrainNeedsAccessKey(accessSummary);
 
   if (
     !askForAccessKey &&
@@ -58,6 +57,9 @@ export default async function BrandBrainRoadmapPage({
     ]);
 
     const intakeSessionId = intakeData?.session.id ?? null;
+    const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+    const noteResult = token ? await backendFetch<BrandOwnerNote>(`brands/${accessSummary.brandId}/owner-note`, { token }) : null;
+    const canEditNote = isPlatformOwnerProfile(profile) || ["brand_owner", "OWNER"].includes(accessSummary.membershipRole ?? "");
     const intakeCompletion = intakeData?.completion ?? null;
     const intakeLocked = intakeData
       ? isIntakeSessionLocked(intakeData.session)
@@ -68,7 +70,9 @@ export default async function BrandBrainRoadmapPage({
 
     return (
       <div style={{ color: "var(--bv-ink)" }}>
+        <div className="ds-page-gutter pt-4"><BrandOwnerNoteLink /></div>
         <BrandBuildView
+          ownerNoteSlot={<BrandOwnerNoteEditor brandId={accessSummary.brandId} initialNote={noteResult?.ok ? noteResult.data?.note ?? "" : ""} canEdit={canEditNote && Boolean(noteResult?.ok)} />}
           intakeCanApprove={intakeCanApprove}
           intakeCompletion={intakeLocked ? null : intakeCompletion}
           intakeSessionId={intakeLocked ? null : intakeSessionId}

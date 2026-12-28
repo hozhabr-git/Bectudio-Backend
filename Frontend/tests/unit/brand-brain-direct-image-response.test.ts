@@ -10,8 +10,8 @@ vi.mock("@/lib/openai/client", () => ({
   isOpenAIConfigError: vi.fn(() => false),
 }));
 
-vi.mock("@/features/rag/openai-file-search", () => ({
-  searchOpenAIBrandKnowledge: vi.fn(() =>
+vi.mock("@/features/agents/brain/knowledge", () => ({
+  searchBrandBrainKnowledge: vi.fn(() =>
     Promise.resolve({
       context: "<untrusted_brand_knowledge>visual rules</untrusted_brand_knowledge>",
       retrievedSources: [

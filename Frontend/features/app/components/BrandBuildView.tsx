@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -1001,7 +1001,9 @@ export function BrandBuildView({
   intakeCompletion,
   intakeSessionId,
   intakeCanApprove = false,
+  ownerNoteSlot,
 }: {
+  ownerNoteSlot?: ReactNode;
   progress: BrandBuildProgress;
   intakeCompletion?: IntakeCompletion | null;
   intakeSessionId?: string | null;
@@ -1267,6 +1269,12 @@ export function BrandBuildView({
             </div>
 
             {progress.phases.map((p, idx) => {
+              if (p.key === "brain_build" && ownerNoteSlot) {
+                return <section key={p.key} className="relative mb-16 rounded-2xl border border-border bg-background p-5" aria-label={t("note.title")}>
+                  <h2 className="mb-4 text-xl font-semibold">{t("note.title")}</h2>
+                  {ownerNoteSlot}
+                </section>;
+              }
               const info = phaseInfo[p.key];
               const isPhase1ReadyToSubmit =
                 p.key === "questionnaires" &&

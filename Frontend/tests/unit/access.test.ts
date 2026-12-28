@@ -74,7 +74,7 @@ describe("brand access summary", () => {
     });
   });
 
-  it("asks for an access key when a general brain has no active plan", () => {
+  it("does not require another access key for an existing brand without a plan", () => {
     const summary = resolveBrandAccessSummary({
       now,
       memberships: [
@@ -87,14 +87,21 @@ describe("brand access summary", () => {
       entitlements: [],
     });
 
-    expect(generalBrainNeedsAccessKey(summary, 0)).toBe(true);
-    expect(generalBrainNeedsAccessKey(summary, 1)).toBe(false);
+    expect(generalBrainNeedsAccessKey(summary)).toBe(false);
     expect(
       generalBrainNeedsAccessKey(
         { ...summary, planName: "BASIC" },
-        0,
       ),
     ).toBe(false);
+  });
+
+  it("still requires access when there is no brand membership", () => {
+    const summary = resolveBrandAccessSummary({
+      memberships: [],
+      entitlements: [],
+    });
+    expect(generalBrainNeedsAccessKey(summary)).toBe(true);
+    expect(generalBrainNeedsAccessKey({ ...summary, status: "ACTIVE_ACCESS" })).toBe(true);
   });
 
   it("treats future and expired entitlement windows as inactive", () => {

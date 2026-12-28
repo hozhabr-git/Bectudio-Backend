@@ -1,5 +1,5 @@
-const CACHE_VERSION = "bextudio-pwa-v1";
-const APP_SHELL = ["/manifest.webmanifest", "/square-sign.png"];
+const CACHE_VERSION = "bextudio-pwa-v2";
+const APP_SHELL = ["/manifest.webmanifest", "/pwa-icon/192", "/pwa-icon/512", "/pwa-icon/180"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -15,7 +15,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_VERSION)
+            .filter((key) => key.startsWith("bextudio-pwa-") && key !== CACHE_VERSION)
             .map((key) => caches.delete(key)),
         ),
       ),

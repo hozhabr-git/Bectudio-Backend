@@ -263,7 +263,7 @@ export const messages = {
     "admin.changeRequests": "Change requests",
     "admin.brainBuild": "Brain build",
     "admin.documents": "Brain knowledge",
-    "admin.submissions": "Questionnaire submissions",
+    "admin.submissions": "Answered Brain Questions",
     "admin.prompts": "Brand prompts",
     "admin.aiStudio": "AI studio",
     "admin.brandIcons": "Brand image assets",
@@ -444,10 +444,10 @@ export const messages = {
     "brain.eyebrow": "Integrated Brand Brain",
     "brain.title": "Brand Brain",
     "brain.lockedLead":
-      "Brand Brain becomes available after your roadmap knowledge is ready.",
+      "Brand Brain uses your saved questionnaire answers as soon as they are available.",
     "brain.lockedTitle": "Brand Brain locked",
     "brain.lockedBody":
-      "Brand Brain becomes available after the brand knowledge base completes RAG sync.",
+      "Save an answer in your brand questionnaire to start chatting. No admin build is required.",
     "brain.readiness": "Readiness status",
     "brain.brand": "Brand",
     "brain.notActive": "Not active",
@@ -471,14 +471,14 @@ export const messages = {
     "brain.readyAgent":
       "Brand Brain configuration is not complete. Contact Bextudio support.",
     "brain.readySync":
-      "Brand Brain is locked until the current brand knowledge base has completed RAG sync.",
+      "Save at least one questionnaire answer or add synced brand knowledge to start chatting.",
     "brain.readyFiles":
-      "Brand Brain is locked until at least one RAG-approved brand file has been synced.",
+      "No saved questionnaire answers or synced brand files are available yet.",
     "brain.ready": "Brand Brain is ready.",
     "brain.labelNoAccess": "No active access",
     "brain.labelRole": "Role restricted",
     "brain.labelAgent": "Agent unavailable",
-    "brain.labelSync": "Awaiting RAG sync",
+    "brain.labelSync": "Awaiting brand answers",
     "brain.labelFiles": "No synced files",
     "brain.labelReady": "Ready",
 
@@ -843,7 +843,7 @@ export const messages = {
     "admin.changeRequests": "درخواست‌های تغییر",
     "admin.brainBuild": "ساخت مغز",
     "admin.documents": "دانش مغز",
-    "admin.submissions": "ارسال‌های پرسشنامه",
+    "admin.submissions": "پرسش‌های پاسخ‌داده‌شده مغز",
     "admin.prompts": "پرامپت‌های برند",
     "admin.aiStudio": "استودیو هوش مصنوعی",
     "admin.brandIcons": "دارایی تصویری برند",
@@ -1023,10 +1023,10 @@ export const messages = {
     "brain.eyebrow": "مغز یکپارچه برند",
     "brain.title": "مغز برند",
     "brain.lockedLead":
-      "مغز برند پس از آماده شدن دانش نقشه راه در دسترس قرار می‌گیرد.",
+      "مغز برند از پاسخ‌های ذخیره‌شدهٔ پرسشنامه استفاده می‌کند.",
     "brain.lockedTitle": "مغز برند قفل است",
     "brain.lockedBody":
-      "مغز برند پس از تکمیل همگام‌سازی RAG پایگاه دانش برند در دسترس قرار می‌گیرد.",
+      "برای شروع گفتگو، حداقل یک پاسخ در پرسشنامهٔ برند ذخیره کنید؛ نیازی به ساخت از پنل ادمین نیست.",
     "brain.readiness": "وضعیت آمادگی",
     "brain.brand": "برند",
     "brain.notActive": "فعال نیست",
@@ -1050,14 +1050,14 @@ export const messages = {
     "brain.readyAgent":
       "پیکربندی مغز برند کامل نیست. با پشتیبانی بکستودیو تماس بگیرید.",
     "brain.readySync":
-      "مغز برند تا تکمیل همگام‌سازی RAG پایگاه دانش فعلی برند قفل است.",
+      "برای شروع گفتگو، حداقل یک پاسخ پرسشنامه یا یک منبع دانش همگام‌شده لازم است.",
     "brain.readyFiles":
-      "مغز برند تا همگام شدن حداقل یک فایل تأییدشده RAG قفل است.",
+      "هنوز پاسخ ذخیره‌شده یا فایل دانش همگام‌شده‌ای برای برند موجود نیست.",
     "brain.ready": "مغز برند آماده است.",
     "brain.labelNoAccess": "بدون دسترسی فعال",
     "brain.labelRole": "نقش محدود",
     "brain.labelAgent": "عامل در دسترس نیست",
-    "brain.labelSync": "در انتظار همگام‌سازی RAG",
+    "brain.labelSync": "در انتظار پاسخ‌های برند",
     "brain.labelFiles": "بدون فایل همگام‌شده",
     "brain.labelReady": "آماده",
 

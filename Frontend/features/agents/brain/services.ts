@@ -5,7 +5,6 @@ import {
   buildBrandBrainMessages,
   createBrandBrainResponse,
   getBrandBrainModel,
-  isBrandBrainLightInteractionPrompt,
   type BrandBrainInputMessage,
 } from "@/features/agents/brain/llm";
 import { getBrandBrainWorkspace } from "@/features/agents/brain/queries";
@@ -26,7 +25,7 @@ import {
   reserveRunUsage,
   type UsageReservation,
 } from "@/features/openrouter/usage";
-import { searchOpenAIBrandKnowledge } from "@/features/rag/openai-file-search";
+import { searchBrandBrainKnowledge as searchOpenAIBrandKnowledge } from "@/features/agents/brain/knowledge";
 import { logAudit } from "@/lib/audit/logAudit";
 import { resolveUserFacingLanguage } from "@/lib/ai/user-facing-language";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
@@ -224,7 +223,7 @@ export async function runBrandBrain({
   });
   const startedAt = Date.now();
   try {
-    const useFileSearch = !isBrandBrainLightInteractionPrompt(prompt);
+    const useFileSearch = true;
     const response = await createBrandBrainResponse({
       prompt,
       history,
@@ -269,7 +268,7 @@ export type BrandBrainStreamPlan = {
   brandId: string;
   agentId: string;
   model: string;
-  vectorStoreId: string;
+  vectorStoreId: string | undefined;
   instruction: string;
   messages: BrandBrainInputMessage[];
   useFileSearch: boolean;
@@ -303,17 +302,9 @@ export async function prepareBrandBrainStream({
     agentId: agent.id,
   });
   const model = getBrandBrainModel();
-  const vectorStoreId = readiness.providerVectorStoreId;
+  const vectorStoreId = readiness.providerVectorStoreId ?? undefined;
 
-  if (!vectorStoreId) {
-    brainError("Brand Brain knowledge is not synced locally for this brand.");
-  }
-
-  const reservation = await reserveRunUsage({
-    brandId: access.brandId,
-    kind: "TEXT",
-  });
-  const useFileSearch = !isBrandBrainLightInteractionPrompt(prompt);
+  const useFileSearch = true;
   const knowledge = useFileSearch
     ? await searchOpenAIBrandKnowledge({
         brandId: access.brandId,
@@ -321,6 +312,11 @@ export async function prepareBrandBrainStream({
         topK: 8,
       })
     : { context: "", retrievedSources: [] as BrandBrainRetrievedSource[] };
+
+  const reservation = await reserveRunUsage({
+    brandId: access.brandId,
+    kind: "TEXT",
+  });
 
   return {
     brandId: access.brandId,

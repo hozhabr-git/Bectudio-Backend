@@ -31,9 +31,9 @@ const readinessMessages: Record<BrandBrainReadinessStatus, string> = {
   AGENT_UNAVAILABLE:
     "Brand Brain configuration is not complete. Contact Bextudio support.",
   KNOWLEDGE_BASE_NOT_SYNCED:
-    "Brand Brain is locked until the current brand knowledge base has completed RAG sync.",
+    "Save at least one questionnaire answer or add synced brand knowledge to start chatting.",
   NO_SYNCED_FILES:
-    "Brand Brain is locked until at least one RAG-approved brand file has been synced.",
+    "No saved questionnaire answers or synced brand files are available yet.",
   READY: "Brand Brain is ready.",
 };
 
@@ -41,7 +41,7 @@ export const readinessLabels: Record<BrandBrainReadinessStatus, string> = {
   NO_ACTIVE_ACCESS: "No active access",
   ROLE_NOT_ALLOWED: "Role restricted",
   AGENT_UNAVAILABLE: "Agent unavailable",
-  KNOWLEDGE_BASE_NOT_SYNCED: "Awaiting RAG sync",
+  KNOWLEDGE_BASE_NOT_SYNCED: "Awaiting brand answers",
   NO_SYNCED_FILES: "No synced files",
   READY: "Ready",
 };
@@ -54,7 +54,7 @@ function readString(formData: FormData, key: string) {
 export function canUseBrandBrainRole(
   role: string | null | undefined,
 ): role is BrandBrainRole {
-  return role === "OWNER" || role === "EXECUTIVE_MANAGER";
+  return role === "OWNER" || role === "EXECUTIVE_MANAGER" || role === "brand_owner";
 }
 
 function validatePromptString(prompt: string): {
@@ -169,6 +169,7 @@ export function resolveBrandBrainReadiness({
   knowledgeBaseStatus,
   providerVectorStoreId,
   syncedFileCount,
+  answeredQuestionCount = 0,
 }: {
   accessSummary: Pick<
     BrandAccessSummary,
@@ -179,6 +180,7 @@ export function resolveBrandBrainReadiness({
   knowledgeBaseStatus: string | null;
   providerVectorStoreId: string | null;
   syncedFileCount: number;
+  answeredQuestionCount?: number;
 }) {
   if (accessSummary.status !== "ACTIVE_ACCESS" || !accessSummary.brandId) {
     return readiness({ status: "NO_ACTIVE_ACCESS" });
@@ -190,6 +192,10 @@ export function resolveBrandBrainReadiness({
 
   if (!hasAgent) {
     return readiness({ status: "AGENT_UNAVAILABLE" });
+  }
+
+  if (answeredQuestionCount > 0) {
+    return readiness({ status: "READY", knowledgeBaseId, providerVectorStoreId, syncedFileCount });
   }
 
   if (knowledgeBaseStatus !== "RAG_SYNCED") {

@@ -51,16 +51,16 @@ export function AppNavbar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 flex min-h-[68px] shrink-0 flex-col items-center gap-2 border-b border-border bg-background px-4 py-2 transition-shadow duration-200 sm:h-[68px] sm:flex-row sm:px-6 sm:py-0",
+        "sticky top-0 z-40 flex min-h-[68px] shrink-0 flex-col items-center gap-2 border-b border-border bg-background px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] transition-shadow duration-200 md:h-[68px] md:flex-row md:px-6 md:py-0",
         scrolled && "shadow-[0_2px_8px_-2px_rgba(16,24,40,0.10)]",
       )}
     >
       <PwaInstallButton />
-      <div className="flex flex-1 items-center justify-between gap-4">
+      <div className="flex w-full min-w-0 flex-1 items-center justify-between gap-2 sm:gap-4">
         {/* Left: sidebar toggle + breadcrumb */}
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ms-1" />
-          <AppBreadcrumb />
+          <div className="hidden sm:block"><AppBreadcrumb /></div>
         </div>
 
         {/* Right: notifications + profile */}
@@ -93,7 +93,7 @@ export function AppNavbar({
                     <UserIcon className="size-4" />
                   )}
                 </span>
-                <span className="text-sm">{userName}</span>
+                <span className="hidden text-sm sm:inline">{userName}</span>
                 <ChevronDownIcon className="size-4 text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>

@@ -14,7 +14,9 @@ export const AGENTS: { key: string; name: string }[] = [
   { key: 'BEXLOGIX', name: 'BexLogix' },
 ];
 
-export const QUESTION_SECTIONS: { key: string; title: string; orderIndex: number }[] = [
+export { QUESTION_SECTIONS, QUESTIONS } from './brain95';
+
+export const LEGACY_QUESTION_SECTIONS: { key: string; title: string; orderIndex: number }[] = [
   { key: 'COMPANY', title: 'Company', orderIndex: 1 },
   { key: 'CONSUMER_MARKET_SEGMENTATION', title: 'Consumer / Market Segmentation', orderIndex: 2 },
   { key: 'USER_PERSONA', title: 'User Persona', orderIndex: 3 },
@@ -23,7 +25,7 @@ export const QUESTION_SECTIONS: { key: string; title: string; orderIndex: number
   { key: 'STYLE_TONE_OF_VOICE', title: 'Style / Tone of Voice', orderIndex: 6 },
 ];
 
-export const QUESTIONS: {
+export const LEGACY_QUESTIONS: {
   sectionKey: string;
   key: string;
   questionText: string;

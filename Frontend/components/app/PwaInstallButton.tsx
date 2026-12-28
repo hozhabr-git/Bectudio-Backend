@@ -17,6 +17,7 @@ export function PwaInstallButton() {
     useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [help, setHelp] = useState("");
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     const standalone =
@@ -28,7 +29,9 @@ export function PwaInstallButton() {
     });
 
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js");
+      void navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Keep the manual installation instructions available when registration fails.
+      });
     }
 
     const handleInstallPrompt = (event: Event) => {
@@ -52,33 +55,41 @@ export function PwaInstallButton() {
 
   async function install() {
     if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") setInstalled(true);
-      setInstallPrompt(null);
+      setPending(true);
+      try {
+        await installPrompt.prompt();
+        await installPrompt.userChoice;
+      } catch {
+        setHelp(t("pwa.browserHelp"));
+      } finally {
+        setInstallPrompt(null);
+        setPending(false);
+      }
       return;
     }
 
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     setHelp(isIos ? t("pwa.iosHelp") : t("pwa.browserHelp"));
   }
 
   if (installed) return null;
 
   return (
-    <div className="flex w-full flex-col items-center gap-1 sm:hidden">
+    <div className="flex w-full flex-col items-center gap-1 md:hidden">
       <Button
-        className="h-8 rounded-full px-4 text-xs"
+        className="min-h-11 cursor-pointer rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary"
+        disabled={pending}
         onClick={() => void install()}
         size="sm"
         type="button"
-        variant="outline"
+        variant="default"
       >
         <DownloadIcon className="size-3.5" />
         {t("pwa.download")}
       </Button>
       {help ? (
-        <div className="flex w-full items-center justify-center gap-1 rounded-md bg-muted px-2 py-1 text-center text-[11px] text-muted-foreground">
+        <div role="status" className="flex w-full items-center justify-center gap-1 rounded-md bg-muted px-2 py-1 text-center text-xs text-muted-foreground">
           <span>{help}</span>
           <button
             aria-label="Close"

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } f
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/auth.decorators';
 import { BrandAccessGuard } from '../brands/brand-access.guard';
-import { SaveIntakeAnswerDto } from './intake.dto';
+import { AppendIntakeNoteDto, SaveIntakeAnswerDto } from './intake.dto';
 import { IntakeService } from './intake.service';
 
 @ApiTags('Intake')
@@ -39,5 +39,14 @@ export class IntakeController {
   @Post('submit')
   submit(@CurrentUser('id') userId: string, @Param('brandId', ParseUUIDPipe) brandId: string) {
     return this.intake.submit(brandId, userId);
+  }
+
+  @Post('append-note')
+  appendNote(
+    @CurrentUser('id') userId: string,
+    @Param('brandId', ParseUUIDPipe) brandId: string,
+    @Body() dto: AppendIntakeNoteDto,
+  ) {
+    return this.intake.appendNote(brandId, userId, dto);
   }
 }

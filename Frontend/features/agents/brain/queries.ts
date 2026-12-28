@@ -60,6 +60,7 @@ async function getBrainStatus(brandId: string) {
     status: string | null;
     providerVectorStoreId: string | null;
     syncedFileCount: number;
+    answeredQuestionCount?: number;
   }>(`brands/${brandId}/brain/status`, { token });
   return result.data;
 }
@@ -107,6 +108,7 @@ export async function getBrandBrainWorkspace(
       knowledgeBaseStatus: brainStatus?.status ?? null,
       providerVectorStoreId: brainStatus?.providerVectorStoreId ?? null,
       syncedFileCount: brainStatus?.syncedFileCount ?? 0,
+      answeredQuestionCount: brainStatus?.answeredQuestionCount ?? 0,
     }),
   };
 }

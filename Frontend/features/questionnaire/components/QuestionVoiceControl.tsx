@@ -13,7 +13,7 @@ import {
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
-type VoicePhase = "idle" | "listening" | "transcribing";
+type VoicePhase = "idle" | "starting" | "listening" | "transcribing";
 
 let activeStop: (() => void) | null = null;
 
@@ -22,13 +22,14 @@ export function QuestionVoiceControl({
   onPartialTranscript,
   onTranscript,
   onStart,
-  preferLiveBrowser = false,
+  onActiveChange,
 }: {
   disabled?: boolean;
   onPartialTranscript?: (text: string) => void;
   onTranscript: (text: string) => void;
   onStart?: () => void;
   preferLiveBrowser?: boolean;
+  onActiveChange?: (active: boolean) => void;
 }) {
   const { t } = useI18n();
   const [phase, setPhase] = useState<VoicePhase>("idle");
@@ -36,9 +37,15 @@ export function QuestionVoiceControl({
   const listenRef = useRef<ListenHandle | null>(null);
   const runIdRef = useRef(0);
 
+  useEffect(() => {
+    onActiveChange?.(phase !== "idle");
+  }, [phase, onActiveChange]);
+
   const stopCurrent = useCallback(() => {
     runIdRef.current += 1;
-    void listenRef.current?.stop();
+    const handle = listenRef.current;
+    if (handle?.cancel) handle.cancel();
+    else void handle?.stop().catch(() => undefined);
     listenRef.current = null;
     setPhase("idle");
   }, []);
@@ -58,19 +65,25 @@ export function QuestionVoiceControl({
       return;
     }
     setPhase("transcribing");
+    setError("");
+    const runId = runIdRef.current;
     try {
       const spoken = await handle.stop();
+      if (runId !== runIdRef.current) return;
       if (spoken) onTranscript(spoken);
-      setError("");
+      else setError(t("voice.transcribeFailed"));
     } catch (caught) {
+      if (runId !== runIdRef.current) return;
       setError(
         caught instanceof Error && caught.message
           ? caught.message
           : t("voice.transcribeFailed"),
       );
     } finally {
-      if (activeStop === stopCurrent) activeStop = null;
-      setPhase("idle");
+      if (runId === runIdRef.current) {
+        if (activeStop === stopCurrent) activeStop = null;
+        setPhase("idle");
+      }
     }
   }
 
@@ -81,20 +94,24 @@ export function QuestionVoiceControl({
       const browserSpeechReady = canUseBrowserSpeech();
       const preferBrowser =
         browserSpeechReady &&
-        (preferLiveBrowser ||
-          status.sttProvider === "browser" ||
+        (status.sttProvider === "browser" ||
           status.sttReady === false);
-      listenRef.current = await startListening({
+      const handle = await startListening({
         preferBrowser,
-        onPartial: onPartialTranscript,
+        onPartial: (text) => {
+          if (runId === runIdRef.current) { setError(""); onPartialTranscript?.(text); }
+        },
+        onError: (message) => { if (runId === runIdRef.current) setError(message); },
       });
       if (runId !== runIdRef.current) {
-        void listenRef.current.stop();
-        listenRef.current = null;
+        if (handle.cancel) handle.cancel();
+        else void handle.stop().catch(() => undefined);
         return;
       }
+      listenRef.current = handle;
       setPhase("listening");
     } catch {
+      if (runId !== runIdRef.current) return;
       setPhase("idle");
       setError(t("voice.micNeeded"));
     }
@@ -106,11 +123,12 @@ export function QuestionVoiceControl({
     activeStop = stopCurrent;
     const runId = ++runIdRef.current;
     setError("");
+    setPhase("starting");
     await beginListening(runId);
   }
 
   async function handleClick() {
-    if (disabled || phase === "transcribing") return;
+    if (disabled || phase === "transcribing" || phase === "starting") return;
     if (phase === "listening") {
       await finishListening();
       return;
@@ -139,7 +157,7 @@ export function QuestionVoiceControl({
           phase === "listening" &&
             "animate-pulse border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive hover:bg-destructive/15 hover:text-destructive",
         )}
-        disabled={disabled || phase === "transcribing"}
+        disabled={disabled || phase === "transcribing" || phase === "starting"}
         onClick={() => void handleClick()}
         onMouseDown={(event) => {
           event.preventDefault();

@@ -153,6 +153,12 @@ export class BrainService {
   }
 
   async brainStatus(brandId: string) {
+    const [questionnaire] = await this.dataSource.query(
+      `SELECT count(*)::int AS "answeredQuestionCount" FROM intake_answers a
+       JOIN questions q ON q.id=a.question_id
+       WHERE a.session_id=(SELECT id FROM intake_sessions WHERE brand_id=$1 ORDER BY created_at DESC LIMIT 1)
+       AND q.key LIKE 'BRAIN95_%' AND btrim(coalesce(a.value->>'text',''))<>''`, [brandId],
+    );
     const base = await this.bases.findOne({ where: { brandId, provider: 'LOCAL_PGVECTOR' } });
     const syncedFileCount = await this.files.count({ where: { brandId, ragStatus: 'RAG_SYNCED' } });
     const ready = Boolean(base) && syncedFileCount > 0;
@@ -161,6 +167,7 @@ export class BrainService {
       status: ready ? 'RAG_SYNCED' : (base?.status ?? null),
       providerVectorStoreId: base?.providerVectorStoreId ?? (ready ? base?.id ?? null : null),
       syncedFileCount,
+      answeredQuestionCount: questionnaire?.answeredQuestionCount ?? 0,
     };
   }
 

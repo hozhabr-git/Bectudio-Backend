@@ -5,8 +5,8 @@ import { joinPromptLayers } from "@/features/agents/instructions/schema";
 import type { BrandBrainChatMessage } from "@/features/agents/brain/types";
 import type { BrandImageReference } from "@/features/brand-assets/types";
 import {
-  searchOpenAIBrandKnowledge,
-} from "@/features/rag/openai-file-search";
+  searchBrandBrainKnowledge as searchOpenAIBrandKnowledge,
+} from "@/features/agents/brain/knowledge";
 import { untrustedKnowledgeInstruction } from "@/features/rag/prompt-context";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import {

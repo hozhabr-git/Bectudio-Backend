@@ -24,7 +24,7 @@ type SpeechRecognitionLike = {
   continuous: boolean;
   interimResults: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -183,6 +183,7 @@ export type ListenHandle = {
   pause: () => void;
   resume: () => void;
   stop: () => Promise<string>;
+  cancel?: () => void;
 };
 
 function recorderMimeType() {
@@ -195,7 +196,7 @@ function recorderMimeType() {
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
-async function transcribeBlob(blob: Blob) {
+async function transcribeBlob(blob: Blob, signal?: AbortSignal) {
   const form = new FormData();
   const extension = blob.type.includes("mp4")
     ? "m4a"
@@ -210,6 +211,7 @@ async function transcribeBlob(blob: Blob) {
   const response = await fetch("/api/voice/transcribe", {
     method: "POST",
     body: form,
+    signal: signal ?? AbortSignal.timeout(30000),
   });
   if (response.status === 409) return "";
   if (!response.ok) {
@@ -222,7 +224,7 @@ async function transcribeBlob(blob: Blob) {
   return payload.text?.trim() ?? "";
 }
 
-function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
+function listenInBrowser(onPartial?: (text: string) => void, onError?: (message: string) => void): ListenHandle {
   const Ctor = speechRecognitionCtor();
   if (!Ctor) {
     throw new Error("Voice input is not available in this browser. Type the answer instead.");
@@ -236,15 +238,34 @@ function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
   let finalText = "";
   let latestText = "";
   let paused = false;
+  let stopped = false;
+  let failure = "";
+  let prefix = "";
+  const speechError = platformSpeechLang().startsWith("fa")
+    ? "تشخیص گفتار مرورگر متوقف شد. اتصال اینترنت و اجازهٔ میکروفون را بررسی کنید."
+    : "Browser speech recognition stopped. Check connectivity and microphone permission.";
+  recognition.onerror = (event) => {
+    if (stopped || event.error === "aborted") return;
+    failure = speechError;
+    stopped = true;
+    onError?.(failure);
+  };
+  recognition.onend = () => {
+    if (stopped || paused) return;
+    prefix = latestText;
+    try { recognition.start(); } catch { failure = speechError; onError?.(failure); }
+  };
   recognition.onresult = (event) => {
+    if (stopped) return;
     let interim = "";
-    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+    finalText = "";
+    for (let index = 0; index < event.results.length; index += 1) {
       const result = event.results[index];
       const piece = result[0]?.transcript ?? "";
       if (result.isFinal) finalText = `${finalText} ${piece}`.trim();
       else interim += piece;
     }
-    latestText = `${finalText} ${interim}`.trim();
+    latestText = `${prefix} ${finalText} ${interim}`.trim();
     onPartial?.(latestText);
   };
 
@@ -258,41 +279,59 @@ function listenInBrowser(onPartial?: (text: string) => void): ListenHandle {
     resume: () => {
       if (!paused) return;
       paused = false;
+      prefix = latestText;
       recognition.start();
     },
     stop: async () => {
+      stopped = true;
       recognition.stop();
-      return finalText.trim() || latestText.trim();
+      if (!latestText.trim() && failure) throw new Error(failure);
+      return latestText.trim() || finalText.trim();
     },
+    cancel: () => { stopped = true; recognition.stop(); },
   };
 }
 
 export async function startListening({
   preferBrowser,
   onPartial,
+  onError,
 }: {
   preferBrowser: boolean;
   onPartial?: (text: string) => void;
+  onError?: (message: string) => void;
 }): Promise<ListenHandle> {
   if (preferBrowser || typeof MediaRecorder === "undefined") {
-    return listenInBrowser(onPartial);
+    return listenInBrowser(onPartial, onError);
   }
 
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mimeType = recorderMimeType();
-  const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType })
-    : new MediaRecorder(stream);
+  let recorder: MediaRecorder;
+  try {
+    recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  } catch (error) {
+    stream.getTracks().forEach(track => track.stop());
+    throw error;
+  }
   const chunks: BlobPart[] = [];
   let liveBrowserText = "";
   let liveBrowserHandle: ListenHandle | null = null;
+  let previewText = "";
+  let lastBrowserUpdate = 0;
+  let stopped = false;
+  let previewPending = false;
+  let previewRequest: AbortController | null = null;
 
   if (onPartial && canUseBrowserSpeech()) {
     try {
       liveBrowserHandle = listenInBrowser((text) => {
+        if (stopped) return;
         liveBrowserText = text;
+        previewText = "";
+        lastBrowserUpdate = Date.now();
         onPartial(text);
-      });
+      }, () => { lastBrowserUpdate = 0; });
     } catch {
       // The full recording still works when live browser recognition is
       // unavailable or the browser refuses a second microphone consumer.
@@ -302,9 +341,37 @@ export async function startListening({
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) chunks.push(event.data);
   };
-  recorder.start(250);
+  try { recorder.start(250); } catch (error) {
+    liveBrowserHandle?.cancel?.();
+    stream.getTracks().forEach(track => track.stop());
+    throw error;
+  }
+
+  // Keep the container header by submitting the accumulated recording, not
+  // isolated MediaRecorder chunks (which are not independently decodable).
+  const previewTimer = setInterval(async () => {
+    if (stopped || previewPending || recorder.state !== "recording" || !onPartial ||
+      (lastBrowserUpdate && Date.now() - lastBrowserUpdate < 8000)) return;
+    const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    if (!blob.size) return;
+    previewPending = true;
+    previewRequest = new AbortController();
+    const timeout = setTimeout(() => previewRequest?.abort(), 25000);
+    const browserVersion = lastBrowserUpdate;
+    try {
+      const text = await transcribeBlob(blob, previewRequest.signal);
+      if (!stopped && text && browserVersion === lastBrowserUpdate) {
+        previewText = text;
+        onPartial(text);
+      }
+    } catch (error) {
+      if (!stopped && error instanceof Error && error.name !== "AbortError") onError?.(error.message);
+    } finally { clearTimeout(timeout); previewPending = false; }
+  }, 8000);
 
   const stopTracks = () => {
+    clearInterval(previewTimer);
+    previewRequest?.abort();
     stream.getTracks().forEach((track) => track.stop());
   };
 
@@ -318,8 +385,11 @@ export async function startListening({
       liveBrowserHandle?.resume();
     },
     stop: async () => {
+      stopped = true;
+      clearInterval(previewTimer);
+      previewRequest?.abort();
       const browserText = liveBrowserHandle
-        ? await liveBrowserHandle.stop()
+        ? await liveBrowserHandle.stop().catch(() => liveBrowserText)
         : liveBrowserText;
       const blob = await new Promise<Blob>((resolve) => {
         recorder.onstop = () => {
@@ -331,9 +401,24 @@ export async function startListening({
         } else resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
       });
       stopTracks();
-      if (blob.size === 0) return browserText;
-      const transcribed = await transcribeBlob(blob);
-      return transcribed || browserText;
+      const fallback = previewText || browserText;
+      if (blob.size === 0) return fallback;
+      try {
+        const transcribed = await transcribeBlob(blob);
+        return transcribed || fallback;
+      } catch (error) {
+        if (fallback) {
+          onError?.(platformSpeechLang().startsWith("fa") ? "تبدیل نهایی ناموفق بود؛ متن موقت حفظ شد. متن را بررسی کنید." : "Final transcription failed; the interim text was preserved. Please review it.");
+          return fallback;
+        }
+        throw error;
+      }
+    },
+    cancel: () => {
+      stopped = true;
+      liveBrowserHandle?.cancel?.();
+      if (recorder.state !== "inactive") recorder.stop();
+      stopTracks();
     },
   };
 }

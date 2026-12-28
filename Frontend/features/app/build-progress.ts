@@ -575,19 +575,17 @@ export async function getBrandBuildProgress(
     ? await getAestheticsProgressFromDB(brandId)
     : getAestheticsLockedStub();
 
-  const brainBuilt = Boolean(brainSchedule?.builtAt);
+  const questionnaireBrainReady = intake.substeps.some(
+    (substep) => substep.id === "questionnaires" && substep.progress > 0,
+  );
+  const brainBuilt = questionnaireBrainReady || Boolean(brainSchedule?.builtAt);
   const brain = getBrainBuildProgressFromSchedule({
     aestheticsComplete: aesthetics.status === "complete",
     schedule: brainSchedule,
   });
 
   if (brainBuilt) {
-    // Bextudio has shipped the brain (built_at stamped by "Build Now"). That is
-    // the single source of truth for "Phase 04 is done" — so the card jumps
-    // straight to 100% / all sub-steps complete in one shot, regardless of the
-    // finer-grained RAG checks. This keeps the roadmap from getting stuck at
-    // "3 / 4" when, say, the agent-entitlement row didn't materialize but the
-    // brain is demonstrably live.
+    // Saved questionnaire answers make chat available immediately, independently of admin builds.
     brain.status = "complete";
     brain.percent = 100;
     brain.stepsDone = brain.stepsTotal;
@@ -595,6 +593,7 @@ export async function getBrandBuildProgress(
       ...substep,
       state: "done",
       progress: 100,
+      ...(questionnaireBrainReady ? { description: "Brand Brain uses your latest saved questionnaire answers." } : {}),
     }));
   } else if (aesthetics.status !== "complete") {
     brain.status = brain.stepsDone > 0 ? "active" : "locked";

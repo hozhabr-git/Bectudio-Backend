@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { NestCreateBrandForm } from "@/features/admin/brands/components/NestCreateBrandForm";
@@ -53,6 +54,12 @@ export default async function AdminBrandsPage() {
             {brands.map((brand) => (
               <li className="px-4 py-3 text-sm" key={brand.id}>
                 <p className="font-medium">{brand.name}</p>
+                <Link
+                  className="mt-1 inline-block text-[var(--bv-accent)] hover:underline"
+                  href={`/admin/submissions?brandId=${encodeURIComponent(brand.id)}`}
+                >
+                  {t("admin.submissions")}
+                </Link>
                 <p className="text-muted-foreground">
                   {[brand.industry, brand.website, brand.status].filter(Boolean).join(" · ")}
                 </p>

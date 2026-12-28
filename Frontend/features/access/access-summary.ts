@@ -91,12 +91,7 @@ export function resolveBrandAccessSummary({
 
 export function generalBrainNeedsAccessKey(
   summary: BrandAccessSummary,
-  assignedVipSkillCount: number,
 ) {
-  return (
-    summary.status === "ACTIVE_ACCESS" &&
-    Boolean(summary.brandId) &&
-    assignedVipSkillCount === 0 &&
-    !summary.planName
-  );
+  // Existing brand membership grants workspace access without another key.
+  return summary.status !== "ACTIVE_ACCESS" || !summary.brandId;
 }
