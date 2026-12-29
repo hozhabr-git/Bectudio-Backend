@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BrandOwnerNoteEditor } from "@/features/brand-owner-note/components/BrandOwnerNoteEditor";
-import type { BrandOwnerNote } from "@/features/brand-owner-note/types";
+import type { OwnerNoteHistory } from "@/features/brand-owner-note/history-types";
 import { isPlatformOwnerProfile } from "@/features/auth/roles";
 import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
 import { BrandOwnerNoteLink } from "@/components/app/BrandOwnerNoteLink";
@@ -59,7 +59,7 @@ export default async function BrandBrainRoadmapPage({
 
     const intakeSessionId = intakeData?.session.id ?? null;
     const token = (await cookies()).get(ACCESS_COOKIE)?.value;
-    const noteResult = token ? await backendFetch<BrandOwnerNote>(`brands/${accessSummary.brandId}/owner-note`, { token }) : null;
+    const noteResult = token ? await backendFetch<OwnerNoteHistory>(`brands/${accessSummary.brandId}/owner-notes`, { token }) : null;
     const canEditNote = isPlatformOwnerProfile(profile) || ["brand_owner", "OWNER"].includes(accessSummary.membershipRole ?? "");
     const intakeCompletion = intakeData?.completion ?? null;
     const intakeLocked = intakeData
@@ -74,7 +74,7 @@ export default async function BrandBrainRoadmapPage({
         <div className="bw-page !pb-0"><BrandWorldBanner brandName={accessSummary.brandName} /></div>
         <div className="ds-page-gutter pt-4"><BrandOwnerNoteLink /></div>
         <BrandBuildView
-          ownerNoteSlot={<BrandOwnerNoteEditor brandId={accessSummary.brandId} initialNote={noteResult?.ok ? noteResult.data?.note ?? "" : ""} canEdit={canEditNote && Boolean(noteResult?.ok)} />}
+          ownerNoteSlot={<BrandOwnerNoteEditor brandId={accessSummary.brandId} initialNote="" initialHistory={noteResult?.ok ? noteResult.data ?? undefined : undefined} canEdit={canEditNote && Boolean(noteResult?.ok)} />}
           intakeCanApprove={intakeCanApprove}
           intakeCompletion={intakeLocked ? null : intakeCompletion}
           intakeSessionId={intakeLocked ? null : intakeSessionId}

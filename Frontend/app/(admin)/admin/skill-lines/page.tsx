@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { getAdminRequestLocale } from "@/lib/i18n/get-locale";
 import type { Metadata } from "next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,6 +20,7 @@ export default async function AdminSkillLinesPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePlatformOwner("/admin/skill-lines");
+  const fa = (await getAdminRequestLocale()) === "fa";
   const resolved = (await searchParams) ?? {};
   const brandIdParam = resolved.brandId;
   const pluginKeyParam = resolved.pluginKey;
@@ -53,6 +57,8 @@ export default async function AdminSkillLinesPage({
             </AlertDescription>
           </Alert>
         ) : null}
+
+        <div className="flex justify-center"><Button asChild variant="outline"><Link href={selectedBrandId ? `/admin/agent-access?brandId=${encodeURIComponent(selectedBrandId)}` : "/admin/agent-access"}>{fa ? "مدیریت نمایش استودیوهای برند" : "Manage brand studio visibility"}</Link></Button></div>
 
         <SkillLineBoard
           selectedPluginKey={selectedPluginKey}

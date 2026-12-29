@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/features/questionnaire/components/VoiceTextarea";
 import {
   createChangeRequestAction,
 } from "@/features/change-requests/actions";
@@ -54,10 +54,12 @@ export function ChangeRequestCreateForm({
 }: {
   options: ChangeRequestCreateOptions;
 }) {
-  const [state, formAction] = useActionState(
+  const [state, formAction, pending] = useActionState(
     createChangeRequestAction,
     initialCreateChangeRequestFormState,
   );
+  const [comment, setComment] = useState("");
+  const [recording, setRecording] = useState(false);
   const [targetType, setTargetType] = useState<ChangeRequestTargetType>(
     defaultTargetType(options),
   );
@@ -78,7 +80,7 @@ export function ChangeRequestCreateForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={formAction} className="grid gap-5">
+          <form action={formAction} className="grid gap-5" onSubmit={event => { if (recording) event.preventDefault(); }}>
             {state.status === "error" ? (
               <Alert variant="destructive">
                 <AlertDescription>{state.message}</AlertDescription>
@@ -172,9 +174,13 @@ export function ChangeRequestCreateForm({
 
             <div className="space-y-2">
               <Label htmlFor="comment">Comment</Label>
-              <Textarea
+              <VoiceTextarea
                 id="comment"
                 name="comment"
+                value={comment}
+                onValueChange={setComment}
+                onRecordingChange={setRecording}
+                disabled={pending}
                 placeholder="Describe the requested correction and why it's needed"
                 required
                 rows={4}
@@ -182,7 +188,7 @@ export function ChangeRequestCreateForm({
             </div>
 
             <div className="flex justify-end">
-              <SubmitButton idleLabel="Request a Change" pendingLabel="Submitting" />
+              <SubmitButton disabled={recording} idleLabel="Request a Change" pendingLabel="Submitting" />
             </div>
           </form>
         </CardContent>

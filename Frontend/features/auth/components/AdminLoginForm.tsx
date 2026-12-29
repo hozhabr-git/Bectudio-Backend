@@ -100,7 +100,7 @@ export function AdminLoginForm({
               <span className="bg-card px-2 text-muted-foreground">{t("auth.or")}</span>
             </div>
           </div>
-          <form className="space-y-4" onSubmit={onSubmit}>
+          <form method="post" className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-2">
               <Label htmlFor="admin-email">{t("auth.email")}</Label>
               <Input
@@ -117,7 +117,7 @@ export function AdminLoginForm({
               <Input
                 autoComplete="current-password"
                 id="admin-password"
-                minLength={12}
+                minLength={6}
                 name="password"
                 required
                 type="password"

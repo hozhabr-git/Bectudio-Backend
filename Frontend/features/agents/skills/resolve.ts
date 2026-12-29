@@ -1,4 +1,6 @@
 import "server-only";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { studioVisible } from "@/features/agents/studio-visibility";
 
 import { shownSkillName, skillsPrefixedName } from "@/features/admin/skill-lines/zip-skills";
 import { catalogAgentDefinitionForKey } from "@/features/agents/catalog/schema";
@@ -177,7 +179,8 @@ export async function listAssignedVipSkills(brandId: string) {
 }
 
 export async function listBrandChatSkills(brandId: string) {
-  return listAssignedVipSkills(brandId);
+  const [skills, visibility] = await Promise.all([listAssignedVipSkills(brandId), getStudioVisibility(brandId)]);
+  return skills.filter(skill => studioVisible(visibility, skill.key));
 }
 
 async function pluginKeyForSkill(agentKey: string) {
@@ -195,7 +198,8 @@ async function pluginKeyForSkill(agentKey: string) {
 }
 
 async function pluginSkillsForBrand(brandId: string, vipSkillKey?: string | null) {
-  const assigned = await listAssignedVipSkills(brandId);
+  const visibility = await getStudioVisibility(brandId);
+  const assigned = (await listAssignedVipSkills(brandId)).filter(skill => studioVisible(visibility, skill.key));
   const current = vipSkillKey
     ? assigned.find((skill) => skill.key === vipSkillKey)
     : undefined;
@@ -230,7 +234,7 @@ async function pluginSkillsForBrand(brandId: string, vipSkillKey?: string | null
   )) {
     grouped.set(skill.key, skill);
   }
-  return [...grouped.values()];
+  return [...grouped.values()].filter(skill => studioVisible(visibility, skill.key));
 }
 
 function mapVipSkillRows(

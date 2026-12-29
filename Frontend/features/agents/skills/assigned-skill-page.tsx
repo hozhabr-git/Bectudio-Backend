@@ -1,3 +1,5 @@
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { studioVisible } from "@/features/agents/studio-visibility";
 import { redirect } from "next/navigation";
 
 import { SetBreadcrumbLabels } from "@/components/app/breadcrumb-labels";
@@ -62,6 +64,7 @@ export async function AssignedVipSkillChat({
   if (!skill || !access.brandName || !access.brandId) {
     redirect(ROUTES.home);
   }
+  if (!studioVisible(await getStudioVisibility(access.brandId), skill.key)) redirect(ROUTES.home);
   if (surface === "agent" && skill.studio) {
     redirect(studioPath(skill.slug));
   }
@@ -78,6 +81,7 @@ export async function AssignedVipSkillChat({
   const runtimeDetail = await getAgentCatalogDetail({
     profileId,
     agentKey: catalogAgentSlugForKey(runtimeKey),
+    includeHiddenRuntime: true,
   });
   const definition = catalogAgentDefinitionForKey(runtimeKey);
   const agent: AgentCatalogItem = {
@@ -96,7 +100,7 @@ export async function AssignedVipSkillChat({
     stateMessage: "This VIP skill is active for the brand.",
     activatedAt: runtimeDetail?.agent.activatedAt ?? null,
   };
-  const canRun = Boolean(agent.agentId);
+  const canRun = Boolean(agent.agentId) && runtimeDetail?.agent.displayState !== "SUSPENDED";
   const [runHistory, generatedMediaPage, defaults] =
     canRun && agent.agentId
       ? await Promise.all([

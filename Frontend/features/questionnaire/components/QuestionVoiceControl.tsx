@@ -19,15 +19,21 @@ let activeStop: (() => void) | null = null;
 
 export function QuestionVoiceControl({
   disabled = false,
+  startLabel,
   onPartialTranscript,
   onTranscript,
   onStart,
   onActiveChange,
+  onTranscribingChange,
+  useLiveNoteTranscript,
 }: {
   disabled?: boolean;
+  startLabel?: string;
   onPartialTranscript?: (text: string) => void;
   onTranscript: (text: string) => void;
   onStart?: () => void;
+  onTranscribingChange?: (active: boolean) => void;
+  useLiveNoteTranscript?: boolean;
   preferLiveBrowser?: boolean;
   onActiveChange?: (active: boolean) => void;
 }) {
@@ -39,7 +45,8 @@ export function QuestionVoiceControl({
 
   useEffect(() => {
     onActiveChange?.(phase !== "idle");
-  }, [phase, onActiveChange]);
+    onTranscribingChange?.(phase === "transcribing");
+  }, [phase, onActiveChange, onTranscribingChange]);
 
   const stopCurrent = useCallback(() => {
     runIdRef.current += 1;
@@ -98,6 +105,7 @@ export function QuestionVoiceControl({
           status.sttReady === false);
       const handle = await startListening({
         preferBrowser,
+        useLiveNoteTranscript,
         onPartial: (text) => {
           if (runId === runIdRef.current) { setError(""); onPartialTranscript?.(text); }
         },
@@ -139,7 +147,7 @@ export function QuestionVoiceControl({
   const label =
     phase === "listening"
       ? t("voice.stopAnswer")
-      : t("questionnaire.voiceForQuestion");
+      : (startLabel ?? t("questionnaire.voiceForQuestion"));
   const statusLabel =
     phase === "listening"
       ? t("voice.listening")

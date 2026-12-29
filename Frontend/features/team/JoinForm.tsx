@@ -82,7 +82,7 @@ export function JoinForm() {
         <Input
           autoComplete="new-password"
           id="join-password"
-          minLength={12}
+          minLength={6}
           onChange={(event) => setPassword(event.target.value)}
           required
           type="password"

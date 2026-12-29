@@ -44,7 +44,10 @@ export class AuthController {
     return this.auth.loginWithGoogle(dto);
   }
 
+  // One page can validate its session in middleware and server components.
+  // Keep this inexpensive authenticated read separate from login attempts.
   @Get('me')
+  @Throttle({ default: { limit: 600, ttl: 60000 } })
   @ApiBearerAuth()
   me(@CurrentUser() user: User) {
     return user;

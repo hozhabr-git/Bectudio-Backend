@@ -85,7 +85,7 @@ export function AddBrandMemberForm({
           <Input
             autoComplete="new-password"
             id={`member-password-${defaultBrainId}`}
-            minLength={8}
+            minLength={6}
             name="password"
             required
             type="password"

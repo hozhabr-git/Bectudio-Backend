@@ -100,21 +100,10 @@ function workspace(
 }
 
 describe("Agent catalog rules", () => {
-  it("hides selected agents from customer navigation", () => {
-    expect(isCustomerAgentVisible("IMAGE_GENERATOR")).toBe(true);
-    expect(isCustomerAgentVisible("BRAND_DIGITAL_ACTIVATION")).toBe(false);
-    expect(isCustomerAgentVisible("AVATAR")).toBe(false);
-    expect(isCustomerAgentVisible("DETAIL_DESIGN")).toBe(false);
-    expect(isCustomerAgentVisible("SECURE_CHAT")).toBe(false);
-    expect(isCustomerAgentVisible("BEXLOGIX")).toBe(false);
-    expect(isCustomerAgentVisible("STORY_TELLER")).toBe(false);
-    expect(
-      isCustomerAgentVisible(
-        "CUSTOM_VIP_SKILL",
-        "Story Teller",
-        "custom-story-skill",
-      ),
-    ).toBe(false);
+  it("does not hide studios using a hard-coded name blacklist", () => {
+    for (const key of ["IMAGE_GENERATOR", "STORY_TELLER", "SECURE_CHAT", "BEXLOGIX"]) expect(isCustomerAgentVisible(key)).toBe(true);
+    expect(isCustomerAgentVisible("CUSTOM", "Story Teller")).toBe(true);
+    expect(isCustomerAgentVisible("")).toBe(false);
   });
 
   it("normalizes catalog keys from route params and form values", () => {
@@ -158,6 +147,7 @@ describe("Agent catalog rules", () => {
 
   it("allows Owner and Executive Manager activation only", () => {
     expect(canActivateAgentRole("OWNER")).toBe(true);
+    expect(canActivateAgentRole("brand_owner")).toBe(true);
     expect(canActivateAgentRole("EXECUTIVE_MANAGER")).toBe(true);
     expect(canActivateAgentRole("BRAND_SPECIALIST")).toBe(false);
     expect(canActivateAgentRole(null)).toBe(false);
@@ -169,7 +159,7 @@ describe("Agent catalog rules", () => {
         entitlementStatus: null,
         brainReady: true,
       }).displayState,
-    ).toBe("LOCKED_BY_PLAN");
+    ).toBe("ACTIVE");
     expect(
       deriveAgentDisplayState({
         entitlementStatus: "LOCKED_BY_BRAIN",

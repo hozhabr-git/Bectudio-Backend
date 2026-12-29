@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DownloadIcon, XIcon } from "lucide-react";
+import { DownloadIcon, CheckIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/locale-provider";
@@ -73,26 +73,28 @@ export function PwaInstallButton() {
     setHelp(isIos ? t("pwa.iosHelp") : t("pwa.browserHelp"));
   }
 
-  if (installed) return null;
-
   return (
-    <div className="flex w-full flex-col items-center gap-1 md:hidden">
+    <div className="relative flex w-full max-w-sm shrink-0 items-center justify-center md:w-auto">
       <Button
-        className="min-h-11 cursor-pointer rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary"
-        disabled={pending}
+        aria-label={`${t(installed ? "pwa.installed" : "pwa.download")} bextudio`}
+        className="min-h-12 w-full cursor-pointer gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-5 text-sm font-semibold text-primary shadow-[0_4px_18px_-6px_rgba(84,46,145,0.3),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-xl transition-colors hover:border-primary/40 hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-80 md:w-auto"
+        disabled={pending || installed}
         onClick={() => void install()}
         size="sm"
         type="button"
         variant="default"
       >
-        <DownloadIcon className="size-3.5" />
-        {t("pwa.download")}
+        <span className="flex size-7 items-center justify-center rounded-full bg-white/60 shadow-sm" aria-hidden="true">
+          {installed ? <CheckIcon className="size-4" /> : <DownloadIcon className="size-4" />}
+        </span>
+        {t(installed ? "pwa.installed" : "pwa.download")}
+        <bdi className="text-xs font-bold" dir="ltr">bextudio</bdi>
       </Button>
       {help ? (
-        <div role="status" className="flex w-full items-center justify-center gap-1 rounded-md bg-muted px-2 py-1 text-center text-xs text-muted-foreground">
+        <div role="status" className="absolute top-full start-1/2 z-50 mt-2 flex w-[min(20rem,90vw)] -translate-x-1/2 items-start gap-3 rounded-2xl border border-primary/15 bg-background/95 p-4 text-start text-sm leading-7 text-foreground shadow-xl backdrop-blur-xl rtl:translate-x-1/2 md:start-0 md:translate-x-0 rtl:md:translate-x-0">
           <span>{help}</span>
           <button
-            aria-label="Close"
+            aria-label={t("pwa.close")}
             className="shrink-0 rounded p-0.5 hover:bg-background"
             onClick={() => setHelp("")}
             type="button"

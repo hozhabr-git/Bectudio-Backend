@@ -1,10 +1,10 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { QUESTION_SECTIONS, QUESTIONS } from '../../database/seed/brain95';
+import { QUESTIONS } from '../../database/seed/brain95';
 
-const currentSections = () => ({ key: In(QUESTION_SECTIONS.map(section => section.key)) });
-const currentQuestions = () => ({ key: In(QUESTIONS.map(question => question.key)) });
+export const questionKeys = (session: IntakeSessionEntity) => session.questionKeys ?? QUESTIONS.map(question => question.key);
+const currentQuestions = (session: IntakeSessionEntity) => ({ key: In(questionKeys(session)) });
 import { BrandMembershipEntity } from '../../database/brand.entity';
 import { QuestionEntity, QuestionSectionEntity } from '../../database/catalog.entity';
 import { IntakeAnswerEntity, IntakeSessionEntity } from '../../database/intake.entity';
@@ -27,8 +27,8 @@ export class IntakeService {
 
   async page(brandId: string) {
     const session = await this.ensureSession(brandId);
-    const sections = await this.sections.find({ where: currentSections(), order: { orderIndex: 'ASC' } });
-    const questions = await this.questions.find({ where: currentQuestions(), order: { orderIndex: 'ASC' } });
+    const questions = await this.questions.find({ where: currentQuestions(session), order: { orderIndex: 'ASC' } });
+    const sections = await this.sections.find({ where: { id: In([...new Set(questions.map(q => q.sectionId))]) }, order: { orderIndex: 'ASC' } });
     const saved = await this.answers.find({ where: { sessionId: session.id } });
     const answers: Record<string, string> = {};
     for (const answer of saved) {
@@ -64,8 +64,8 @@ export class IntakeService {
 
   async workspace(brandId: string) {
     const session = await this.ensureSession(brandId);
-    const sections = await this.sections.find({ where: currentSections(), order: { orderIndex: 'ASC' } });
-    const questions = await this.questions.find({ where: currentQuestions() });
+    const questions = await this.questions.find({ where: currentQuestions(session) });
+    const sections = await this.sections.find({ where: { id: In([...new Set(questions.map(q => q.sectionId))]) }, order: { orderIndex: 'ASC' } });
     const saved = await this.answers.find({ where: { sessionId: session.id } });
     const filled = new Set(saved.filter((answer) => answerText(answer.value)).map((answer) => answer.questionId));
     return {
@@ -89,11 +89,11 @@ export class IntakeService {
     const section = await this.sections
       .createQueryBuilder('section')
       .where('LOWER(section.key) = LOWER(:key)', { key: sectionKey })
-      .andWhere('section.key IN (:...keys)', { keys: QUESTION_SECTIONS.map(section => section.key) })
+      .andWhere('section.id IN (SELECT section_id FROM questions WHERE key IN (:...keys))', { keys: questionKeys(session) })
       .getOne();
     if (!section) throw new NotFoundException('Resource not found');
     const questions = await this.questions.find({
-      where: { sectionId: section.id, ...currentQuestions() },
+      where: { sectionId: section.id, ...currentQuestions(session) },
       order: { orderIndex: 'ASC' },
     });
     const saved = questions.length
@@ -122,23 +122,20 @@ export class IntakeService {
   async save(brandId: string, userId: string, dto: SaveIntakeAnswerDto) {
     await this.assertCanEdit(brandId, userId);
     const session = await this.ensureSession(brandId);
-    this.assertEditable(session);
-    const question = await this.questions.findOne({ where: { id: dto.questionId, ...currentQuestions() } });
-    if (!question) throw new NotFoundException('Resource not found');
     const text = dto.value.trim();
-    let answer = await this.answers.findOne({ where: { sessionId: session.id, questionId: question.id } });
-    if (!answer) {
-      answer = this.answers.create({
-        sessionId: session.id,
-        questionId: question.id,
-        value: { text },
-        updatedBy: userId,
-      });
-    } else {
+    const question = await this.questions.findOne({ where: { id: dto.questionId, ...currentQuestions(session) } });
+    if (!question) throw new NotFoundException('Resource not found');
+    await this.sessions.manager.transaction(async manager => {
+      const current = await manager.findOneOrFail(IntakeSessionEntity, { where: { id: session.id, brandId }, lock: { mode: 'pessimistic_write' } });
+      let answer = await manager.findOne(IntakeAnswerEntity, { where: { sessionId: current.id, questionId: question.id } });
+      if (dto.expectedText !== undefined && answerText(answer?.value) !== dto.expectedText.trim())
+        throw new ConflictException('This answer changed while you were editing. Reload before saving.');
+      if (!answer) answer = manager.create(IntakeAnswerEntity, { sessionId: current.id, questionId: question.id });
+      // Explicit manual edits become the new baseline and detach old note contributions.
       answer.value = { text };
       answer.updatedBy = userId;
-    }
-    await this.answers.save(answer);
+      await manager.save(answer);
+    });
     const completionPercent = await this.refreshCompletion(session);
     return { questionId: question.id, value: text, completionPercent };
   }
@@ -152,9 +149,8 @@ export class IntakeService {
       const current = await manager.findOneOrFail(IntakeSessionEntity, {
         where: { id: session.id, brandId }, lock: { mode: 'pessimistic_write' },
       });
-      this.assertEditable(current);
       const questions = await manager.find(QuestionEntity, {
-        where: { ...currentQuestions(), id: In(dto.questionIds) },
+        where: { ...currentQuestions(session), id: In(dto.questionIds) },
       });
       if (questions.length !== dto.questionIds.length) throw new NotFoundException('Question not found');
       for (const question of questions) {
@@ -207,20 +203,20 @@ export class IntakeService {
   }
 
   private async refreshCompletion(session: IntakeSessionEntity) {
-    const total = await this.questions.count({ where: currentQuestions() });
+    const total = await this.questions.count({ where: currentQuestions(session) });
     const filled = total
       ? await this.answers
           .createQueryBuilder('answer')
           .innerJoin(QuestionEntity, 'question', 'question.id = answer.questionId')
           .where('answer.sessionId = :sessionId', { sessionId: session.id })
-          .andWhere('question.key IN (:...keys)', { keys: QUESTIONS.map(question => question.key) })
+          .andWhere('question.key IN (:...keys)', { keys: questionKeys(session) })
           .andWhere(`COALESCE(answer.value ->> 'text', '') <> ''`)
           .getCount()
       : 0;
     const completionPercent = total ? Math.round((filled / total) * 100) : 0;
     if (session.completionPercent !== completionPercent) {
       session.completionPercent = completionPercent;
-      await this.sessions.save(session);
+      await this.sessions.update(session.id, { completionPercent });
     }
     return completionPercent;
   }

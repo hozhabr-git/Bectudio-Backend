@@ -1,0 +1,24 @@
+{
+  "bextudio-nazari": {
+    "nazari-web": [1536, 2],
+    "nazari-backend": [512, 1],
+    "nazari-db": [768, 1.5]
+  },
+  "bextudio": {
+    "web": [1536, 2],
+    "nginx": [256, 1],
+    "storage": [768, 1],
+    "functions": [768, 1],
+    "realtime": [768, 1],
+    "meta": [512, 1],
+    "auth": [256, 1],
+    "supavisor": [768, 1],
+    "rest": [512, 1],
+    "api-gw": [512, 1],
+    "db": [1536, 2],
+    "redis": [256, 1],
+    "studio": [768, 1],
+    "minio": [1024, 1.5],
+    "imgproxy": [512, 1]
+  }
+}

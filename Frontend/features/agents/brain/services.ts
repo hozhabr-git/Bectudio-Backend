@@ -89,7 +89,7 @@ async function insertAgentRun({
         text_direction: outputLanguage.textDirection,
         locale_source: outputLanguage.source,
       },
-      provider: brandBrainProvider,
+      provider: model.includes("/") ? "OPENROUTER" : brandBrainProvider,
       model,
       retrieved_sources: retrievedSources,
       cost: null,
@@ -285,10 +285,12 @@ export async function prepareBrandBrainStream({
   profile,
   prompt,
   history,
+  retrievalQuery,
 }: {
   profile: UserProfile;
   prompt: string;
   history: BrandBrainChatMessage[];
+  retrievalQuery?: string;
 }): Promise<BrandBrainStreamPlan> {
   const workspace = await getBrandBrainWorkspace(profile.id);
   const { access, agent, readiness } = workspace;
@@ -308,7 +310,7 @@ export async function prepareBrandBrainStream({
   const knowledge = useFileSearch
     ? await searchOpenAIBrandKnowledge({
         brandId: access.brandId,
-        query: prompt,
+        query: retrievalQuery ?? prompt,
         topK: 8,
       })
     : { context: "", retrievedSources: [] as BrandBrainRetrievedSource[] };

@@ -5,6 +5,7 @@ import "generative-loaders/styles.css";
 import "./globals.css";
 
 import { AppTheme } from "@/components/layout/AppTheme";
+import { PwaInstallButton } from "@/components/app/PwaInstallButton";
 import { StaleDeploymentGuard } from "@/components/stale-deployment-guard";
 import { localeDir } from "@/lib/i18n/config";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
@@ -119,6 +120,12 @@ export default async function RootLayout({
         <LocaleProvider locale={locale}>
           <AppTheme>
             <StaleDeploymentGuard />
+            <header
+              data-pwa-install-banner
+              className="relative z-40 flex w-full justify-center border-b border-primary/15 bg-background/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden"
+            >
+              <PwaInstallButton />
+            </header>
             {children}
           </AppTheme>
         </LocaleProvider>

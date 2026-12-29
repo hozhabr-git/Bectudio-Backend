@@ -41,6 +41,13 @@ describe("private brand media", () => {
     expect(response.headers.get("Content-Range")).toBe("bytes 1-2/4");
     expect(await response.text()).toBe("eb");
   });
+  it("serves imported metaverse images and seekable videos through the private route", async () => {
+    expect((await get("world-square")).headers.get("Content-Type")).toBe("image/webp");
+    const video = await get("world-tour", "bytes=0-2");
+    expect(video.status).toBe(206);
+    expect(video.headers.get("Content-Type")).toBe("video/mp4");
+    expect((await get("world-tour-poster")).headers.get("Content-Type")).toBe("image/webp");
+  });
   it("supports suffix ranges", async () => {
     const response = await get("cafe-story", "bytes=-2");
     expect(response.status).toBe(206);

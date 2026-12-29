@@ -109,5 +109,5 @@ export type BrandBrainRunSummary = {
 // or an error.
 export type BrandBrainStreamEvent =
   | { type: "delta"; text: string }
-  | { type: "done"; runId: string; sources: BrandBrainDisplaySource[] }
+  | { type: "done"; runId: string; sources: BrandBrainDisplaySource[]; model?: string; provider?: string }
   | { type: "error"; message: string };

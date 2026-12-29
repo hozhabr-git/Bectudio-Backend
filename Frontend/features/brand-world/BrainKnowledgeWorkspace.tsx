@@ -1,22 +1,22 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BrainAttachments } from "@/features/brain-attachments/BrainAttachments";
 import Image from "next/image";
-import Link from "next/link";
-import { Brain, MessageCircle, NotebookPen, Search, ArrowUpLeft, Check, Layers, ArrowRight, ArrowLeft } from "lucide-react";
+import { Brain, MessageCircle, NotebookPen, Search, Check, Layers, ArrowRight, ArrowLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { IntakePageData } from "@/features/questionnaire/types";
-import { questionnaireSectionPath } from "@/lib/routes";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { BrandVideoGallery } from "./BrandVideoGallery";
+import { BrainAnswerEditor } from "./BrainAnswerEditor";
 
 export function questionLayer(order: number) { return order <= 45 ? 1 : order <= 62 ? 2 : 3; }
 function answerText(value: unknown) { return value == null ? "" : Array.isArray(value) ? value.join("، ") : String(value); }
 const subscribeTab = (listener: () => void) => { window.addEventListener("hashchange", listener); return () => window.removeEventListener("hashchange", listener); };
-const readTab = () => ["notes", "chat"].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : "knowledge";
+const readTab = () => ["notes", "chat", "attachments"].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : "knowledge";
 
-export function BrainKnowledgeWorkspace({ brandName, data, chat, ownerNote }: {
-  brandName: string; data: IntakePageData | null; chat: ReactNode; ownerNote: ReactNode;
+export function BrainKnowledgeWorkspace({ brandName, data, chat, ownerNote, canEdit = false }: {
+  brandName: string; data: IntakePageData | null; chat: ReactNode; ownerNote: ReactNode; canEdit?: boolean;
 }) {
   const { locale } = useI18n();
   const fa = locale === "fa";
@@ -39,11 +39,11 @@ export function BrainKnowledgeWorkspace({ brandName, data, chat, ownerNote }: {
 
   return <div className="bw-page bw-brain-workspace">
     <section className="bw-brain-hero">
-      <div><span className="bw-eyebrow">bextudio / BRAND BRAIN</span><h1>{fa ? `هر چه ${brandName} را، ${brandName} می‌کند` : `Everything that makes ${brandName}, ${brandName}`}</h1><p>{fa ? `${number(questions.length)} خانهٔ دانش، از مخاطب و محصول تا جهان، تصویر و کلام. هر خانه به پاسخ ثبت‌شدهٔ همین برند متصل است.` : `${questions.length} knowledge cells, from audience and product to world, image and voice. Connected to this brand’s saved answers.`}</p><div className="bw-actions"><button className="bw-button" onClick={() => setTab("notes")}><NotebookPen size={17} />{fa ? "افزودن ملاحظات" : "Add considerations"}</button><span className="bw-count"><Check size={15} />{number(done)} / {number(questions.length)} {fa ? "پاسخ" : "answers"}</span></div></div>
+      <div><span className="bw-eyebrow">bextudio / BRAND BRAIN</span><h1>{fa ? `هر چه ${brandName} را، ${brandName} می‌کند` : `Everything that makes ${brandName}, ${brandName}`}</h1><p>{fa ? `${number(questions.length)} خانهٔ دانش، از مخاطب و محصول تا جهان، تصویر و کلام. هر خانه به پاسخ ثبت‌شدهٔ همین برند متصل است.` : `${questions.length} knowledge cells, from audience and product to world, image and voice. Connected to this brand’s saved answers.`}</p><div className="bw-actions"><button className="bw-button" onClick={() => setTab("notes")}><NotebookPen size={17} />{fa ? "افزودن ملاحظات" : "Add considerations"}</button><a className="bw-button secondary" href="#attachments">{fa ? "پیوست‌های مغز برند" : "Brain attachments"}</a><span className="bw-count"><Check size={15} />{number(done)} / {number(questions.length)} {fa ? "پاسخ" : "answers"}</span></div></div>
       <Image src="/brand-design/brain.webp" alt={fa ? "مغز مرکزی برند" : "Central brand brain"} width={900} height={860} priority />
     </section>
     <div className="bw-tabs" role="group" aria-label={fa ? "بخش‌های مغز برند" : "Brand brain sections"}>
-      {[{ id: "knowledge", title: fa ? "خانه‌های دانش" : "Knowledge", Icon: Brain }, { id: "chat", title: fa ? "گفتگو با مغز" : "Chat", Icon: MessageCircle }, { id: "notes", title: fa ? "ملاحظات صاحب برند" : "Owner considerations", Icon: NotebookPen }].map(({ id, title, Icon }) => <button id={`brain-tab-${id}`} aria-pressed={tab === id} aria-controls={`brain-panel-${id}`} key={id} onClick={() => setTab(id)}><Icon size={17} />{title}</button>)}
+      {[{ id: "knowledge", title: fa ? "خانه‌های دانش" : "Knowledge", Icon: Brain }, { id: "chat", title: fa ? "گفتگو با مغز" : "Chat", Icon: MessageCircle }, { id: "notes", title: fa ? "ملاحظات صاحب برند" : "Owner considerations", Icon: NotebookPen }, { id: "attachments", title: fa ? "پیوست‌ها" : "Attachments", Icon: Layers }].map(({ id, title, Icon }) => <button id={`brain-tab-${id}`} aria-pressed={tab === id} aria-controls={`brain-panel-${id}`} key={id} onClick={() => setTab(id)}><Icon size={17} />{title}</button>)}
     </div>
     <section id="brain-panel-knowledge" aria-labelledby="brain-tab-knowledge" hidden={tab !== "knowledge"}>
       <section className="bw-number-wall bw-paper"><div className="bw-wall-heading"><h2>{fa ? "هر خانه، یک مؤلفه" : "One cell, one component"}</h2><label><input type="checkbox" checked={onlyEmpty} onChange={event => setOnlyEmpty(event.target.checked)} />{fa ? "فقط خانه‌های بدون پاسخ" : "Only unanswered cells"}</label></div><div className="bw-cell-numbers">{questions.map(q => <button key={q.id} className={`bw-cell-number bw-tone-${q.layer} ${q.answer.trim() ? "answered" : "unanswered"} ${filtered.includes(q) ? "" : "dimmed"}`} title={q.questionText} aria-label={`${fa ? "خانه" : "Cell"} ${number(q.orderIndex)}: ${q.questionText}`} onClick={() => setSelectedId(q.id)}>{number(q.orderIndex)}</button>)}</div><p>{fa ? "روی هر شماره بزنید تا سؤال، پاسخ و خانه‌های مرتبط را ببینید." : "Select a number to read its question, answer and related cells."}</p></section>
@@ -61,11 +61,12 @@ export function BrainKnowledgeWorkspace({ brandName, data, chat, ownerNote }: {
       })}
       {!filtered.length && <div className="bw-paper bw-empty">{fa ? "موردی پیدا نشد. فیلترها یا متن جست‌وجو را تغییر دهید." : "No results. Try changing your search or filters."}</div>}
     </section>
+    {tab === "attachments" && data && <section id="brain-panel-attachments" aria-labelledby="brain-tab-attachments" className="bw-paper"><BrainAttachments brandId={data.session.brandId} canEdit={canEdit} /></section>}
     <section id="brain-panel-chat" aria-labelledby="brain-tab-chat" hidden={tab !== "chat"}>{chat}</section>
-    <section id="brain-panel-notes" aria-labelledby="brain-tab-notes" hidden={tab !== "notes"} className="bw-paper bw-note-panel"><span className="bw-eyebrow">OWNER’S NOTES</span><h2>{fa ? "ملاحظات صاحب برند در فرآیند" : "Brand owner considerations"}</h2><p>{fa ? "نکات تازه را بنویسید یا با میکروفون بگویید؛ سپس آن‌ها را به سؤال‌های مرتبط اضافه کنید." : "Type or dictate new notes, then add them to the related questions."}</p>{ownerNote}</section>
+    <section id="brain-panel-notes" aria-labelledby="brain-tab-notes" hidden={tab !== "notes"} className="bw-paper bw-note-panel"><span className="bw-eyebrow">OWNER’S NOTES</span><h2>{fa ? "ملاحظات صاحب برند در فرآیند" : "Brand owner considerations"}</h2><p>{fa ? "نکات تازه را بنویسید، با میکروفون بگویید یا پیوست کنید؛ سؤال‌های مرتبط خودکار شناسایی و تغییرات در تاریخچه ذخیره می‌شوند." : "Type, dictate or attach new notes. Related questions are detected automatically and changes are saved in history."}</p>{ownerNote}</section>
     <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelectedId(null); }}><DialogContent className="bw-answer-sheet max-h-[92dvh] overflow-y-auto sm:max-w-6xl" dir={fa ? "rtl" : "ltr"}>
       <div className="bw-sheet-heading"><span>{selected ? number(selected.orderIndex) : ""}</span><div><DialogDescription>{selected?.sectionTitle} · {brandName}</DialogDescription><DialogTitle>{selected?.questionText}</DialogTitle></div></div>
-      <div className="bw-sheet-columns"><div><div className="bw-full-answer">{selected?.answer || (fa ? "هنوز پاسخی ثبت نشده است." : "No answer yet.")}</div>{selected && <Link className="bw-button" href={`${questionnaireSectionPath(selected.sectionKey)}#question-card-${selected.id}`}>{fa ? "ویرایش / تکمیل پاسخ" : "Edit / complete answer"}<ArrowUpLeft size={17} /></Link>}</div><nav aria-label={fa ? "خانه‌های همین فصل" : "Cells in this chapter"}><h3>{fa ? "در همین فصل" : "In this chapter"}</h3>{questions.filter(q => q.sectionKey === selected?.sectionKey).map(q => <button key={q.id} aria-current={q.id === selectedId ? "true" : undefined} onClick={() => setSelectedId(q.id)}><span>{number(q.orderIndex)}</span>{q.questionText}</button>)}</nav></div>
+      <div className="bw-sheet-columns"><div>{selected && data && <BrainAnswerEditor canEdit={canEdit} key={selected.id} question={selected} session={data.session} value={data.answers[selected.id] ?? null} />}</div><nav aria-label={fa ? "خانه‌های همین فصل" : "Cells in this chapter"}><h3>{fa ? "در همین فصل" : "Cells in this chapter"}</h3>{questions.filter(q => q.sectionKey === selected?.sectionKey).map(q => <button key={q.id} aria-current={q.id === selectedId ? "true" : undefined} onClick={() => setSelectedId(q.id)}><span>{number(q.orderIndex)}</span>{q.questionText}</button>)}</nav></div>
       <div className="bw-sheet-paging"><button disabled={selectedIndex <= 0} onClick={() => setSelectedId(questions[selectedIndex - 1]?.id ?? null)}><ArrowRight size={17} />{fa ? "خانهٔ قبلی" : "Previous cell"}</button><button disabled={selectedIndex >= questions.length - 1} onClick={() => setSelectedId(questions[selectedIndex + 1]?.id ?? null)}>{fa ? "خانهٔ بعدی" : "Next cell"}<ArrowLeft size={17} /></button></div>
       {relatedCategory && <BrandVideoGallery key={selectedId} brandName={brandName} category={relatedCategory} />}
     </DialogContent></Dialog>

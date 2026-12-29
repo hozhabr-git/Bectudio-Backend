@@ -36,14 +36,28 @@ export async function setUserAgentAccessAction(formData: FormData) {
   const token = (await cookies()).get(ACCESS_COOKIE)?.value ?? null;
   if (!token) return;
 
-  await backendFetch(`admin/brands/${brandId}/agent-access`, {
+  const result = await backendFetch(`admin/brands/${brandId}/agent-access`, {
     method: "PATCH",
     token,
     body: JSON.stringify({ userId, agentId, agentKey, isEnabled }),
   });
+  if (!result.ok) throw new Error(result.message || "Could not update access.");
 
   revalidatePath(ADMIN_PATH);
   revalidatePath("/agents");
   revalidatePath("/home", "layout");
   revalidatePath("/campaign-studio", "layout");
+}
+
+export async function setBrandStudioVisibility(input: { brandId: string; key: string; visible: boolean }) {
+  await requirePlatformOwner(ADMIN_PATH);
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (!token) return { error: "Sign in again." };
+  const result = await backendFetch(`admin/brands/${input.brandId}/agent-access/studios`, {
+    method: "PATCH", token, body: JSON.stringify({ key: input.key, visible: input.visible }),
+  });
+  if (!result.ok) return { error: result.message || "Could not save studio settings." };
+  revalidatePath(ADMIN_PATH);
+  revalidatePath("/", "layout");
+  return { error: null };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useStaleDeploymentReload } from "@/components/stale-deployment-guard";
+import { isStaleDeploymentError } from "@/lib/navigation/stale-deployment";
 import { Button } from "@/components/ui/button";
 
 // Catches render errors in the root layout itself — the one place app/error.tsx
@@ -47,7 +48,7 @@ export default function GlobalError({
             contact the Bextudio team if the problem persists.
           </p>
           <Button
-            onClick={() => reset()}
+            onClick={() => isStaleDeploymentError(error) ? window.location.reload() : reset()}
             style={{
               background: "#0891b2",
               border: "none",

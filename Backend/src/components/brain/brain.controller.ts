@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { User } from '../../contracts';
 import { CurrentUser, SuperAdmin } from '../../common/auth.decorators';
 import { BrandAccessGuard } from '../brands/brand-access.guard';
-import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto } from './brain.dto';
+import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto, SetStudioVisibilityDto } from './brain.dto';
 import { BrainService } from './brain.service';
 
 @ApiTags('Admin')
@@ -72,6 +72,11 @@ export class CatalogController {
 export class BrandCatalogController {
   constructor(private readonly brain: BrainService) {}
 
+  @Get('studio-visibility')
+  studios(@Param('brandId', ParseUUIDPipe) brandId: string) {
+    return this.brain.studioVisibility(brandId);
+  }
+
   @Get('agent-entitlements')
   entitlements(@Param('brandId', ParseUUIDPipe) brandId: string) {
     return this.brain.listAgentEntitlements(brandId);
@@ -89,6 +94,11 @@ export class BrandCatalogController {
 @Controller('admin/brands/:brandId/agent-access')
 export class AdminAgentAccessController {
   constructor(private readonly brain: BrainService) {}
+
+  @Patch('studios')
+  studios(@Param('brandId', ParseUUIDPipe) brandId: string, @Body() dto: SetStudioVisibilityDto) {
+    return this.brain.setStudioVisibility(brandId, dto);
+  }
 
   @Get()
   list(@Param('brandId', ParseUUIDPipe) brandId: string) {

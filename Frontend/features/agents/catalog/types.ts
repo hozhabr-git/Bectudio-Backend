@@ -1,3 +1,5 @@
+import type { StudioVisibility } from "@/features/agents/studio-visibility";
+
 export type CatalogAgentKey =
   | "STORY_TELLER"
   | "IMAGE_GENERATOR"
@@ -41,6 +43,7 @@ export type AgentCatalogWorkspace = {
   access: AgentCatalogAccess;
   brainReady: boolean;
   brainReadinessMessage: string;
+  studioVisibility?: StudioVisibility;
   standaloneVipAgentKeys?: string[];
   vipSkills?: Array<{
     key: string;
@@ -58,4 +61,3 @@ export type AgentActivationFormState = {
   message: string;
   agentKey?: CatalogAgentKey;
 };
-

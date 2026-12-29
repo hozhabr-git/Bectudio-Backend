@@ -1,3 +1,7 @@
+import { BrainAttachments1700000000015 } from './migrations/1700000000015-BrainAttachments';
+import { BrandStudioVisibility1700000000014 } from './migrations/1700000000014-BrandStudioVisibility';
+import { OwnerCommands1700000000013 } from './migrations/1700000000013-OwnerCommands';
+import { OwnerNoteHistory1700000000012 } from './migrations/1700000000012-OwnerNoteHistory';
 import 'reflect-metadata';
 import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
@@ -91,6 +95,10 @@ export default new DataSource({
     BrainCanvas1700000000009,
     AgentAccess1700000000010,
     BrandOwnerNote1700000000011,
+    OwnerNoteHistory1700000000012,
+    OwnerCommands1700000000013,
+    BrandStudioVisibility1700000000014,
+    BrainAttachments1700000000015,
   ],
   synchronize: false,
 });

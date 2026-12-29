@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getCurrentUser, getUserProfileByAuthUserId } from "@/features/auth/queries";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
-import { isNazariBrand, nazariMedia, nazariVideos } from "@/features/brand-world/catalog";
+import { isNazariBrand, nazariMedia, nazariVideos, nazariWorldImages } from "@/features/brand-world/catalog";
 
 export const runtime = "nodejs";
 export async function GET(request: Request, { params }: { params: Promise<{ asset: string }> }) {
@@ -17,6 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
   const { asset } = await params;
   const media = [
     ...nazariMedia.map(item => ({ id: item.id, file: item.file, type: "image/webp" })),
+    ...nazariWorldImages.map(item => ({ id: item.id, file: item.file, type: "image/webp" })),
     ...nazariVideos.flatMap(item => [{ id: item.id, file: item.file, type: "video/mp4" }, { id: `${item.id}-poster`, file: item.poster, type: "image/webp" }]),
   ].find(item => item.id === asset);
   if (!media) return new Response(null, { status: 404 });

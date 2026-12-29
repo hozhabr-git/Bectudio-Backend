@@ -128,8 +128,8 @@ export function validateAddBrandMemberFormData(formData: FormData): {
   if (!memberEmailPattern.test(email)) {
     return { data: null, error: "Enter a valid email address." };
   }
-  if (password.length < 8) {
-    return { data: null, error: "Use a password with at least 8 characters." };
+  if (password.length < 6) {
+    return { data: null, error: "Use a password with at least 6 characters." };
   }
   if (!isMemberAssignment(assignmentValue)) {
     return { data: null, error: "Choose Brain, Project, or no assignment." };

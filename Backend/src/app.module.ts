@@ -121,6 +121,7 @@ import { HealthController } from './components/health/health.controller';
         });
         if (config.get('NODE_ENV') !== 'test') await ensureActivityDatabase(settings);
         return {
+          name: 'activity',
           type: 'postgres' as const,
           host: settings.host,
           port: settings.port,

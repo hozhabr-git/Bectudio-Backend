@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { SetBreadcrumbLabels } from "@/components/app/breadcrumb-labels";
 import { PageShell } from "@/components/ds/PageShell";
@@ -26,7 +25,6 @@ import {
   localizeAgentName,
 } from "@/features/agents/catalog/agent-copy";
 import { getI18n } from "@/lib/i18n/get-locale";
-import { ROUTES } from "@/lib/routes";
 import {
   configuredVideoModel,
   readDefaultVideoQuality,
@@ -65,9 +63,6 @@ export default async function AgentCatalogDetailPage({
     (skill) => skill.key,
   );
   const skillLine = vipSkillKeys.includes(detail.agent.key) ? "vip" : "general";
-  if (vipSkillKeys.length > 0 && skillLine !== "vip") {
-    redirect(ROUTES.home);
-  }
 
   const canRunAgent =
     detail.agent.displayState === "ACTIVE" && Boolean(detail.agent.agentId);

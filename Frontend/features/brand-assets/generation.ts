@@ -1,4 +1,5 @@
 import "server-only";
+import { getBrainImageReferences } from "@/features/brain-attachments/queries";
 
 import {
   extractHiggsfieldMentions,
@@ -271,7 +272,9 @@ export async function getBrandImageReferences({
       } satisfies BrandImageReference,
     ];
   });
-  return [...projectReferences, ...storageReferences].slice(0, 4);
+  const brainReferences = await getBrainImageReferences(brandId,prompt);
+  const names = new Set(brainReferences.map(reference=>reference.name.trim().toLowerCase()));
+  return [...brainReferences,...projectReferences,...storageReferences].filter((reference,index)=>index<brainReferences.length||!names.has(reference.name.trim().toLowerCase())).slice(0,4);
 }
 
 export function buildBrandImageReferenceInstructions(
@@ -439,11 +442,11 @@ export async function collectBrandVideoReferences({
         })}`,
       })),
   );
+  const brainReferences = await getBrainImageReferences(brandId, prompt);
+  const brainStills = brainReferences.map(reference => ({ id: reference.name, source: `data:${reference.mimeType};base64,${reference.base64}`, role: reference.role }));
+  const names = new Set(brainStills.map(still => still.id.trim().toLowerCase()));
   return {
-    stills: [
-      ...projectStills.map(({ id, source, role }) => ({ id, source, role })),
-      ...storageStills,
-    ].slice(0, 15),
+    stills: [...brainStills, ...projectStills.filter(still => !names.has(still.id.trim().toLowerCase())), ...storageStills.filter(still => !names.has(still.id.trim().toLowerCase()))].slice(0, 15),
   };
 }
 

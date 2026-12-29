@@ -28,9 +28,9 @@ export class CreateTeamMemberDto {
   @MaxLength(254)
   email!: string;
 
-  @ApiProperty({ minLength: 12 })
+  @ApiProperty({ minLength: 6 })
   @IsString()
-  @MinLength(12)
+  @MinLength(6)
   @MaxLength(128)
   password!: string;
 
@@ -99,9 +99,9 @@ export class AcceptInviteDto extends PreviewInviteDto {
   @MaxLength(100)
   name!: string;
 
-  @ApiProperty({ minLength: 12 })
+  @ApiProperty({ minLength: 6 })
   @IsString()
-  @MinLength(12)
+  @MinLength(6)
   @MaxLength(128)
   password!: string;
 }

@@ -1,4 +1,4 @@
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class SaveIntakeAnswerDto {
@@ -10,6 +10,11 @@ export class SaveIntakeAnswerDto {
   @IsString()
   @MaxLength(20000)
   value!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  expectedText?: string;
 }
 
 export class AppendIntakeNoteDto {

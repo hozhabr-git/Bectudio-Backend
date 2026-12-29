@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
 
 import { requireUserProfile } from "@/features/auth/queries";
@@ -6,6 +7,7 @@ import {
   getUsageFromOpenAIResponse,
   isLLMBrainConfigError,
   openBrandBrainStream,
+  toBrandBrainUserErrorMessage,
 } from "@/features/agents/brain/llm";
 import {
   toBrandBrainDisplaySources,
@@ -22,7 +24,6 @@ import { isBudgetExceededError } from "@/features/openrouter/usage";
 import { releaseRunUsageReservation } from "@/features/openrouter/usage";
 import { logServerError } from "@/lib/logging/server";
 import { createAgentOutputStreamSanitizer } from "@/lib/ai/agent-output";
-import { toOpenAIUserErrorMessage } from "@/lib/openai/errors";
 import {
   checkRequestRateLimit,
   RATE_LIMITED_MESSAGE,
@@ -75,7 +76,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: RATE_LIMITED_MESSAGE }, { status: 429 });
   }
 
-  const prompt = validation.prompt;
+  const attachment = z.object({ name: z.string().min(1).max(200), content: z.string().min(1).max(60000) }).nullable().optional().safeParse(payload.attachment);
+  if (!attachment.success) return NextResponse.json({ message: "Invalid attachment. Please import the file again." }, { status: 400 });
+  const prompt = attachment.data ? `${validation.prompt}\n\n<reference-file name=${JSON.stringify(attachment.data.name)}>\n${attachment.data.content}\n</reference-file>` : validation.prompt;
   const history = normalizeBrandBrainHistory(payload.history);
   const sessionId = typeof payload.sessionId === "string" && payload.sessionId.length > 0
     ? payload.sessionId
@@ -85,7 +88,7 @@ export async function POST(request: Request) {
   // surface as a normal HTTP status the client can show inline.
   let plan;
   try {
-    plan = await prepareBrandBrainStream({ profile, prompt, history });
+    plan = await prepareBrandBrainStream({ profile, prompt, history, retrievalQuery: validation.prompt });
   } catch (error) {
     if (
       isBudgetExceededError(error) ||
@@ -117,11 +120,12 @@ export async function POST(request: Request) {
       let promptTokens = 0;
       let completionTokens = 0;
       let responseId = "";
-      let completedResponse: unknown = null;
+      let stage = "provider";
       const outputSanitizer = createAgentOutputStreamSanitizer();
 
       try {
         const completion = await openBrandBrainStream({
+          brandId: plan.brandId,
           vectorStoreId: plan.vectorStoreId,
           model: plan.model,
           messages: plan.messages,
@@ -143,7 +147,6 @@ export async function POST(request: Request) {
           }
 
           if (event.type === "response.completed") {
-            completedResponse = event.response;
             responseId = event.response.id ?? responseId;
             const usage = getUsageFromOpenAIResponse(event.response);
             promptTokens = usage.promptTokens;
@@ -193,6 +196,7 @@ export async function POST(request: Request) {
         });
         const retrievedSources = plan.retrievedSources;
         const displaySources = toBrandBrainDisplaySources(retrievedSources);
+        stage = "persistence";
         const runId = await finalizeBrandBrainRun({
           profile,
           brandId: plan.brandId,
@@ -213,6 +217,8 @@ export async function POST(request: Request) {
             type: "done",
             runId,
             sources: displaySources,
+            model: plan.model,
+            provider: plan.model.includes("/") ? "OpenRouter" : "OpenAI",
           }),
         );
         controller.close();
@@ -220,11 +226,11 @@ export async function POST(request: Request) {
         await releaseRunUsageReservation(plan.reservation).catch(
           () => undefined,
         );
-        const providerMessage = toOpenAIUserErrorMessage(error);
+        const providerMessage = toBrandBrainUserErrorMessage(error, plan.model);
         logServerError({
           label: "[brand-brain] stream failed",
           error,
-          metadata: { profileId: profile.id },
+          metadata: { profileId: profile.id, model: plan.model, stage },
         });
         controller.enqueue(
           encodeEvent({

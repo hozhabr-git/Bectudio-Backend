@@ -1,4 +1,8 @@
 import "server-only";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { serviceStudios, type StudioVisibility } from "@/features/agents/studio-visibility";
+import { listAssignedVipSkills } from "@/features/agents/skills/resolve";
+import { localizeAgentName } from "@/features/agents/catalog/agent-copy";
 
 import { cookies } from "next/headers";
 
@@ -28,6 +32,8 @@ type OverrideRow = {
 };
 
 export type AdminAgentAccessWorkspace = {
+  studios: Array<{ key: string; name: string; fa: string; kind: string }>;
+  visibility: StudioVisibility;
   brands: BrandRow[];
   selectedBrand: BrandRow | null;
   agents: AgentRow[];
@@ -46,6 +52,7 @@ export async function getAdminAgentAccessWorkspace(
 ): Promise<AdminAgentAccessWorkspace> {
   const token = (await cookies()).get(ACCESS_COOKIE)?.value ?? null;
   const empty: AdminAgentAccessWorkspace = {
+    studios: [], visibility: {},
     brands: [],
     selectedBrand: null,
     agents: [],
@@ -78,6 +85,7 @@ export async function getAdminAgentAccessWorkspace(
 
   if (!selectedBrand) {
     return {
+      studios: [], visibility: {},
       brands,
       selectedBrand: null,
       agents,
@@ -87,12 +95,14 @@ export async function getAdminAgentAccessWorkspace(
     };
   }
 
-  const [teamResult, overrideResult] = await Promise.all([
+  const [teamResult, overrideResult, visibility, skills] = await Promise.all([
     backendFetch<TeamPayload>(`brands/${selectedBrand.id}/team`, {
       token,
       headers: { "X-Brand-Id": selectedBrand.id },
     }),
     backendFetch<OverrideRow[]>(`admin/brands/${selectedBrand.id}/agent-access`, { token }),
+    getStudioVisibility(selectedBrand.id),
+    listAssignedVipSkills(selectedBrand.id),
   ]);
 
   const members = (teamResult.ok ? teamResult.data?.members ?? [] : []).map((member) => ({
@@ -110,7 +120,11 @@ export async function getAdminAgentAccessWorkspace(
     {},
   );
 
+  const studios = new Map(agents.map(agent => [agent.key, { key: agent.key, name: agent.name, fa: localizeAgentName(agent.key, agent.name, "fa"), kind: "studio" }]));
+  for (const studio of serviceStudios) studios.set(studio.key, { ...studio, kind: "studio" });
+  for (const skill of skills) studios.set(skill.key, { key: skill.key, name: skill.name, fa: skill.name, kind: "skill" });
   return {
+    studios: [...studios.values()], visibility,
     brands,
     selectedBrand,
     agents,

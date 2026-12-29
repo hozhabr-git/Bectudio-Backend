@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+vi.mock("@/features/brain-attachments/queries", () => ({ listBrainAttachments: async () => [] }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "session-token" }) }) }));
 vi.mock("@/lib/backend/api", () => ({ ACCESS_COOKIE: "access", backendFetch: vi.fn() }));
 vi.mock("@/features/rag/openai-file-search", () => ({ searchOpenAIBrandKnowledge: vi.fn() }));

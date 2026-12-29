@@ -2210,7 +2210,7 @@ function AgentChatSession({
                   >
                     <button
                       className={cn(
-                        "min-w-0 flex-1 truncate px-1 py-1 text-left text-[13px] text-muted-foreground hover:text-foreground",
+                        "min-w-0 flex-1 truncate px-1 py-1 text-start text-[13px] text-muted-foreground hover:text-foreground",
                         active && "font-medium text-foreground",
                         rtl && "text-right",
                       )}
@@ -3815,12 +3815,13 @@ function ConversationTurn({
   onPickSuggestion?: (option: string) => void;
   onEditMessage?: (text: string) => void;
 }) {
+  const { locale } = useI18n();
   const mediaItems = [...(images ?? []), ...(videos ?? [])];
   const shownAnswer = answer ? visibleAgentAnswer(answer) : "";
   const shownPrompt = prompt ? visibleChatPrompt(prompt) : "";
   const attachmentImages = (userImages ?? []).filter((src) => src.trim());
-  const promptRtl = shownPrompt ? isRtlText(shownPrompt) : false;
-  const answerRtl = shownAnswer ? isRtlText(shownAnswer) : false;
+  const promptRtl = locale === "fa" || isRtlText(shownPrompt);
+  const answerRtl = locale === "fa" || isRtlText(shownAnswer);
   const hasFile = Boolean(fileHtml?.trim());
   const fileBodyInChat =
     hasFile && /<!doctype html|<html[\s>]/i.test(shownAnswer);
@@ -3860,7 +3861,7 @@ function ConversationTurn({
               </div>
             ) : null}
             {shownPrompt ? (
-              <p className="whitespace-pre-wrap text-justify">{shownPrompt}</p>
+              <p className="whitespace-pre-wrap text-start">{shownPrompt}</p>
             ) : null}
           </div>
           <div className="mt-0.5 flex w-full items-center justify-end gap-1">
@@ -3945,11 +3946,7 @@ function ConversationTurn({
                 ) : null}
                 {shownAnswer && !fileBodyInChat ? (
                   <MarkdownContent
-                    className={
-                      answerRtl
-                        ? "max-w-none text-right text-[15px] [&_li]:text-right [&_ol]:[direction:rtl] [&_p]:text-right [&_ul]:[direction:rtl] [&_li]:[direction:rtl]"
-                        : "max-w-none text-[15px] [&_li]:text-justify [&_p]:text-justify"
-                    }
+                    className="max-w-none text-[15px]"
                     markdown={shownAnswer}
                   />
                 ) : null}

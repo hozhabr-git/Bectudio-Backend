@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useStaleDeploymentReload } from "@/components/stale-deployment-guard";
+import { isStaleDeploymentError } from "@/lib/navigation/stale-deployment";
 import { Button } from "@/components/ui/button";
 
 export default function Error({
@@ -76,7 +77,7 @@ export default function Error({
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button
             className="w-full sm:w-auto"
-            onClick={reset}
+            onClick={() => isStaleDeploymentError(error) ? window.location.reload() : reset()}
             size="lg"
             type="button"
           >

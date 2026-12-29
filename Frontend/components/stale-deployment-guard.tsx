@@ -21,5 +21,8 @@ export function useStaleDeploymentReload(error: unknown) {
   useEffect(() => {
     if (!isStaleDeploymentError(error)) return;
     reloadOnceForStaleDeployment();
+    const retryOnline = () => { reloadOnceForStaleDeployment(); };
+    window.addEventListener("online", retryOnline);
+    return () => window.removeEventListener("online", retryOnline);
   }, [error]);
 }

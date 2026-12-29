@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "./VoiceTextarea";
 import { SubmitButton } from "@/features/auth/components/SubmitButton";
 import { createChangeRequestAction } from "@/features/change-requests/actions";
 import { initialCreateChangeRequestFormState } from "@/features/change-requests/schema";
@@ -34,8 +34,9 @@ export function QuestionnaireChangeRequestDialog({
   const [open, setOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [recording, setRecording] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
-  const [state, formAction] = useActionState(
+  const [state, formAction, pending] = useActionState(
     async (
       previousState: typeof initialCreateChangeRequestFormState,
       formData: FormData,
@@ -57,7 +58,7 @@ export function QuestionnaireChangeRequestDialog({
 
   return (
     <>
-      <Dialog onOpenChange={setOpen} open={open}>
+      <Dialog onOpenChange={next => { setOpen(next); if (!next) setRecording(false); }} open={open}>
         <DialogTrigger asChild>
           {triggerClassName ? (
             <button className={triggerClassName} type="button">
@@ -77,7 +78,7 @@ export function QuestionnaireChangeRequestDialog({
               {t("questionnaire.changeBody")}
             </DialogDescription>
           </DialogHeader>
-          <form action={formAction} className="grid gap-4">
+          <form action={formAction} className="grid gap-4" onSubmit={event => { if (recording) event.preventDefault(); }}>
             <input name="target_type" type="hidden" value="INTAKE_SECTION" />
             <input name="section_key" type="hidden" value={sectionKey} />
             <input name="question_target" type="hidden" value="" />
@@ -92,10 +93,12 @@ export function QuestionnaireChangeRequestDialog({
 
             <div className="space-y-2">
               <Label htmlFor="change-request-reason">{t("questionnaire.changeReason")}</Label>
-              <Textarea
+              <VoiceTextarea
                 id="change-request-reason"
                 name="reason"
-                onChange={(event) => setReason(event.target.value)}
+                onValueChange={setReason}
+                onRecordingChange={setRecording}
+                disabled={pending}
                 placeholder={t("questionnaire.changePlaceholder")}
                 required
                 value={reason}
@@ -104,7 +107,7 @@ export function QuestionnaireChangeRequestDialog({
 
             <div className="flex justify-end">
               <SubmitButton
-                disabled={reasonIsEmpty}
+                disabled={reasonIsEmpty || recording}
                 idleLabel={t("questionnaire.requestChange")}
                 pendingLabel={t("questionnaire.changeSubmitting")}
               />

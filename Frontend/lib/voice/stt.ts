@@ -45,6 +45,7 @@ async function transcribeOpenRouter(
   const apiKey = requireProviderKey("OPENROUTER_API_KEY", "OPENROUTER_API_KEY");
   const response = await fetch("https://openrouter.ai/api/v1/audio/transcriptions", {
     method: "POST",
+    signal: AbortSignal.timeout(60000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
@@ -112,6 +113,7 @@ async function transcribeOpenAICompatible({
 
   const response = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(60000),
     headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
   });
@@ -151,6 +153,7 @@ async function transcribeElevenLabs(
 
   const response = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
     method: "POST",
+    signal: AbortSignal.timeout(60000),
     headers: { "xi-api-key": apiKey },
     body: form,
   });

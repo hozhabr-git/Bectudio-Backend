@@ -216,7 +216,7 @@ export function TeamDesk({
               <Input
                 autoComplete="new-password"
                 id="team-password"
-                minLength={12}
+                minLength={6}
                 onChange={(event) => setPassword(event.target.value)}
                 required
                 type="password"

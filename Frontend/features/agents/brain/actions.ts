@@ -2,7 +2,7 @@
 
 import { requireUserProfile } from "@/features/auth/queries";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
-import { isLLMBrainConfigError } from "@/features/agents/brain/llm";
+import { isLLMBrainConfigError, toBrandBrainUserErrorMessage } from "@/features/agents/brain/llm";
 import { getBrainSessionConversation } from "@/features/agents/brain/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAgentImageSignedUrls } from "@/features/agents/runs/image-storage";
@@ -26,7 +26,6 @@ import type {
 } from "@/features/agents/brain/types";
 import { isBudgetExceededError } from "@/features/openrouter/usage";
 import { logServerError } from "@/lib/logging/server";
-import { toOpenAIUserErrorMessage } from "@/lib/openai/errors";
 import {
   checkRequestRateLimit,
   RATE_LIMITED_MESSAGE,
@@ -127,7 +126,7 @@ export async function askBrandBrainAction(
       return errorState(error.message);
     }
 
-    const providerMessage = toOpenAIUserErrorMessage(error);
+    const providerMessage = toBrandBrainUserErrorMessage(error);
     if (providerMessage) {
       return errorState(providerMessage);
     }

@@ -1,0 +1,216 @@
+{
+  "images": [
+    {
+      "id": "world-square",
+      "file": "world-square.webp",
+      "title": "برج ساعت",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-housing",
+      "file": "world-housing.webp",
+      "title": "محلهٔ رها",
+      "width": 1400,
+      "height": 1751
+    },
+    {
+      "id": "world-water",
+      "file": "world-water.webp",
+      "title": "پیاده‌راه کنار آب",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-academy",
+      "file": "world-academy.webp",
+      "title": "آشپزخانهٔ مدرسه",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-makers",
+      "file": "world-makers.webp",
+      "title": "کارگاه ترنج",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-garden",
+      "file": "world-garden.webp",
+      "title": "باغ وانیل",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-theater",
+      "file": "world-theater.webp",
+      "title": "تئاتر شهر",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-market",
+      "file": "world-market.webp",
+      "title": "بازارچه",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-cafe",
+      "file": "world-cafe.webp",
+      "title": "تراس کافه",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-park",
+      "file": "world-park.webp",
+      "title": "شهربازی",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-factory",
+      "file": "world-factory.webp",
+      "title": "کارخانه",
+      "width": 1400,
+      "height": 1751
+    },
+    {
+      "id": "world-studio",
+      "file": "world-studio.webp",
+      "title": "استودیوی قصه",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-store",
+      "file": "world-store.webp",
+      "title": "فروشگاه نظری",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-discovery",
+      "file": "world-discovery.webp",
+      "title": "میز کشف",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "world-booth",
+      "file": "world-booth.webp",
+      "title": "غرفهٔ نمایشگاه",
+      "width": 1344,
+      "height": 756
+    }
+  ],
+  "videos": [
+    {
+      "id": "world-tour",
+      "title": "گشت در شهر نظری",
+      "description": "فیلم شهر نظری از آرشیو متاورس نسخه ۱۸.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-tour.mp4",
+      "poster": "world-tour-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.001,
+      "bytes": 2545802,
+      "originalBytes": 7907099
+    },
+    {
+      "id": "world-season",
+      "title": "تیزر فصل اول — معجون پنج‌حسی",
+      "description": "تیزر فصل اول از آرشیو شهر نظری.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-season.mp4",
+      "poster": "world-season-poster.webp",
+      "width": 1280,
+      "height": 720,
+      "duration": 30.016,
+      "bytes": 2789703,
+      "originalBytes": 6976032
+    },
+    {
+      "id": "world-episode-1",
+      "title": "کی گفت «مممم»؟",
+      "description": "ترنج دنبال علت یک صدا می‌گردد و کیکی پیدا می‌کند که جوابش را می‌دهد.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-episode-1.mp4",
+      "poster": "world-episode-1-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.016,
+      "bytes": 2031310,
+      "originalBytes": 5177789
+    },
+    {
+      "id": "world-episode-2",
+      "title": "یه کم زیادی نعنا!",
+      "description": "ممم بوی اضافهٔ نعنا را تشخیص می‌دهد. یک عطسه هم عطرِ گمشدهٔ ترنج را می‌سازد.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-episode-2.mp4",
+      "poster": "world-episode-2-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.016,
+      "bytes": 1658769,
+      "originalBytes": 4103156
+    },
+    {
+      "id": "world-episode-3",
+      "title": "دو هزار آدم گرسنه؟",
+      "description": "صدای خِرچ ویفر به آرین جان می‌دهد. اولین اجرای او از داخل سبد، رهبر ارکستر را از روی صحنه پایین می‌کشد.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-episode-3.mp4",
+      "poster": "world-episode-3-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.016,
+      "bytes": 1547175,
+      "originalBytes": 3769925
+    },
+    {
+      "id": "world-episode-4",
+      "title": "ردیف هفده، صندلی دوازده",
+      "description": "یک گاز اشتباه ضربِ اجرای آرین را می‌سازد. پشت صحنه، همان نت فرمول ترنج را تغییر می‌دهد.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-episode-4.mp4",
+      "poster": "world-episode-4-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.016,
+      "bytes": 1528975,
+      "originalBytes": 3749235
+    },
+    {
+      "id": "world-episode-5",
+      "title": "اون آقاهه کیه؟",
+      "description": "نلی با یک دراژه نشان می‌دهد انتخاب از چشم شروع می‌شود. همان آینه‌ای که عاشقش است یک راز را لو می‌دهد.",
+      "categories": [
+        "metaverse"
+      ],
+      "file": "world-episode-5.mp4",
+      "poster": "world-episode-5-poster.webp",
+      "width": 854,
+      "height": 480,
+      "duration": 30.016,
+      "bytes": 1889708,
+      "originalBytes": 4703304
+    }
+  ]
+}

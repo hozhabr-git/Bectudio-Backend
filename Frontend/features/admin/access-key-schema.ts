@@ -1,4 +1,5 @@
 import { validateEmail } from "@/features/auth/schemas";
+import type { AccessKeyType } from "@/features/access/types";
 import type {
   AdminAccessKeyFormInput,
   AdminAccessKeyFormState,
@@ -35,27 +36,27 @@ export function isBrandRole(value: string): value is BrandRole {
   return brandRoles.includes(value as BrandRole);
 }
 
-export function requiresTargetBrand(type: AdminAccessKeyType) {
+export function requiresTargetBrand(type: AccessKeyType) {
   return (
     type === "CLAIM_BRAND" || type === "JOIN_BRAND" || type === "DEMO_ACCESS"
   );
 }
 
-export function allowsTargetBrand(type: AdminAccessKeyType) {
+export function allowsTargetBrand(type: AccessKeyType) {
   return type === "CLAIM_BRAND" || type === "JOIN_BRAND" || type === "DEMO_ACCESS";
 }
 
-export function requiresTargetRole(type: AdminAccessKeyType) {
+export function requiresTargetRole(type: AccessKeyType) {
   return (
     type === "CLAIM_BRAND" || type === "JOIN_BRAND" || type === "DEMO_ACCESS"
   );
 }
 
-export function requiresPlan(type: AdminAccessKeyType) {
+export function requiresPlan(type: AccessKeyType) {
   return type === "DEMO_ACCESS";
 }
 
-export function allowsPlan(type: AdminAccessKeyType) {
+export function allowsPlan(type: AccessKeyType) {
   return type === "CREATE_BRAND" || type === "DEMO_ACCESS";
 }
 

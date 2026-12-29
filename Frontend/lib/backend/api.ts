@@ -1,6 +1,8 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
+import { cache } from "react";
+import { forwardClientIp } from "@/lib/backend/client-ip";
 
 import { serverConfig } from "@/configuration/server";
 import {
@@ -33,6 +35,12 @@ export async function backendFetch<T>(
   init?: RequestInit & { token?: string | null },
 ) {
   const headers = new Headers(init?.headers);
+  try {
+    forwardClientIp(headers, await requestHeaders());
+  } catch {
+    // Background jobs have no incoming request and use their own network IP.
+    headers.delete("X-Forwarded-For");
+  }
   if (!headers.has("Content-Type") && init?.body && !(init.body instanceof FormData))
     headers.set("Content-Type", "application/json");
   if (init?.token) headers.set("Authorization", `Bearer ${init.token}`);
@@ -73,7 +81,6 @@ export async function backendFetch<T>(
 export async function writeBackendSession(session: BackendSession) {
   const jar = await cookies();
   const base = {
-    httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
     secure: process.env.NODE_ENV === "production",
@@ -88,11 +95,11 @@ export async function clearBackendSession() {
   jar.delete(REFRESH_COOKIE);
 }
 
-export async function readBackendUser() {
+// React's cache is scoped to the current server render, never shared by users.
+export const readBackendUser = cache(async function readBackendUser() {
   const jar = await cookies();
   let token = jar.get(ACCESS_COOKIE)?.value;
-  if (!token) return null;
-  let me = await backendFetch<BackendUser>("auth/me", { token });
+  let me = token ? await backendFetch<BackendUser>("auth/me", { token }) : { ok: false, status: 401, data: null, message: "" };
   if (me.status === 401) {
     const refreshToken = jar.get(REFRESH_COOKIE)?.value;
     if (!refreshToken) return null;
@@ -110,4 +117,4 @@ export async function readBackendUser() {
     me = await backendFetch<BackendUser>("auth/me", { token });
   }
   return me.ok ? me.data : null;
-}
+});

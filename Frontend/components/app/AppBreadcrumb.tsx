@@ -26,6 +26,11 @@ const SEGMENT_KEYS: Record<string, MessageKey> = {
   roadmap: "nav.roadmap",
   "city-model": "nav.cityModel",
   agents: "nav.studios",
+  services: "nav.studios",
+  metaverse: "nav.metaverse",
+  architecture: "nav.architecture",
+  "social-networks": "nav.socialNetworks",
+  "content-calendar": "nav.contentCalendar",
   "campaign-studio": "nav.campaignStudio",
   documents: "nav.documents",
   usage: "nav.usage",
@@ -90,7 +95,7 @@ export function AppBreadcrumb() {
       ),
   );
 
-  const isDisabledParentCrumb = (href: string) => href === ROUTES.agents;
+  const isDisabledParentCrumb = (href: string) => href === ROUTES.agents || href === "/services";
 
   return (
     <div className="hidden items-center gap-2 md:flex">

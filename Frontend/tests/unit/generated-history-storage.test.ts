@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const upload = vi.fn(async () => ({ error: null }));
+const upload = vi.fn(async (_path: string, _bytes: Buffer, _options: unknown) => ({ error: null }));
 const from = vi.fn(() => ({ upload }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -93,7 +93,7 @@ describe("generated history storage", () => {
       expect.any(Buffer),
       expect.objectContaining({ contentType: "image/jpeg" }),
     );
-    const saved = (upload.mock.calls as Array<[string, Buffer]>).find(
+    const saved = upload.mock.calls.find(
       (call) => call[0] === "brand-1/run-1/0.jpg",
     )?.[1];
     expect(saved?.subarray(0, 2).toString("hex")).toBe("ffd8");

@@ -1,3 +1,7 @@
+import { BrainAttachmentsController } from './brain-attachments.controller';
+import { BrainAttachmentsService } from './brain-attachments.service';
+import { OwnerNotesController } from './owner-notes.controller';
+import { OwnerNotesService } from './owner-notes.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BrandEntity, BrandMembershipEntity } from '../../database/brand.entity';
@@ -18,7 +22,7 @@ import { IntakeService } from './intake.service';
       BrandMembershipEntity,
     ]),
   ],
-  controllers: [IntakeController],
-  providers: [IntakeService, BrandAccessGuard],
+  controllers: [IntakeController, OwnerNotesController, BrainAttachmentsController],
+  providers: [IntakeService, OwnerNotesService, BrainAttachmentsService, BrandAccessGuard],
 })
 export class IntakeModule {}

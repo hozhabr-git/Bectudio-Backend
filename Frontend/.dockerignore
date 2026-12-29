@@ -21,3 +21,5 @@ docker/supabase/volumes/db/data
 **/.env*
 *.md
 !agent-skills/**/*.md
+# Runtime activity database and private owner-note attachments live in a volume.
+data/

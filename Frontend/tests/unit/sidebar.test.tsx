@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeState = vi.hoisted(() => ({
@@ -15,15 +15,19 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    prefetch,
+    onNavigate,
     ...props
   }: {
     href: string;
     children: ReactNode;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
+    prefetch?: boolean;
+    onNavigate?: unknown;
+  }) => {
+    void prefetch;
+    void onNavigate;
+    return <a href={href} {...props}>{children}</a>;
+  },
 }));
 
 vi.mock("next/image", () => ({
@@ -44,10 +48,11 @@ vi.mock("@/hooks/use-mobile", () => ({
 import { Sidebar } from "@/components/app/Sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-function renderSidebar() {
+function renderSidebar(studioVisibility: Record<string, boolean> = {}) {
   return render(
     <SidebarProvider>
       <Sidebar
+        studioVisibility={studioVisibility}
         agents={[
           {
             key: "IMAGE_GENERATOR",
@@ -123,13 +128,43 @@ describe("app sidebar", () => {
     );
   });
 
+  it("hides documents and settings navigation links", () => {
+    renderSidebar();
+    expect(screen.queryByRole("link", { name: "Documents" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  });
+
+  it("hides the content calendar from the sidebar navigation", () => {
+    renderSidebar();
+    expect(screen.queryByRole("link", { name: "Content calendar" })).toBeNull();
+  });
+
   it("opens Integrated Brand Brain from the sidebar", () => {
     renderSidebar();
 
     expect(
-      screen.getByRole("link", { name: /Integrated Brand Brain/ }),
-    ).toHaveAttribute("href", "/integrated-brand-brain");
+      screen.getByRole("button", { name: /Integrated Brand Brain/ }),
+    ).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("link", { name: "Brain info" })).toBeNull();
+  });
+
+  it("keeps the brain expanded by default on agent pages and can collapse without navigation", () => {
+    routeState.pathname = "/agents/campaign-designer";
+    renderSidebar();
+    const trigger = screen.getByRole("button", { name: /Integrated Brand Brain/ });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Brand Brain" })).toBeVisible();
+    expect(trigger).not.toHaveAttribute("href");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("link", { name: "Brand Brain" })).toBeVisible();
+  });
+
+  it.each(["nazari", "Nazari", "نظری"])("temporarily hides the standalone %s brand link", brandName => {
+    render(<SidebarProvider><Sidebar agents={[]} brandName={brandName} canAccessCampaignStudioPilot={false} credits={0} email="nazari@example.com" fullName="Nazari" planName="Enterprise" role="OWNER" /></SidebarProvider>);
+    expect(screen.queryByRole("link", { name: brandName })).toBeNull();
+    expect(screen.getByRole("button", { name: /Integrated Brand Brain/ })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("renders direct agent page links without linking to the removed catalog page", () => {
@@ -144,12 +179,13 @@ describe("app sidebar", () => {
     expect(screen.queryByRole("link", { name: /^Agents$/ })).toBeNull();
   });
 
-  it("hides disabled customer agents and studio skills", () => {
+  it("honors brand visibility settings for agents and studio skills", () => {
     routeState.pathname = "/studio/poster";
 
     render(
       <SidebarProvider>
         <Sidebar
+          studioVisibility={{ BEXLOGIX: false, SECURE_CHAT: false, AVATAR: false, BRAND_DIGITAL_ACTIVATION: false, DETAIL_DESIGN: false, CUSTOM_STORY_SKILL: false }}
           agents={[
             {
               key: "IMAGE_GENERATOR",
@@ -212,8 +248,15 @@ describe("app sidebar", () => {
     expect(screen.queryByText("Story Teller")).toBeNull();
   });
 
-  it("shows the new client service links", () => {
+  it("hides service links until the brand admin enables them", () => {
     renderSidebar();
+    expect(screen.queryByRole("link", { name: "Social & Social Networks" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Architecture" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Metaverse" })).toBeNull();
+  });
+
+  it("shows explicitly enabled client service links", () => {
+    renderSidebar({ SERVICE_ARCHITECTURE: true, SERVICE_SOCIAL_NETWORKS: true, SERVICE_METAVERSE: true });
 
     expect(
       screen.getByRole("link", { name: "Social & Social Networks" }),
@@ -320,6 +363,6 @@ describe("app sidebar", () => {
     renderSidebar();
 
     expect(screen.queryByRole("link", { name: "Invite Member" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Usage & Budget/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Usage & Budget/ })).toBeNull();
   });
 });

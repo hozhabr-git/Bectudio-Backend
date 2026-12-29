@@ -1,4 +1,5 @@
 import "server-only";
+import { searchBrandBrainKnowledge } from "@/features/agents/brain/knowledge";
 
 import { skillChatMaxTokens, skillImageCount } from "@/features/agents/runs/generation-limits";
 import { getAgentSystemPrompt } from "@/features/agents/runs/prompts";
@@ -25,7 +26,6 @@ import {
   buildSkillBrainPrefeed,
   buildSkillRuntimeContract,
   buildStandaloneSkillPrefeed,
-  buildStandaloneSkillRuntimeContract,
 } from "@/features/agents/skill-services/services";
 import { catalogAgentDefinitions } from "@/features/agents/catalog/schema";
 import { choiceListsFromRoster } from "@/features/agents/skills/choice-buttons";
@@ -85,12 +85,11 @@ export async function loadSkillBrainKnowledge({
   prompt: string;
   moduleIds?: string[];
 }) {
-  return searchOpenAIBrandKnowledgeQueries({
-    brandId,
-    queries: agentBrainFeedQueries(prompt),
-    topK: AGENT_BRAIN_FEED_TOP_K,
-    moduleIds,
-  });
+  const shared = await searchBrandBrainKnowledge({ brandId, query: prompt, topK: AGENT_BRAIN_FEED_TOP_K });
+  if (!moduleIds?.length) return shared;
+  // Scoped module retrieval remains scoped; the owner's canvas is the shared brand baseline.
+  const scoped = await searchOpenAIBrandKnowledgeQueries({ brandId, queries: agentBrainFeedQueries(prompt), topK: AGENT_BRAIN_FEED_TOP_K, moduleIds });
+  return { context: [shared.context, scoped.context].filter(Boolean).join("\n\n"), retrievedSources: [...shared.retrievedSources,...scoped.retrievedSources], displaySources: [...shared.displaySources,...scoped.displaySources] };
 }
 
 export function isLLMAgentRunConfigError(error: unknown): error is DomainError {
@@ -112,7 +111,6 @@ export async function createAgentRunResponse({
   vipSkillKey,
   purpose = "conversation",
   studio = false,
-  withBrain = false,
 }: {
   agentKey: CatalogAgentKey;
   prompt: string;
@@ -124,8 +122,6 @@ export async function createAgentRunResponse({
   vipSkillKey?: string | null;
   purpose?: "conversation" | "helper" | "produce";
   studio?: boolean;
-  /** Load Brand Brain even when a VIP skill package is also loaded. */
-  withBrain?: boolean;
 }) {
   const vipPrompt = await resolveRuntimeSkillPrompt({
     agentKey,
@@ -135,17 +131,14 @@ export async function createAgentRunResponse({
     studio,
   });
   const standalone = Boolean(vipPrompt?.trim());
-  const useBrain = !standalone || withBrain;
-  const searchResult = useBrain
-    ? await loadSkillBrainKnowledge({
+  const searchResult = await loadSkillBrainKnowledge({
         brandId,
         prompt,
         moduleIds:
           moduleScope.filteredModuleIds.length > 0
             ? moduleScope.filteredModuleIds
             : undefined,
-      })
-    : { context: "", retrievedSources: [], displaySources: [] };
+      });
 
   const context = searchResult.context;
   const systemPrompt = getAgentSystemPrompt(
@@ -159,25 +152,16 @@ export async function createAgentRunResponse({
       ? await assignedVipPackageFeed(brandId, vipSkillKey)
       : vipSkillPackageFeed(agentKey)
     : "";
-  const brandRoster = useBrain
-    ? await resolveBrandVisualRoster({
-        brandId,
-        brandName,
-      })
-    : "";
-  const brainPrefeed = useBrain
-    ? buildSkillBrainPrefeed({
+  const brandRoster = await resolveBrandVisualRoster({ brandId, brandName });
+  const brainPrefeed = buildSkillBrainPrefeed({
         agentKey,
         brainContext: context,
         projectAssetRoster: brandRoster,
-      })
-    : "";
+      });
   const skillBrainPrefeed = [
     standalone ? buildStandaloneSkillPrefeed(packageFeed) : "",
     brainPrefeed,
-    withBrain
-      ? "This reply uses the loaded skill and Brand Brain together. Follow the skill's questions and writing rules. Take brand voice, facts, claims, products, and audience from Brand Brain and the skill."
-      : "",
+    "This reply uses the loaded skill and Brand Brain together. Follow the skill's questions and writing rules. Take brand voice, facts, claims, products, and audience from Brand Brain and the skill.",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -185,13 +169,10 @@ export async function createAgentRunResponse({
     .filter(Boolean)
     .join("\n");
   const rosterProducts = choiceListsFromRoster(
-    useBrain ? brandRoster : packageFeed,
+    [brandRoster, packageFeed].filter(Boolean).join("\n\n"),
   ).products;
   const productFocus = requestedProductInstruction(userProductText, rosterProducts);
-  const runtimeContract =
-    standalone && !withBrain
-      ? buildStandaloneSkillRuntimeContract({ agentKey })
-      : buildSkillRuntimeContract({ agentKey });
+  const runtimeContract = buildSkillRuntimeContract({ agentKey });
   const outputLanguage = resolveUserFacingLanguage({
     currentRequest: prompt,
     conversationText: (priorTurns ?? []).map((turn) => turn.prompt).join("\n"),
@@ -307,28 +288,25 @@ export async function rewritePromptForImage({
       ? "This is the first reply. The display title may appear once at the top."
       : "This is a later reply. Do not repeat the display title.";
   const runtimeInput = [
-    standalone
-      ? buildStandaloneSkillRuntimeContract({ agentKey: "IMAGE_GENERATOR" })
-      : buildSkillRuntimeContract({ agentKey: "IMAGE_GENERATOR" }),
+    buildSkillRuntimeContract({ agentKey: "IMAGE_GENERATOR" }),
     titleRule,
     officialNamesRule(brandName),
     skillProductionContract(true),
     `Image generator already connected: ${imageGeneratorLabel(imageModel)}. If a skill line asks which platform or tool, that line is already answered by this generator. ${standalone ? "Continue the loaded skill." : "Continue to the next skill line."} Do not ask the user to name a renderer. Do not write that generation is in progress. One image is generated unless the user asked for more. Several images are generated up to ${skillImageCount()}.`,
   ].join("\n\n");
-  const skillBrainPrefeed = standalone
+  const skillBrainPrefeed = [standalone
     ? buildStandaloneSkillPrefeed(
         vipSkillKey
           ? await assignedVipPackageFeed(brandId, vipSkillKey)
           : vipSkillPackageFeed("IMAGE_GENERATOR"),
-      )
-    : buildSkillBrainPrefeed({
+      ) : "", buildSkillBrainPrefeed({
         agentKey: "IMAGE_GENERATOR",
         brainContext: brandContext,
         projectAssetRoster: await resolveBrandVisualRoster({
           brandId,
           brandName,
         }),
-      });
+      })].filter(Boolean).join("\n\n");
 
   // If a brand logo URL is available, include it as a vision message so the
   // art director can factor the logo's colors and shapes into the output prompt.
@@ -451,28 +429,25 @@ export async function rewritePromptForVideo({
       ? "This is the first reply. The display title may appear once at the top."
       : "This is a later reply. Do not repeat the display title.";
   const runtimeInput = [
-    standalone
-      ? buildStandaloneSkillRuntimeContract({ agentKey: "VIDEO_GENERATOR" })
-      : buildSkillRuntimeContract({ agentKey: "VIDEO_GENERATOR" }),
+    buildSkillRuntimeContract({ agentKey: "VIDEO_GENERATOR" }),
     titleRule,
     officialNamesRule(brandName),
     skillProductionContract(true),
     `Video generator already connected: Higgsfield ${videoModelName(videoModel)}. Resolution: ${quality}. Duration: ${durationSeconds} seconds. This skill makes video, never a still image. If a skill line asks which platform or tool, that line is already answered by this generator. ${standalone ? "Continue the loaded skill." : "Continue to the next skill line."} Do not ask the user to name a renderer. Do not write that generation is in progress, and do not tell the user to wait or that you will design the video next. Never send a status such as لطفاً یک لحظه صبر کنید. Audience, product, and format do not allow production. One film is generated from that prompt. If the user asks for another length, accept the request and produce this duration only after the scenario is confirmed.`,
   ].join("\n\n");
-  const skillBrainPrefeed = standalone
+  const skillBrainPrefeed = [standalone
     ? buildStandaloneSkillPrefeed(
         vipSkillKey
           ? await assignedVipPackageFeed(brandId, vipSkillKey)
           : vipSkillPackageFeed("VIDEO_GENERATOR"),
-      )
-    : buildSkillBrainPrefeed({
+      ) : "", buildSkillBrainPrefeed({
         agentKey: "VIDEO_GENERATOR",
         brainContext: brandContext,
         projectAssetRoster: await resolveBrandVisualRoster({
           brandId,
           brandName,
         }),
-      });
+      })].filter(Boolean).join("\n\n");
 
   const client = await getOpenRouterClientForBrand(brandId);
   const completion = await client.chat.completions.create({

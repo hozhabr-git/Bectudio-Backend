@@ -1,3 +1,5 @@
+import { BrandStudioManager } from "@/features/admin/agent-access/BrandStudioManager";
+import { getAdminRequestLocale } from "@/lib/i18n/get-locale";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -9,7 +11,7 @@ import { getAdminAgentAccessWorkspace } from "@/features/admin/agent-access/quer
 import { requirePlatformOwner } from "@/features/auth/queries";
 
 export const metadata: Metadata = {
-  title: "User Agent Access",
+  title: "Brand studios & access",
 };
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function AdminAgentAccessPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePlatformOwner("/admin/agent-access");
+  const fa = (await getAdminRequestLocale()) === "fa";
   const resolved = (await searchParams) ?? {};
   const brandIdParam = resolved.brandId;
   const selectedBrandId =
@@ -31,18 +34,17 @@ export default async function AdminAgentAccessPage({
   const workspace = await getAdminAgentAccessWorkspace(selectedBrandId);
 
   return (
-    <main className="ds-page-gutter min-h-svh bg-background py-10 text-foreground">
+    <main dir={fa ? "rtl" : "ltr"} className="ds-page-gutter min-h-svh bg-background py-10 text-foreground">
       <section className="mx-auto w-full max-w-7xl space-y-6">
         <div>
           <p className="font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">
-            Access & Activation
+            {fa ? "مدیریت برند" : "Brand management"}
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-normal">
-            User Agent Access
+            {fa ? "استودیوها و دسترسی اعضا" : "Studios & member access"}
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Enable or disable specific agents for specific users inside each
-            brand.
+            {fa ? "برند را انتخاب کنید؛ نمایش استودیوها و اسکیل‌ها و دسترسی هر عضو را از همین‌جا مدیریت کنید." : "Choose a brand to manage its studios, assigned skills, and member access."}
           </p>
         </div>
 
@@ -68,6 +70,8 @@ export default async function AdminAgentAccessPage({
           )}
         </div>
 
+        {workspace.selectedBrand && <BrandStudioManager key={workspace.selectedBrand.id} brandId={workspace.selectedBrand.id} studios={workspace.studios} visibility={workspace.visibility} />}
+        {workspace.selectedBrand && <div><h2 className="text-xl font-semibold">{fa ? "دسترسی اعضا" : "Member access"}</h2><p className="mt-2 text-sm text-muted-foreground">{fa ? "دسترسی پیش‌فرض فعال است. غیرفعال‌سازی هر عضو فقط بر همان عضو اثر دارد؛ استودیوهای پنهان برای کل برند در دسترس نیستند." : "Access is enabled by default. Member restrictions apply individually; hidden studios remain unavailable to the whole brand."}</p></div>}
         {!workspace.selectedBrand ? (
           <p className="text-sm text-muted-foreground">
             Select a brand to manage per-user agent access.
@@ -92,10 +96,10 @@ export default async function AdminAgentAccessPage({
             <table className="min-w-full divide-y divide-border text-sm">
               <thead className="bg-muted/40">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">User</th>
-                  <th className="px-3 py-2 text-left font-medium">Role</th>
+                  <th className="px-3 py-2 text-start font-medium">{fa ? "کاربر" : "User"}</th>
+                  <th className="px-3 py-2 text-start font-medium">{fa ? "نقش" : "Role"}</th>
                   {workspace.agents.map((agent) => (
-                    <th className="px-3 py-2 text-left font-medium" key={agent.id}>
+                    <th className="px-3 py-2 text-start font-medium" key={agent.id}>
                       {agent.name}
                     </th>
                   ))}
@@ -127,14 +131,14 @@ export default async function AdminAgentAccessPage({
                               value={isEnabled ? "false" : "true"}
                             />
                             <Badge variant={isEnabled ? "secondary" : "destructive"}>
-                              {isEnabled ? "Active" : "Disabled"}
+                              {isEnabled ? (fa ? "فعال" : "Active") : (fa ? "غیرفعال" : "Disabled")}
                             </Badge>
                             <Button
                               size="sm"
                               type="submit"
                               variant={isEnabled ? "outline" : "default"}
                             >
-                              {isEnabled ? "Disable" : "Enable"}
+                              {isEnabled ? (fa ? "غیرفعال کردن" : "Disable") : (fa ? "فعال کردن" : "Enable")}
                             </Button>
                           </form>
                         </td>

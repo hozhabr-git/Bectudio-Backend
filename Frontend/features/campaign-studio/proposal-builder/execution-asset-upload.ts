@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
 
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 
 import { DomainError } from "@/lib/errors";
 
@@ -69,7 +69,7 @@ export async function validateAndCanonicalizeExecutionAssetUpload(file: File) {
     reject("Execution Asset binary signature is invalid.");
   }
 
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(originalBytes, {
       failOn: "error",

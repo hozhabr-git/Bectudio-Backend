@@ -11,6 +11,7 @@ export class BrandEntity {
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy!: string | null;
   @Column({ name: 'owner_note', type: 'text', nullable: true }) ownerNote!: string | null;
+  @Column({ name: 'studio_visibility', type: 'jsonb', default: () => "'{}'" }) studioVisibility!: Record<string, boolean>;
   @Column({ name: 'owner_note_updated_at', type: 'timestamptz', nullable: true }) ownerNoteUpdatedAt!: Date | null;
   @Column({ name: 'owner_note_updated_by', type: 'uuid', nullable: true }) ownerNoteUpdatedBy!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;

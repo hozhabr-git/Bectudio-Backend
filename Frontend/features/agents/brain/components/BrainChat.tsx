@@ -1,4 +1,5 @@
 "use client";
+import { formatBrainAnswer } from "@/features/brand-world/answer-format";
 
 import React, { useEffect, useRef, useState } from "react";
 import { SizedImage } from "@/features/agents/runs/components/SizedImage";
@@ -8,9 +9,7 @@ import {
   ClipboardIcon,
   ClockIcon,
   DownloadIcon,
-  ImageIcon,
   RefreshCwIcon,
-  SparklesIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -24,6 +23,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import { QuestionVoiceControl } from "@/features/questionnaire/components/QuestionVoiceControl";
 import { Textarea } from "@/components/ui/textarea";
 import {
   deleteBrainSessionAction,
@@ -70,15 +71,6 @@ const STREAM_ENDPOINT = "/api/brain/stream";
 // a browser refresh/hard reset (navigation type "reload"); leaving the page and
 // coming back is a soft navigation and should land on a clean New Chat.
 const SESSION_STORAGE_KEY = "brand-brain-active-chat";
-
-const promptChips = [
-  "Summarize this brand",
-  "Find audience insights",
-  "Draft positioning",
-  "Compare competitors",
-  "Generate campaign ideas",
-  "Create an image",
-] as const;
 
 function PanelBottomCloseIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -342,6 +334,7 @@ function MessageBubble({
   isStreaming: boolean;
   onImageError?: (imagePath: string) => void;
 }) {
+  const { locale } = useI18n();
   const isUser = message.role === "user";
   const hasImages = !!message.images && message.images.length > 0;
   const showTyping =
@@ -351,7 +344,7 @@ function MessageBubble({
     isStreaming &&
     message.content.length === 0;
   const rtl =
-    !message.pending && message.content ? isRtlText(message.content) : false;
+    locale === "fa" || (!message.pending && Boolean(message.content) && isRtlText(message.content));
 
   return (
     <article
@@ -380,13 +373,13 @@ function MessageBubble({
           <TypingDots />
         ) : !hasImages && message.content ? (
           isUser ? (
-            <p className="whitespace-pre-wrap text-justify">
+            <p className="whitespace-pre-wrap text-start">
               {message.content}
             </p>
           ) : (
             <MarkdownContent
-              className="max-w-none text-[15px] [&_li]:text-justify [&_p]:text-justify"
-              markdown={message.content}
+              className="max-w-none text-[15px]"
+              markdown={formatBrainAnswer(message.content)}
             />
           )
         ) : null}
@@ -505,6 +498,12 @@ export function BrainChat({
       createdAt: message.createdAt ?? null,
     })),
   );
+  const { locale } = useI18n();
+  const [voiceActive, setVoiceActive] = useState(false);
+  const voiceBase = useRef("");
+  function applySpeech(text: string) {
+    setInput([voiceBase.current.trimEnd(), text.trim()].filter(Boolean).join(" "));
+  }
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<ChatMode>("text");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -514,12 +513,13 @@ export function BrainChat({
     name: string;
     content: string;
   } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [sessions, setSessions] = useState<BrandBrainRunSummary[]>(runSummaries);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadingSession, setLoadingSession] = useState(false);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
 
-  const isBusy = isStreaming || isImagePending || loadingSession;
+  const isBusy = importing || voiceActive || isStreaming || isImagePending || loadingSession;
   const isImageMode = mode === "image";
 
   const idRef = useRef(0);
@@ -527,10 +527,21 @@ export function BrainChat({
     mode: ChatMode;
     prompt: string;
     history: HistoryTurn[];
+    attachment?: { name: string; content: string } | null;
   } | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const refreshedImagePathsRef = useRef(new Set<string>());
+  const wasPreparingInput = useRef(false);
+
+  useEffect(() => {
+    const preparing = voiceActive || importing;
+    if (wasPreparingInput.current && !preparing) {
+      promptRef.current?.focus({ preventScroll: true });
+    }
+    wasPreparingInput.current = preparing;
+  }, [voiceActive, importing]);
 
   function nextId() {
     idRef.current += 1;
@@ -644,19 +655,21 @@ export function BrainChat({
     prompt: string,
     history: HistoryTurn[],
     assistantId: string,
+    attachment?: { name: string; content: string } | null,
   ) {
     const response = await fetch(STREAM_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         prompt,
+        attachment,
         history,
         sessionId: sessionIdRef.current,
       }),
     });
 
-    if (!response.ok || !response.body) {
-      let message = "Brand Brain could not complete this request.";
+    if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("application/x-ndjson")) {
+      let message = response.status === 401 || response.redirected ? (locale === "fa" ? "نشست ورود منقضی شده است. دوباره وارد شوید." : "Your session expired. Please sign in again.") : (locale === "fa" ? "ارتباط با مغز برند کامل نشد. دوباره تلاش کنید." : "Could not connect to Brand Brain. Please retry.");
       try {
         const payload = await response.json();
         if (payload && typeof payload.message === "string") {
@@ -671,6 +684,7 @@ export function BrainChat({
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let completed = false;
 
     const handleEvent = (event: BrandBrainStreamEvent) => {
       if (event.type === "delta") {
@@ -679,6 +693,7 @@ export function BrainChat({
           content: message.content + event.text,
         }));
       } else if (event.type === "done") {
+        completed = true;
         updateMessage(assistantId, (message) => ({
           ...message,
           sources: event.sources,
@@ -704,8 +719,9 @@ export function BrainChat({
       if (done) break;
       drain(decoder.decode(value, { stream: true }));
     }
-    const tail = buffer.trim();
+    const tail = (buffer + decoder.decode()).trim();
     if (tail) handleEvent(JSON.parse(tail) as BrandBrainStreamEvent);
+    if (!completed) throw new Error(locale === "fa" ? "پاسخ کامل دریافت نشد؛ دوباره تلاش کنید." : "The response was interrupted. Please retry.");
   }
 
   async function sendText(
@@ -713,6 +729,7 @@ export function BrainChat({
     history: HistoryTurn[],
     isFirstInSession: boolean,
     shortPrompt: string,
+    attachment?: { name: string; content: string } | null,
   ) {
     const userId = nextId();
     const assistantId = nextId();
@@ -721,7 +738,7 @@ export function BrainChat({
     const now = new Date().toISOString();
     setMessages((prev) => [
       ...prev,
-      { id: userId, role: "user", content: prompt, sources: null, createdAt: now },
+      { id: userId, role: "user", content: attachment ? `${prompt}\n\n📎 ${attachment.name}` : prompt, sources: null, createdAt: now },
       { id: assistantId, role: "assistant", content: "", sources: null, createdAt: now },
     ]);
 
@@ -736,7 +753,7 @@ export function BrainChat({
     }
 
     try {
-      await runStream(prompt, history, assistantId);
+      await runStream(prompt, history, assistantId, attachment);
     } catch (caught) {
       setMessages((prev) =>
         prev.filter(
@@ -812,12 +829,13 @@ export function BrainChat({
     history: HistoryTurn[],
     isFirstInSession: boolean,
     shortPrompt: string,
+    attachment?: { name: string; content: string } | null,
   ) {
-    lastRequestRef.current = { mode: requestMode, prompt, history };
+    lastRequestRef.current = { mode: requestMode, prompt, history, attachment };
     if (requestMode === "image") {
       void sendImage(prompt);
     } else {
-      void sendText(prompt, history, isFirstInSession, shortPrompt);
+      void sendText(prompt, history, isFirstInSession, shortPrompt, attachment);
     }
   }
 
@@ -830,24 +848,24 @@ export function BrainChat({
   function submitPrompt(promptValue = input) {
     let prompt = promptValue.trim();
     if (!prompt && !attachedFile) return;
+    if (prompt.length > brandBrainPromptMaxLength) return;
     if (isBusy) return;
 
     const isFirstInSession = messages.length === 0;
     const shortPrompt = prompt || attachedFile?.name || "";
 
-    if (attachedFile) {
-      const fileBlock = attachedFile.content
-        ? `[Attached file: ${attachedFile.name}]\n${attachedFile.content}\n\n`
-        : `[Attached file: ${attachedFile.name}]\n\n`;
-      prompt =
-        fileBlock +
-        (prompt || "Please summarize or answer questions about this file.");
-      setAttachedFile(null);
+    const attachment = attachedFile;
+    if (attachment && mode === "image") {
+      setError(locale === "fa" ? "برای گفت‌وگو درباره فایل، حالت Smart را انتخاب کنید." : "Select Smart to discuss an attached file.");
+      return;
     }
+    if (attachment && !prompt) prompt = locale === "fa" ? "لطفاً این فایل را خلاصه کن." : "Please summarize this file.";
+    setAttachedFile(null);
 
     const history = mode === "text" ? snapshotHistory() : [];
     setInput("");
-    dispatch(mode, prompt, history, isFirstInSession, shortPrompt);
+    dispatch(mode, prompt, history, isFirstInSession, shortPrompt, attachment);
+    promptRef.current?.focus({ preventScroll: true });
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -857,15 +875,14 @@ export function BrainChat({
 
   function handleRetry() {
     if (!lastRequestRef.current || isBusy) return;
-    const { mode: lastMode, prompt, history } = lastRequestRef.current;
-    dispatch(lastMode, prompt, history, false, "");
+    const { mode: lastMode, prompt, history, attachment } = lastRequestRef.current;
+    dispatch(lastMode, prompt, history, false, "", attachment);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      event.currentTarget.form?.requestSubmit();
-    }
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat) submitPrompt();
   }
 
   function handleNewChat() {
@@ -885,12 +902,16 @@ export function BrainChat({
   ) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setImporting(true); setError(null);
     try {
-      const text = await file.text();
-      setAttachedFile({ name: file.name, content: text.slice(0, 12000) });
-    } catch {
-      setAttachedFile({ name: file.name, content: "" });
-    }
+      const form = new FormData(); form.set("file", file);
+      const response = await fetch(`/api/brain/import/${access.brandId}`, { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      setAttachedFile({ name: result.name, content: result.text });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not read the file.");
+    } finally { setImporting(false); }
     event.target.value = "";
   }
 
@@ -1115,6 +1136,7 @@ export function BrainChat({
                 className="flex min-h-[88px] flex-col justify-between rounded-[20px] bg-white px-2 py-2"
                 onSubmit={handleSubmit}
               >
+              {importing && <p role="status" className="text-sm text-muted-foreground">{locale === "fa" ? "در حال خواندن فایل…" : "Reading file…"}</p>}
               {attachedFile ? (
                 <div className="mb-1 flex items-center gap-1.5 px-3 pt-1">
                   <span className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[12px] text-muted-foreground">
@@ -1132,29 +1154,37 @@ export function BrainChat({
                   </span>
                 </div>
               ) : null}
+              {input.trim().length > brandBrainPromptMaxLength && <p role="alert" className="text-sm text-destructive">{locale === "fa" ? "لطفاً پیام را به ۲۰۰۰ نویسه یا کمتر کوتاه کنید." : "Shorten your message to 2,000 characters or fewer."}</p>}
               <Textarea
-                aria-label="Message Brand Brain"
+                aria-label={locale === "fa" ? "پیام به مغز برند" : "Message Brand Brain"}
+                aria-describedby="brand-brain-keyboard-hint"
+                dir={locale === "fa" ? "rtl" : "auto"}
+                enterKeyHint="send"
+                readOnly={voiceActive}
                 className="max-h-40 min-h-8 resize-none border-0 bg-transparent px-3 py-1.5 text-[13px] shadow-none focus-visible:ring-0"
                 id="brand-brain-prompt"
                 maxLength={brandBrainPromptMaxLength}
                 name="prompt"
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Message Brand Brain"
+                placeholder={locale === "fa" ? "پیام بنویسید یا با میکروفون صحبت کنید…" : "Type or dictate a message…"}
                 rows={1}
+                ref={promptRef}
                 value={input}
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <input
-                    accept="text/*,.pdf,.doc,.docx,.csv,.json,.md"
+                    accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.webm,.flac"
+                    disabled={isBusy}
                     className="hidden"
                     onChange={handleFileChange}
                     ref={fileInputRef}
                     type="file"
                   />
                   <Button
-                    aria-label="Attach file"
+                    aria-label={locale === "fa" ? "پیوست فایل" : "Attach file"}
+                    disabled={isBusy}
                     className="size-[30px] rounded-full bg-transparent p-0 text-[#0A0A0A] opacity-50 shadow-none hover:bg-muted hover:opacity-100"
                     onClick={() => fileInputRef.current?.click()}
                     type="button"
@@ -1170,7 +1200,7 @@ export function BrainChat({
                           ? "rounded-[32px] border border-[rgba(163,163,163,0.1)] bg-white"
                           : "bg-transparent hover:bg-white/60",
                       )}
-                      onClick={() => setMode("image")}
+                      disabled={voiceActive} onClick={() => setMode("image")}
                       type="button"
                     >
                       Image
@@ -1189,53 +1219,40 @@ export function BrainChat({
                     </button>
                   </div>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                  {!isImageMode && <QuestionVoiceControl
+                    startLabel={locale === "fa" ? "ضبط پیام صوتی" : "Dictate message"}
+                    disabled={importing || isStreaming || isImagePending || loadingSession}
+                    onStart={() => { voiceBase.current = input; setError(null); }}
+                    onPartialTranscript={applySpeech}
+                    onTranscript={applySpeech}
+                    onActiveChange={setVoiceActive}
+                    useLiveNoteTranscript
+                  />}
                   <Button
-                    aria-label="Send message"
-                    className="size-[30px] rounded-full bg-[#0A0A2E] p-0 text-[#FAFAFA] opacity-100 shadow-xs hover:bg-[#0A0A2E]/90 disabled:opacity-50"
+                    aria-label={locale === "fa" ? "ارسال پیام" : "Send message"}
+                    aria-keyshortcuts="Enter"
+                    title={locale === "fa" ? "ارسال پیام (Enter)" : "Send message (Enter)"}
+                    className="size-12 shrink-0 rounded-full bg-[#0A0A2E] p-0 text-[#FAFAFA] opacity-100 shadow-xs hover:bg-[#0A0A2E]/90 disabled:opacity-50"
                     disabled={
-                      isBusy || (input.trim().length === 0 && !attachedFile)
+                      isBusy || input.trim().length > brandBrainPromptMaxLength || (input.trim().length === 0 && !attachedFile)
                     }
                     type="submit"
                   >
                     {isStreaming || isImagePending ? (
-                      <InlineLoader label="The Brand Brain is thinking" size={16} />
+                      <InlineLoader label="The Brand Brain is thinking" size={20} />
                     ) : (
-                      <ChatArrowUpIcon className="size-4" />
+                      <ChatArrowUpIcon className="size-6" />
                     )}
                   </Button>
                 </div>
               </div>
               </form>
             </div>
-
-            {isEmpty ? (
-              <div className="mt-12 flex flex-wrap justify-center gap-2">
-                {promptChips.map((chip) => (
-                  <button
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 text-xs text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground"
-                    key={chip}
-                    onClick={() =>
-                      chip === "Create an image"
-                        ? setMode("image")
-                        : submitPrompt(chip)
-                    }
-                    type="button"
-                  >
-                    {chip === "Create an image" ? (
-                      <ImageIcon className="size-3.5" />
-                    ) : (
-                      <SparklesIcon className="size-3.5" />
-                    )}
-                    {chip}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <p className="mt-3 w-full max-w-[920px] text-center text-[11px] text-muted-foreground">
-              Use outputs as creative drafts. Verify important brand details.
+            <p id="brand-brain-keyboard-hint" className="mt-2 w-full max-w-[920px] text-center text-xs text-muted-foreground" dir={locale === "fa" ? "rtl" : "ltr"}>
+              <kbd dir="ltr">Enter</kbd>{locale === "fa" ? " برای ارسال · " : " to send · "}<kbd dir="ltr">Shift+Enter</kbd>{locale === "fa" ? " برای خط بعد" : " for a new line"}
             </p>
+
           </div>
         </div>
       </main>

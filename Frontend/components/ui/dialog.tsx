@@ -76,7 +76,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("grid gap-1.5 text-center sm:text-left", className)}
+      className={cn("grid gap-1.5 text-center sm:text-start", className)}
       {...props}
     />
   )

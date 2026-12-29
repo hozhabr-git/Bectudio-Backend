@@ -121,7 +121,7 @@ export const agentDisplayStateLabels: Record<CatalogAgentDisplayState, string> =
   };
 
 export function canActivateAgentRole(role: string | null | undefined) {
-  return role === "OWNER" || role === "EXECUTIVE_MANAGER";
+  return role === "OWNER" || role === "EXECUTIVE_MANAGER" || role === "brand_owner";
 }
 
 export function isCatalogAgentKey(value: string): value is CatalogAgentKey {
@@ -196,7 +196,7 @@ export function deriveAgentDisplayState({
     };
   }
 
-  if (!entitlementStatus || entitlementStatus === "LOCKED_BY_PLAN") {
+  if (entitlementStatus === "LOCKED_BY_PLAN") {
     return {
       displayState: "LOCKED_BY_PLAN",
       isActivatable: false,
@@ -204,7 +204,7 @@ export function deriveAgentDisplayState({
     };
   }
 
-  if (entitlementStatus === "ACTIVE") {
+  if (!entitlementStatus || entitlementStatus === "ACTIVE") {
     return {
       displayState: "ACTIVE",
       isActivatable: false,
@@ -285,4 +285,3 @@ export function toAgentActivatedAuditMetadata({
     actor_id: actorId,
   };
 }
-

@@ -98,4 +98,25 @@ describe("OpenRouter credit error mapping", () => {
     expect(isSkippableOpenRouterError(new Error("Connection error."))).toBe(true);
     expect(isSkippableOpenRouterError(new Error("Incorrect API key"))).toBe(false);
   });
+
+  it.each([
+    [401, "authenticate"],
+    [402, "credits"],
+    [403, "permissions"],
+    [404, "model is unavailable"],
+    [429, "rate limiting"],
+    [503, "temporarily unavailable"],
+  ])("maps HTTP and streamed %i errors without leaking upstream details", (status, expected) => {
+    for (const error of [{ status, message: "private upstream details" }, { code: status, message: "private upstream details" }]) {
+      const message = toOpenRouterUserErrorMessage(error, { confirmedProvider: true });
+      expect(message).toContain(expected);
+      expect(message).not.toContain("private upstream details");
+      expect(message).not.toContain("OpenAI");
+    }
+  });
+
+  it("explains timeouts and prematurely ended streams", () => {
+    expect(toOpenRouterUserErrorMessage(new Error("Request timed out."), { confirmedProvider: true })).toContain("connection to OpenRouter");
+    expect(toOpenRouterUserErrorMessage({ code: "incomplete_stream" }, { confirmedProvider: true })).toContain("connection to OpenRouter");
+  });
 });

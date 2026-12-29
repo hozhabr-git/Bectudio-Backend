@@ -1,4 +1,6 @@
 import "server-only";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { studioVisible } from "@/features/agents/studio-visibility";
 
 import { cookies } from "next/headers";
 
@@ -111,7 +113,7 @@ async function getUserAgentOverridesByAgentId({
     `brands/${brandId}/my-agent-overrides`,
     { token, headers: { "X-Brand-Id": brandId } },
   );
-  if (!result.ok || !result.data) return new Map<string, boolean>();
+  if (!result.ok || !result.data) throw new Error("Studio access could not be loaded.");
   const wanted = new Set(agentIds);
   return new Map(
     result.data.filter((row) => wanted.has(row.agentId)).map((row) => [row.agentId, row.isEnabled]),
@@ -120,6 +122,7 @@ async function getUserAgentOverridesByAgentId({
 
 export async function getAgentCatalogWorkspace(
   profileId: string,
+  includeHiddenRuntime = false,
 ): Promise<AgentCatalogWorkspace | null> {
   const brainWorkspace = await getBrandBrainWorkspace(profileId);
 
@@ -143,8 +146,13 @@ export async function getAgentCatalogWorkspace(
   const assignedSkills = await listAssignedVipSkills(
     brainWorkspace.access.brandId,
   ).catch(() => []);
-  const assignedVipKeys = new Set(assignedSkills.map((skill) => skill.key));
-  const vipSkills = frontendAgentSkills(assignedSkills);
+  const visibility = await getStudioVisibility(brainWorkspace.access.brandId);
+  const visibleSkills = assignedSkills.filter(skill => studioVisible(visibility, skill.key));
+  const assignedVipKeys = new Set(visibleSkills.map((skill) => skill.key));
+  const vipSkills = [
+    ...frontendAgentSkills(visibleSkills.filter(skill => !skill.studio)),
+    ...visibleSkills.filter(skill => skill.studio),
+  ];
   const standaloneVipAgentKeys = catalogAgentDefinitions
     .map((definition) => definition.key)
     .filter((key) => assignedVipKeys.has(key));
@@ -198,14 +206,16 @@ export async function getAgentCatalogWorkspace(
         { token: access, headers: { "X-Brand-Id": brainWorkspace.access.brandId } },
       )
     : null;
+  if (!mine?.ok || !mine.data) throw new Error("Studio assignments could not be loaded.");
   const allowed =
     mine?.ok && mine.data && !mine.data.unrestricted ? new Set(mine.data.agentKeys) : null;
-  const visibleAgents = allowed ? agents.filter((agent) => allowed.has(agent.key)) : agents;
+  const visibleAgents = agents.filter(agent => (includeHiddenRuntime || studioVisible(visibility, agent.key)) && (!allowed || allowed.has(agent.key)));
 
   return {
     access: brainWorkspace.access,
     brainReady: brainWorkspace.readiness.isReady,
     brainReadinessMessage: brainWorkspace.readiness.message,
+    studioVisibility: visibility,
     standaloneVipAgentKeys,
     vipSkills,
     agents: visibleAgents,
@@ -215,9 +225,11 @@ export async function getAgentCatalogWorkspace(
 export async function getAgentCatalogDetail({
   profileId,
   agentKey,
+  includeHiddenRuntime = false,
 }: {
   profileId: string;
   agentKey: string;
+  includeHiddenRuntime?: boolean;
 }) {
   const normalizedAgentKey = catalogAgentKeyFromRoute(agentKey);
 
@@ -225,7 +237,7 @@ export async function getAgentCatalogDetail({
     return null;
   }
 
-  const workspace = await getAgentCatalogWorkspace(profileId);
+  const workspace = await getAgentCatalogWorkspace(profileId, includeHiddenRuntime);
 
   if (!workspace) {
     return null;
@@ -236,4 +248,3 @@ export async function getAgentCatalogDetail({
 
   return agent ? { workspace, agent } : null;
 }
-

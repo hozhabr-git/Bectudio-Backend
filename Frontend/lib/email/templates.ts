@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ChangeRequestStatus } from "@/features/change-requests/types";
-import type { AdminAccessKeyType } from "@/features/admin/types";
+import type { AccessKeyType as AdminAccessKeyType } from "@/features/access/types";
 
 function escapeHtml(value: string) {
   return value

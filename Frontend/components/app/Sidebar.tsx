@@ -1,10 +1,18 @@
 "use client";
+import { serviceStudios, studioVisible, type StudioVisibility } from "@/features/agents/studio-visibility";
+import { useCallback, useSyncExternalStore } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpenIcon,
+  BrainCircuitIcon,
+  Building2Icon,
+  Globe2Icon,
+  LayersIcon,
+  MessageCircleIcon,
+  PaperclipIcon,
+  RouteIcon,
   BotIcon,
   NotebookPenIcon,
   ChevronDownIcon,
@@ -14,7 +22,6 @@ import {
   PlusIcon,
   PresentationIcon,
   PuzzleIcon,
-  Settings2Icon,
   SparklesIcon,
   SquareUserIcon,
   UsersIcon,
@@ -26,6 +33,7 @@ import { ROUTES, agentPath, servicePath, studioPath } from "@/lib/routes";
 import { localizeAgentName } from "@/features/agents/catalog/agent-copy";
 import { isCustomerAgentVisible } from "@/features/agents/catalog/visibility";
 import { useI18n } from "@/lib/i18n/locale-provider";
+import "./sidebar-design.css";
 import {
   Collapsible,
   CollapsibleContent,
@@ -43,6 +51,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 type SidebarAgent = {
@@ -68,6 +77,7 @@ type SidebarProps = {
   credits: number;
   aiBudget?: AiBudget | null;
   agents: SidebarAgent[];
+  studioVisibility?: StudioVisibility;
   studioSkills?: Array<{ key: string; name: string; slug: string }>;
   brandName?: string | null;
   showPluginMaker?: boolean;
@@ -83,33 +93,60 @@ const primaryNav = [
 ];
 
 const brainNav = [
-  { href: ROUTES.brainRoadmap, labelKey: "nav.roadmap" as const },
-  { href: ROUTES.brainBrand, labelKey: "nav.brandBrain" as const },
+  { href: ROUTES.brainRoadmap, labelKey: "nav.roadmap" as const, icon: RouteIcon },
+  { href: ROUTES.brainBrand, labelKey: "nav.brandBrain" as const, icon: BrainCircuitIcon },
 ];
+
+const brainSections = [
+  { id: "knowledge", labelKey: "nav.brainKnowledge" as const, icon: BrainCircuitIcon },
+  { id: "chat", labelKey: "nav.brainChat" as const, icon: MessageCircleIcon },
+  { id: "notes", labelKey: "nav.brainOwnerNotes" as const, icon: NotebookPenIcon },
+  { id: "attachments", labelKey: "nav.brainAttachments" as const, icon: PaperclipIcon },
+];
+
+function subscribeBrainSection(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  window.addEventListener("popstate", listener);
+  return () => {
+    window.removeEventListener("hashchange", listener);
+    window.removeEventListener("popstate", listener);
+  };
+}
+
+function readBrainSection() {
+  const section = window.location.hash.slice(1);
+  return brainSections.some(item => item.id === section) ? section : "knowledge";
+}
+
+const serverBrainSection = () => "knowledge";
 
 const clientServiceNav = [
   {
     href: servicePath("social-networks"),
     labelKey: "nav.socialNetworks" as const,
+    icon: Globe2Icon,
   },
   {
     href: servicePath("architecture"),
     labelKey: "nav.architecture" as const,
+    icon: Building2Icon,
   },
   {
     href: servicePath("metaverse"),
     labelKey: "nav.metaverse" as const,
+    icon: LayersIcon,
   },
 ];
 
 const secondaryNav = [
   { href: ROUTES.brandOwnerNote, labelKey: "nav.brandOwnerNote" as const, icon: NotebookPenIcon },
-  { href: ROUTES.documents, labelKey: "nav.documents" as const, icon: BookOpenIcon },
-  { href: ROUTES.settings, labelKey: "nav.settings" as const, icon: Settings2Icon },
 ];
 
+// Temporarily hide the navigation link while keeping the usage page available.
+const showUsageNavigation = false;
+
 const collapsibleTriggerClassName =
-  "cursor-pointer data-[active=true]:bg-transparent data-[active=true]:hover:bg-[#F0F0F0]";
+  "bw-sidebar-group-trigger cursor-pointer";
 
 function BrainIcon() {
   return (
@@ -136,18 +173,40 @@ export function Sidebar({
   // planName, credits, aiBudget — Plan / AI Budget footer temporarily hidden
   agents,
   studioSkills = [],
+  studioVisibility = {},
   brandName,
   showPluginMaker = false,
   canManageTeam = false,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  // Recheck the hash after Next commits a navigation from another page.
+  const activeBrainSection = useCallback(
+    () => pathname === ROUTES.brainBrand ? readBrainSection() : "",
+    [pathname],
+  );
+  const brainSection = useSyncExternalStore(subscribeBrainSection, activeBrainSection, serverBrainSection);
   const { dir, locale, t } = useI18n();
+
+  function navigateBrainSection(event: { preventDefault: () => void }, section: string) {
+    setOpenMobile(false);
+    if (pathname === ROUTES.brainBrand) {
+      // Native hash navigation switches the existing tabs without losing drafts.
+      event.preventDefault();
+      window.location.hash = section;
+    }
+  }
   const visibleAgents = agents.filter((agent) =>
-    isCustomerAgentVisible(agent.key, agent.name, agent.slug),
+    agent.state !== "SUSPENDED" && studioVisible(studioVisibility, agent.key) && isCustomerAgentVisible(agent.key, agent.name, agent.slug),
   );
   const visibleStudioSkills = studioSkills.filter((skill) =>
-    isCustomerAgentVisible(skill.key, skill.name, skill.slug),
+    studioVisible(studioVisibility, skill.key) && isCustomerAgentVisible(skill.key, skill.name, skill.slug),
   );
+
+  const visibleServices = clientServiceNav.filter(item => {
+    const service = serviceStudios.find(studio => item.href === servicePath(studio.slug));
+    return !service || studioVisible(studioVisibility, service.key);
+  });
 
   const isActive = (href: string) =>
     href === ROUTES.home
@@ -155,12 +214,11 @@ export function Sidebar({
       : pathname.startsWith(href);
 
   const studioOpen = pathname.startsWith(ROUTES.studio);
-  const brainOpen = pathname.startsWith(ROUTES.brain);
   const adminOpen =
     pathname.startsWith(ROUTES.invitations) || pathname.startsWith(ROUTES.usage);
   const agentsActive =
     visibleAgents.some((agent) => pathname === agentPath(agent.slug)) ||
-    clientServiceNav.some((item) => pathname === item.href);
+    visibleServices.some((item) => pathname === item.href);
   const studioActive = visibleStudioSkills.some(
     (skill) => pathname === studioPath(skill.slug),
   );
@@ -171,15 +229,15 @@ export function Sidebar({
   return (
     <SidebarRoot collapsible="offcanvas" side={dir === "rtl" ? "right" : "left"}>
       {/* Header */}
-      <SidebarHeader className="h-[68px] shrink-0 justify-center">
+      <SidebarHeader className="bw-sidebar-header shrink-0 justify-center">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              className="ms-2 h-auto w-[45%] gap-0 rounded-none p-0 hover:bg-transparent"
+              className="ms-2 h-auto w-[62%] gap-0 rounded-none p-0 hover:bg-transparent"
               size="lg"
             >
-              <Link
+              <Link prefetch={false}
                 aria-label={t("nav.bextudioHome")}
                 href={showPluginMaker ? ROUTES.pluginMaker : "/"}
               >
@@ -195,10 +253,11 @@ export function Sidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <span className="bw-sidebar-caption" dir="ltr">AI NATIVE BRAND</span>
       </SidebarHeader>
 
       {/* Content */}
-      <SidebarContent>
+      <SidebarContent className="bw-sidebar-content">
         <SidebarGroup className="pt-4">
           <SidebarMenu>
             {showPluginMaker
@@ -210,7 +269,7 @@ export function Sidebar({
                   isActive={isActive(item.href)}
                   tooltip={t(item.labelKey)}
                 >
-                  <Link href={item.href}>
+                  <Link prefetch={false} href={item.href}>
                     <item.icon />
                     <span>{t(item.labelKey)}</span>
                   </Link>
@@ -218,14 +277,14 @@ export function Sidebar({
               </SidebarMenuItem>
             ))}
 
-            {!showPluginMaker && brandName ? (
+            {!showPluginMaker && brandName && !["nazari", "نظری"].includes(brandName.trim().toLowerCase()) ? (
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   isActive={isActive(ROUTES.brandChat)}
                   tooltip={brandName}
                 >
-                  <Link href={ROUTES.brandChat}>
+                  <Link prefetch={false} href={ROUTES.brandChat}>
                     <SparklesIcon />
                     <span>{brandName}</span>
                   </Link>
@@ -236,22 +295,19 @@ export function Sidebar({
             {showPluginMaker ? null : (
             <Collapsible
               asChild
-              defaultOpen={brainOpen}
+              defaultOpen
               className="group/collapsible"
             >
-              <SidebarMenuItem>
+              <SidebarMenuItem className="bw-sidebar-brain">
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
-                    asChild
                     className={collapsibleTriggerClassName}
                     isActive={brainActive}
                     tooltip={t("nav.brain")}
                   >
-                    <Link href={ROUTES.brain}>
                       <BrainIcon />
                       <span>{t("nav.brain")}</span>
                       <ChevronDownIcon className="ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
-                    </Link>
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
@@ -262,10 +318,35 @@ export function Sidebar({
                           asChild
                           isActive={isActive(item.href)}
                         >
-                          <Link href={item.href}>
+                          <Link
+                            prefetch={false}
+                            href={item.href}
+                            onNavigate={item.href === ROUTES.brainBrand ? event => navigateBrainSection(event, "knowledge") : undefined}
+                          >
+                            <item.icon aria-hidden="true" />
                             <span>{t(item.labelKey)}</span>
                           </Link>
                         </SidebarMenuSubButton>
+                        {item.href === ROUTES.brainBrand && (
+                          <SidebarMenuSub className="bw-sidebar-brain-sections" aria-label={t("nav.brandBrain")}>
+                            {brainSections.map(section => {
+                              const active = pathname === ROUTES.brainBrand && brainSection === section.id;
+                              return <SidebarMenuSubItem key={section.id}>
+                                <SidebarMenuSubButton asChild isActive={active}>
+                                  <Link
+                                    prefetch={false}
+                                    href={`${ROUTES.brainBrand}#${section.id}`}
+                                    aria-current={active ? "location" : undefined}
+                                    onNavigate={event => navigateBrainSection(event, section.id)}
+                                  >
+                                    <section.icon aria-hidden="true" />
+                                    <span>{t(section.labelKey)}</span>
+                                  </Link>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>;
+                            })}
+                          </SidebarMenuSub>
+                        )}
                       </SidebarMenuSubItem>
                     ))}
                   </SidebarMenuSub>
@@ -303,20 +384,21 @@ export function Sidebar({
                               asChild
                               isActive={pathname === href}
                             >
-                              <Link href={href}>
+                              <Link prefetch={false} href={href}>
                                 <span>{localizeAgentName(agent.key, agent.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
                         );
                       })}
-                      {clientServiceNav.map((item) => (
+                      {visibleServices.map((item) => (
                         <SidebarMenuSubItem key={item.href}>
                           <SidebarMenuSubButton
                             asChild
                             isActive={pathname === item.href}
                           >
-                            <Link href={item.href}>
+                            <Link prefetch={false} href={item.href}>
+                              <item.icon aria-hidden="true" />
                               <span>{t(item.labelKey)}</span>
                             </Link>
                           </SidebarMenuSubButton>
@@ -356,7 +438,7 @@ export function Sidebar({
                               asChild
                               isActive={pathname === href}
                             >
-                              <Link href={href}>
+                              <Link prefetch={false} href={href}>
                                 <span>{localizeAgentName(skill.key, skill.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
@@ -377,7 +459,7 @@ export function Sidebar({
                   isActive={isActive(ROUTES.campaignStudio)}
                   tooltip={t("nav.campaignStudio")}
                 >
-                  <Link href={ROUTES.campaignStudio}>
+                  <Link prefetch={false} href={ROUTES.campaignStudio}>
                     <MegaphoneIcon />
                     <span>{t("nav.campaignStudio")}</span>
                   </Link>
@@ -385,7 +467,7 @@ export function Sidebar({
               </SidebarMenuItem>
             ) : null}
 
-            {showPluginMaker ? null : (
+            {showPluginMaker || (!canManageTeam && !showUsageNavigation) ? null : (
             <Collapsible
               asChild
               defaultOpen={adminOpen}
@@ -411,24 +493,26 @@ export function Sidebar({
                         asChild
                         isActive={isActive(ROUTES.invitations)}
                       >
-                        <Link href={ROUTES.invitations}>
+                        <Link prefetch={false} href={ROUTES.invitations}>
                           <PlusIcon />
                           <span>{t("nav.inviteMember")}</span>
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                     ) : null}
+                    {showUsageNavigation ? (
                     <SidebarMenuSubItem>
                       <SidebarMenuSubButton
                         asChild
                         isActive={isActive(ROUTES.usage)}
                       >
-                        <Link href={ROUTES.usage}>
+                        <Link prefetch={false} href={ROUTES.usage}>
                           <WalletCardsIcon />
                           <span>{t("nav.usage")}</span>
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
+                    ) : null}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>
@@ -443,7 +527,7 @@ export function Sidebar({
                     isActive={isActive(ROUTES.pluginMaker)}
                     tooltip={t("nav.pluginMaker")}
                   >
-                    <Link href={ROUTES.pluginMaker}>
+                    <Link prefetch={false} href={ROUTES.pluginMaker}>
                       <PuzzleIcon />
                       <span>{t("nav.pluginMaker")}</span>
                     </Link>
@@ -455,7 +539,7 @@ export function Sidebar({
                     isActive={isActive(ROUTES.presentationMaker)}
                     tooltip={t("nav.presentationMaker")}
                   >
-                    <Link href={ROUTES.presentationMaker}>
+                    <Link prefetch={false} href={ROUTES.presentationMaker}>
                       <PresentationIcon />
                       <span>{t("nav.presentationMaker")}</span>
                     </Link>
@@ -467,7 +551,7 @@ export function Sidebar({
                     isActive={isActive(ROUTES.developmentTry)}
                     tooltip={t("nav.trySkills")}
                   >
-                    <Link href={ROUTES.developmentTry}>
+                    <Link prefetch={false} href={ROUTES.developmentTry}>
                       <SparklesIcon />
                       <span>{t("nav.trySkills")}</span>
                     </Link>
@@ -516,7 +600,7 @@ export function Sidebar({
                               asChild
                               isActive={pathname === href}
                             >
-                              <Link href={href}>
+                              <Link prefetch={false} href={href}>
                                 <span>{localizeAgentName(agent.key, agent.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
@@ -557,7 +641,7 @@ export function Sidebar({
                               asChild
                               isActive={pathname === href}
                             >
-                              <Link href={href}>
+                              <Link prefetch={false} href={href}>
                                 <span>{localizeAgentName(skill.key, skill.name, locale)}</span>
                               </Link>
                             </SidebarMenuSubButton>
@@ -580,7 +664,7 @@ export function Sidebar({
                   isActive={isActive(item.href)}
                   tooltip={t(item.labelKey)}
                 >
-                  <Link href={item.href}>
+                  <Link prefetch={false} href={item.href}>
                     <item.icon />
                     <span>{t(item.labelKey)}</span>
                   </Link>
@@ -591,7 +675,7 @@ export function Sidebar({
             {canManageTeam ? (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip={t("nav.addMember")}>
-                  <Link href="/admin/team">
+                  <Link prefetch={false} href="/admin/team">
                     <UsersIcon />
                     <span>{t("nav.addMember")}</span>
                   </Link>

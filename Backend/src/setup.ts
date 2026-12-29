@@ -19,6 +19,13 @@ function tenantOrigin(origin: string | undefined, tenantDomain: string, producti
 
 export function setup(app: INestApplication) {
   const config = app.get(ConfigService);
+  // Only explicitly configured proxy networks may supply client IPs. The
+  // public Nginx edge replaces X-Forwarded-For instead of appending to it.
+  const trustedProxies = String(config.get('TRUSTED_PROXY_CIDRS') ?? '')
+    .split(',').map(value => value.trim()).filter(Boolean);
+  if (trustedProxies.length) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustedProxies);
+  }
   app.use(
     helmet({
       // The app on port 3000 reads these JSON responses in the browser.

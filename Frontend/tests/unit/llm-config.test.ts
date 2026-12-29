@@ -19,12 +19,19 @@ describe("LLM env config", () => {
     restoreEnv("LLM_MODEL", snapshot.LLM_MODEL);
   });
 
-  it("requires the LLM provider and model from env", () => {
+  it("defaults missing configuration to OpenRouter Claude Sonnet", () => {
     delete process.env.LLM_PROVIDER;
     delete process.env.TEXT_PROVIDER;
     delete process.env.OPENROUTER_MODEL;
     delete process.env.LLM_MODEL;
 
+    expect(readLlmProvider()).toBe("openrouter");
+    expect(readLlmModel()).toBe(DEFAULT_TEXT_MODEL);
+  });
+
+  it("rejects explicit unsupported settings instead of silently replacing them", () => {
+    process.env.LLM_PROVIDER = "unsupported";
+    process.env.OPENROUTER_MODEL = "unsupported/model";
     expect(() => readLlmProvider()).toThrow(/LLM_PROVIDER/);
     expect(() => readLlmModel()).toThrow(/OPENROUTER_MODEL/);
   });

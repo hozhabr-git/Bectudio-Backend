@@ -24,10 +24,10 @@ describe('Append owner considerations', () => {
     expect(manager.query).toHaveBeenCalledWith(expect.stringContaining('ON CONFLICT'), ['session', 'question', 'new', 'owner']);
     expect(manager.query.mock.calls[0][0]).toContain("intake_answers.value->>'text'");
   });
-  it('rejects locked questionnaires before writing', async () => {
+  it('allows owners to update submitted questionnaires', async () => {
     const { service, manager } = fixture('SUBMITTED');
-    await expect(service.appendNote('brand', 'owner', { note: 'new', questionIds: ['question'] })).rejects.toThrow('already submitted');
-    expect(manager.query).not.toHaveBeenCalled();
+    await expect(service.appendNote('brand', 'owner', { note: 'new', questionIds: ['question'] })).resolves.toMatchObject({ questionIds: ['question'] });
+    expect(manager.query).toHaveBeenCalled();
   });
   it('rejects readers before writing', async () => {
     const { service, manager } = fixture('DRAFT', 'MEMBER');

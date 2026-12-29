@@ -11,14 +11,18 @@ export class LoginDto {
   @MaxLength(254)
   email!: string;
 
-  @ApiProperty({ minLength: 12 })
+  @ApiProperty({ minLength: 6 })
   @IsString()
-  @MinLength(12)
+  @MinLength(6)
   @MaxLength(128)
   password!: string;
 }
 
 export class RegisterDto extends LoginDto {
+  @ApiProperty({ minLength: 6 })
+  @MinLength(6)
+  declare password: string;
+
   @ApiProperty({ example: 'Jordan Lee', minLength: 1, maxLength: 100 })
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

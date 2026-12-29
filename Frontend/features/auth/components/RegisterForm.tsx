@@ -78,7 +78,7 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
               <span className="bg-card px-2 text-muted-foreground">{t("auth.or")}</span>
             </div>
           </div>
-          <form className="space-y-4" onSubmit={onSubmit}>
+          <form method="post" className="space-y-4" onSubmit={onSubmit}>
             <div className="space-y-2">
               <Label htmlFor="fullName">{t("auth.fullName")}</Label>
               <Input
@@ -105,7 +105,7 @@ export function RegisterForm({ nextPath = "/home" }: { nextPath?: string }) {
               <Input
                 autoComplete="new-password"
                 id="password"
-                minLength={12}
+                minLength={6}
                 name="password"
                 required
                 type="password"

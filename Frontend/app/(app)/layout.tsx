@@ -1,4 +1,6 @@
-import { cache } from "react";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { studioVisible } from "@/features/agents/studio-visibility";
+import { cache, type CSSProperties } from "react";
 import "@/features/brand-world/city-design.css";
 import { redirect } from "next/navigation";
 
@@ -18,7 +20,6 @@ import { frontendAgentSkills } from "@/features/admin/skill-lines/types";
 import { listAssignedVipSkills } from "@/features/agents/skills/resolve";
 import { requireUserProfile } from "@/features/auth/queries";
 import { isPlatformOwnerProfile } from "@/features/auth/roles";
-import { clearBackendSession } from "@/lib/backend/api";
 import { resolveCampaignStudioNavigationAccess } from "@/features/campaign-studio/access";
 import {
   getUnreadNotificationCount,
@@ -29,7 +30,8 @@ import { isDevelopmentUserBrand } from "@/features/development/access";
 import { brandHostSlug } from "@/features/tenant/host";
 import { readRequestTenantSlug } from "@/features/tenant/request";
 
-const getBrandIconUrl = cache(async (_brandId: string) => {
+const getBrandIconUrl = cache(async (brandId: string) => {
+  void brandId;
   return null as string | null;
 });
 
@@ -51,9 +53,8 @@ export default async function AppLayout({
     brandHostSlug(accessSummary.brandName ?? "") === tenantSlug;
 
   if (tenantSlug && !onThisBrand) {
-    await clearBackendSession();
     redirect(
-      `/login?message=${encodeURIComponent(`This account does not belong to ${tenantSlug}.`)}`,
+      `/login?reason=tenant-access&message=${encodeURIComponent(`This account does not belong to ${tenantSlug}.`)}`,
     );
   }
   const assignedBrain =
@@ -120,10 +121,12 @@ export default async function AppLayout({
   const vipSkills = brandId
     ? await listAssignedVipSkills(brandId).catch(() => [])
     : [];
-  const studioSkills = vipSkills
+  const studioVisibility = brandId ? await getStudioVisibility(brandId) : {};
+  const availableSkills = vipSkills.filter(skill => studioVisible(studioVisibility, skill.key));
+  const studioSkills = availableSkills
     .filter((skill) => skill.studio)
     .map((skill) => ({ key: skill.key, name: skill.name, slug: skill.slug }));
-  const vipAgents = frontendAgentSkills(vipSkills.filter((skill) => !skill.studio)).map(
+  const vipAgents = frontendAgentSkills(availableSkills.filter((skill) => !skill.studio)).map(
     (skill) => ({
       key: skill.key,
       name: skill.name,
@@ -139,11 +142,12 @@ export default async function AppLayout({
     email: user.email ?? profile.email,
     fullName: profile.full_name,
     role: profile.global_role,
-    canAccessCampaignStudioPilot: campaignStudioPilotAccess,
+    canAccessCampaignStudioPilot: campaignStudioPilotAccess && studioVisible(studioVisibility, "CAMPAIGN_STUDIO"),
+    studioVisibility,
     planName: accessSummary.planName,
     credits: accessSummary.credits,
     aiBudget: aiBudget ?? null,
-    agents: canManageTeam && vipAgents.length > 0 ? vipAgents : catalogAgents,
+    agents: [...catalogAgents.filter(agent => !vipAgents.some(skill => skill.key === agent.key)), ...vipAgents].filter(agent => studioVisible(studioVisibility, agent.key)),
     studioSkills,
     brandName: assignedBrain?.name ?? accessSummary.brandName ?? null,
     showPluginMaker: isDevelopmentUserBrand(
@@ -154,7 +158,7 @@ export default async function AppLayout({
 
   return (
     <AuthOutlet nextPath="/home">
-      <SidebarProvider className="bextudio-city-shell">
+      <SidebarProvider className="bextudio-city-shell" style={{ "--sidebar-width": "clamp(17.5rem, 22vw, 19.5rem)" } as CSSProperties}>
       <Sidebar {...sidebarProps} />
       <BreadcrumbLabelsProvider>
         <SidebarInset>

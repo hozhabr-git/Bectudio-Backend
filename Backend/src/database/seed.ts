@@ -13,8 +13,8 @@ const DEMO_BRAND_NAME = 'Bextudio';
 const BRAND_OWNER_EMAIL = (process.env.SEED_BRAND_OWNER_EMAIL ?? 'brand-owner@example.com').trim().toLowerCase();
 
 function assertPassword(value: string | undefined, name: string) {
-  if (!value || value.length < 12 || value.length > 128 || value.includes('REPLACE'))
-    throw new Error(`Set a unique ${name} (12–128 characters)`);
+  if (!value || value.length < 6 || value.length > 128 || value.includes('REPLACE'))
+    throw new Error(`Set a unique ${name} (6–128 characters)`);
   return value;
 }
 

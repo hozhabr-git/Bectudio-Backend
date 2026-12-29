@@ -48,8 +48,8 @@ export function validateRegistrationFormData(formData: FormData) {
     return { data: null, error: "Enter a valid email address." };
   }
 
-  if (registration.password.length < 8) {
-    return { data: null, error: "Use a password with at least 8 characters." };
+  if (registration.password.length < 6) {
+    return { data: null, error: "Use a password with at least 6 characters." };
   }
 
   return { data: registration, error: null };

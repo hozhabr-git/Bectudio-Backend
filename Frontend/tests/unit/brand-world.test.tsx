@@ -8,6 +8,9 @@ import { BrandBrainHub } from "@/features/brand-world/BrandBrainHub";
 import { BrandVideoGallery } from "@/features/brand-world/BrandVideoGallery";
 
 beforeEach(() => window.history.replaceState(null, "", "/"));
+vi.mock("@/features/questionnaire/actions", () => ({ autosaveIntakeAnswerAction: vi.fn() }));
+vi.mock("@/features/change-requests/actions", () => ({ createChangeRequestAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
 
@@ -84,5 +87,20 @@ describe("brand world design", () => {
     fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
     fireEvent.click(screen.getByRole("button", { name: "خانهٔ بعدی" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("خلق لذت");
+  });
+  it("offers voice input while editing a draft answer inside the brain", () => {
+    workspace();
+    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: "ویرایش با متن یا صدا" }));
+    expect(screen.getByRole("textbox")).toHaveValue("رنگ بنفش");
+    expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
+  });
+  it("keeps submitted answers locked and offers a voice correction request", () => {
+    render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace brandName="Nazari" data={{ ...data, session: { ...data.session, status: "SUBMITTED" } }} chat={null} ownerNote={null} /></LocaleProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    expect(screen.queryByRole("button", { name: "ویرایش با متن یا صدا" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "درخواست اصلاح — تایپی یا صوتی" }));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
   });
 });

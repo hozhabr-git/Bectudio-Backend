@@ -86,7 +86,7 @@ describe("add brand member form", () => {
           full_name: "Ada",
         }),
       ).error,
-    ).toBe("Use a password with at least 8 characters.");
+    ).toBe("Use a password with at least 6 characters.");
 
     expect(
       validateAddBrandMemberFormData(

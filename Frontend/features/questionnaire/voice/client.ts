@@ -283,8 +283,15 @@ function listenInBrowser(onPartial?: (text: string) => void, onError?: (message:
       recognition.start();
     },
     stop: async () => {
+      if (!stopped) {
+        paused = true;
+        await new Promise<void>(resolve => {
+          const timer = setTimeout(resolve, 1200);
+          recognition.onend = () => { clearTimeout(timer); resolve(); };
+          try { recognition.stop(); } catch { clearTimeout(timer); resolve(); }
+        });
+      }
       stopped = true;
-      recognition.stop();
       if (!latestText.trim() && failure) throw new Error(failure);
       return latestText.trim() || finalText.trim();
     },
@@ -294,10 +301,12 @@ function listenInBrowser(onPartial?: (text: string) => void, onError?: (message:
 
 export async function startListening({
   preferBrowser,
+  useLiveNoteTranscript = false,
   onPartial,
   onError,
 }: {
   preferBrowser: boolean;
+  useLiveNoteTranscript?: boolean;
   onPartial?: (text: string) => void;
   onError?: (message: string) => void;
 }): Promise<ListenHandle> {
@@ -403,8 +412,12 @@ export async function startListening({
       stopTracks();
       const fallback = previewText || browserText;
       if (blob.size === 0) return fallback;
+      // Use recent browser dictation for notes. Keep the recording as a fallback
+      // when the browser stopped recognizing speech or only server previews exist.
+      if (useLiveNoteTranscript && browserText && !previewText && lastBrowserUpdate &&
+          Date.now() - lastBrowserUpdate < 8000) return browserText;
       try {
-        const transcribed = await transcribeBlob(blob);
+        const transcribed = await transcribeBlob(blob, useLiveNoteTranscript ? AbortSignal.timeout(90000) : undefined);
         return transcribed || fallback;
       } catch (error) {
         if (fallback) {

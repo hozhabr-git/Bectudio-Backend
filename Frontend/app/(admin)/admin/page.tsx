@@ -175,7 +175,7 @@ export default async function AdminPage() {
               <Button asChild className="justify-start gap-2" size="lg">
                 <Link href="/admin/agent-access">
                   <UsersIcon className="size-4" />
-                  User Agent Access
+                  {t("admin.agentAccess")}
                 </Link>
               </Button>
               <Button asChild className="justify-start gap-2" size="lg">

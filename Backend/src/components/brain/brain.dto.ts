@@ -63,3 +63,13 @@ export class SetUserAgentAccessDto {
   @IsBoolean()
   isEnabled!: boolean;
 }
+
+export class SetStudioVisibilityDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  key!: string;
+
+  @IsBoolean()
+  visible!: boolean;
+}

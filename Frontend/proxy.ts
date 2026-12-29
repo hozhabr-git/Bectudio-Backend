@@ -23,6 +23,7 @@ export const config = {
     "/campaign-studio/:path*",
     "/brand",
     "/studio/:path*",
+    "/services/:path*",
     "/change-requests/:path*",
     "/create-brand/:path*",
     "/invitations/:path*",

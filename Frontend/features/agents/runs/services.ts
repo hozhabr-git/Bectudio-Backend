@@ -1,4 +1,9 @@
+import { getBrainImageReferences } from "@/features/brain-attachments/queries";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { studioVisible, userAgentEnabled } from "@/features/agents/studio-visibility";
 import "server-only";
+import { cookies } from "next/headers";
+import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -188,7 +193,6 @@ import {
   buildSkillBrainPrefeed,
   buildSkillRuntimeContract,
   buildStandaloneSkillPrefeed,
-  buildStandaloneSkillRuntimeContract,
 } from "@/features/agents/skill-services/services";
 import {
   actionForBuildCommand,
@@ -316,14 +320,7 @@ type AgentRunContextRow = {
   required_modules: unknown;
 };
 
-type EntitlementRow = {
-  id: string;
-  status: string;
-};
 
-type UserAgentOverrideRow = {
-  is_enabled: boolean;
-};
 
 type ModuleRow = {
   id: string;
@@ -363,61 +360,21 @@ async function getAgentRunContext(agentKey: CatalogAgentKey) {
   return data as AgentRunContextRow | null;
 }
 
-async function getAgentEntitlement({
-  brandId,
-  agentId,
-}: {
-  brandId: string;
-  agentId: string;
-}) {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("agent_entitlements")
-    .select("id, status")
-    .eq("brand_id", brandId)
-    .eq("agent_id", agentId)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as EntitlementRow | null;
-}
-
-async function getUserAgentAccessOverride({
-  brandId,
-  userId,
-  agentId,
-}: {
-  brandId: string;
-  userId: string;
-  agentId: string;
-}) {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("user_agent_overrides")
-    .select("is_enabled")
-    .eq("brand_id", brandId)
-    .eq("user_id", userId)
-    .eq("agent_id", agentId)
-    .maybeSingle();
-
-  if (
-    error &&
-    !isMissingTableError(error) &&
-    !isMissingRelationInSchemaCacheError(error)
-  ) {
-    throw error;
-  }
-
-  if (error) {
-    return true;
-  }
-
-  if (!data) return null;
-
-  return (data as UserAgentOverrideRow).is_enabled;
+async function getUserAgentAccessOverride({ brandId, agentKey }: { brandId: string; agentKey: string }) {
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (!token) runError("Please sign in again.");
+  const [agents, overrides, assigned, entitlements] = await Promise.all([
+    backendFetch<Array<{ id: string; key: string }>>("catalog/agents", { token }),
+    backendFetch<Array<{ agentId: string; isEnabled: boolean }>>(`brands/${brandId}/my-agent-overrides`, { token }),
+    backendFetch<{ unrestricted: boolean; agentKeys: string[] }>(`brands/${brandId}/my-agents`, { token }),
+    backendFetch<Array<{ agentId: string; status: string }>>(`brands/${brandId}/agent-entitlements`, { token }),
+  ]);
+  if (!agents.ok || !overrides.ok || !assigned.ok || !assigned.data || !entitlements.ok) runError("Studio access could not be verified. Please retry.");
+  const agent = agents.data?.find(row => row.key === agentKey);
+  if (!agent) runError("This studio is not configured for this brand.");
+  if (entitlements.data?.some(row => row.agentId === agent.id && row.status === "SUSPENDED")) runError("This studio is suspended for your brand.");
+  if (!assigned.data.unrestricted && !assigned.data.agentKeys.includes(agentKey)) return false;
+  return overrides.data?.find(row => row.agentId === agent.id)?.isEnabled ?? null;
 }
 
 async function getSyncedModuleIdsForRequiredModules({
@@ -483,11 +440,8 @@ async function resolveKnowledgeModuleScope({
     requiredModuleTypes,
   });
 
-  if (requiredModuleTypes.length > 0 && syncedModuleIds.length === 0) {
-    runError(
-      "No synced knowledge files are available for this agent's mapped modules.",
-    );
-  }
+  // The current canvas and its attachments are always available to the brand's
+  // enabled skills. Legacy module files enrich that baseline only when synced.
 
   return buildAgentKnowledgeModuleScope({
     requiredModuleTypes,
@@ -905,7 +859,6 @@ async function answerNamedCopywriter({
     vipSkillKey: matched?.key ?? vipSkillKey,
     purpose: "conversation",
     studio: brandChat,
-    withBrain: true,
   });
   const helpedText = helped.answer.replace(/\u200c/g, "").replace(/ي/g, "ی").trim();
   if (
@@ -1514,33 +1467,6 @@ export async function runCatalogAgent({
     runError("Active brand access is required to run agents.");
   }
 
-  // #region agent log
-  fetch("http://127.0.0.1:7266/ingest/e14750c6-6504-4dcf-a78c-0c10091b20e9", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "9e781c",
-    },
-    body: JSON.stringify({
-      sessionId: "9e781c",
-      runId: "pre-fix",
-      hypothesisId: "H1-H5",
-      location: "features/agents/runs/services.ts:runCatalogAgent",
-      message: "agent run role gate",
-      data: {
-        agentKey: normalizedAgentKey,
-        profileSuffix: profile.id.slice(-6),
-        globalRole: profile.global_role,
-        membershipRole: brainWorkspace.access.membershipRole,
-        roleLength: brainWorkspace.access.membershipRole?.length ?? 0,
-        canActivate: canActivateAgentRole(brainWorkspace.access.membershipRole),
-        brandSuffix: brainWorkspace.access.brandId.slice(-6),
-        vipSkillKey: vipSkillKey ?? null,
-      },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
   if (!canActivateAgentRole(brainWorkspace.access.membershipRole)) {
     runError("Only Owners and Executive Managers can run agents.");
   }
@@ -1566,21 +1492,17 @@ export async function runCatalogAgent({
 
   const isEnabledForUser = await getUserAgentAccessOverride({
     brandId: brainWorkspace.access.brandId,
-    userId: profile.id,
-    agentId: agent.id,
+    agentKey: normalizedAgentKey,
   });
 
-  if (isEnabledForUser === false || (isEnabledForUser == null && !vipLine)) {
+  if (!userAgentEnabled(isEnabledForUser)) {
     runError("This agent is disabled for your user by platform admin.");
   }
 
-  // Per-user admin access is the controlling gate for catalog agents.
-  // Entitlements are still read for legacy compatibility and auditing, but they
-  // no longer block runs once a platform owner explicitly enables the agent.
-  await getAgentEntitlement({
-    brandId: brainWorkspace.access.brandId,
-    agentId: agent.id,
-  });
+  const visibility = await getStudioVisibility(brainWorkspace.access.brandId);
+  if (!studioVisible(visibility, vipSkillKey || normalizedAgentKey)) {
+    runError("This studio is hidden for your brand by platform admin.");
+  }
 
   const brandId = brainWorkspace.access.brandId;
   const brandName = brainWorkspace.access.brandName;
@@ -2099,7 +2021,7 @@ export async function runCatalogAgent({
   }
 
   let placeHtmlOnPage = false;
-  let studioSkillKey = vipSkillKey ?? null;
+  const studioSkillKey = vipSkillKey ?? null;
   const campaignSkill = /campaign/i.test(vipSkillKey ?? "");
   const campaignTurn =
     campaignSkill || (brandChat && inferBrandDemand(prompt) === "campaign");
@@ -3432,21 +3354,18 @@ async function openAISkillConversation({
     brandName,
     vipSkillKey,
   });
-  const prefeed = standalone
+  const prefeed = [standalone
     ? buildStandaloneSkillPrefeed(
         (await assignedVipPackageFeed(brandId, vipSkillKey)) || "",
-      )
-    : buildSkillBrainPrefeed({
+      ) : "", buildSkillBrainPrefeed({
         agentKey: catalogKey,
         brainContext: brandContext,
         projectAssetRoster: await resolveBrandVisualRoster({
           brandId,
           brandName,
         }),
-      });
-  const contract = standalone
-    ? buildStandaloneSkillRuntimeContract({ agentKey: catalogKey })
-    : buildSkillRuntimeContract({ agentKey: catalogKey });
+      })].filter(Boolean).join("\n\n");
+  const contract = buildSkillRuntimeContract({ agentKey: catalogKey });
   const relatedSkills =
     purpose === "produce"
       ? "The requested skill has already answered. Do not reply with SKILL:."
@@ -3667,9 +3586,7 @@ async function runImageGeneratorAgent({
     )?.trim(),
   );
   let searchResult: Awaited<ReturnType<typeof loadSkillBrainKnowledge>>;
-  if (standalone) {
-    searchResult = { context: "", retrievedSources: [], displaySources: [] };
-  } else {
+  {
     try {
       searchResult = await loadSkillBrainKnowledge({
         brandId,
@@ -4149,6 +4066,14 @@ async function runImageGeneratorAgent({
             prompt: memory,
           })
         ).stills;
+    if (standalone) {
+      const references = await getBrainImageReferences(brandId, userSelection);
+      const names = new Set(references.map(reference => reference.name));
+      brandStills = [
+        ...references.map(reference => ({ id: reference.name, source: `data:${reference.mimeType};base64,${reference.base64}`, role: reference.role })),
+        ...brandStills.filter(still => !names.has(still.id)),
+      ].slice(0, 15);
+    }
   } catch (error) {
     if (
       !isMissingTableError(error) &&
@@ -4509,9 +4434,7 @@ async function runVideoGeneratorAgent({
   });
 
   let searchResult: Awaited<ReturnType<typeof loadSkillBrainKnowledge>>;
-  if (standalone) {
-    searchResult = { context: "", retrievedSources: [], displaySources: [] };
-  } else {
+  {
     try {
       searchResult = await loadSkillBrainKnowledge({
         brandId,
@@ -4873,6 +4796,14 @@ async function runVideoGeneratorAgent({
             prompt: memory,
           })
         ).stills;
+    if (standalone) {
+      const references = await getBrainImageReferences(brandId, userSelection);
+      const names = new Set(references.map(reference => reference.name));
+      brandStills = [
+        ...references.map(reference => ({ id: reference.name, source: `data:${reference.mimeType};base64,${reference.base64}`, role: reference.role })),
+        ...brandStills.filter(still => !names.has(still.id)),
+      ].slice(0, 15);
+    }
   } catch (error) {
     if (
       !isMissingTableError(error) &&

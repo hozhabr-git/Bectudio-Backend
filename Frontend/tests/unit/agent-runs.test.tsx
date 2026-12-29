@@ -1,6 +1,17 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "test-token" }) }) }));
+vi.mock("@/lib/backend/api", () => ({ ACCESS_COOKIE: "access", backendFetch: vi.fn() }));
+vi.mock("@/features/agents/studio-queries", () => ({ getStudioVisibility: vi.fn(async () => ({})) }));
+vi.mock("@/features/agents/skills/resolve", async (original) => ({
+  ...await original<typeof import("@/features/agents/skills/resolve")>(),
+  resolveRuntimeSkillPrompt: async () => "",
+}));
+import { backendFetch } from "@/lib/backend/api";
+import { getStudioVisibility } from "@/features/agents/studio-queries";
+import { readLlmModel } from "@/lib/llm/config";
 
 vi.mock("@/features/agents/catalog/actions", () => ({
   activateAgentAction: vi.fn(),
@@ -244,16 +255,25 @@ function listBuilder(result: unknown) {
 function setupRunClient({
   agentRequiredModules = [],
   entitlementStatus = "ACTIVE",
-  userAgentOverrideEnabled = true,
+  userAgentOverrideEnabled = null,
   modules = [],
   knowledgeFiles = [],
 }: {
   agentRequiredModules?: unknown;
   entitlementStatus?: string | null;
-  userAgentOverrideEnabled?: boolean;
+  userAgentOverrideEnabled?: boolean | null;
   modules?: Array<{ id: string }>;
   knowledgeFiles?: Array<{ module_id: string | null }>;
 } = {}) {
+  vi.mocked(getStudioVisibility).mockResolvedValue({});
+  vi.mocked(backendFetch).mockImplementation(async path => {
+    const data = path === "catalog/agents" ? [{ id: "backend-agent-1", key: "STORY_TELLER" }]
+      : path.endsWith("my-agent-overrides") ? (userAgentOverrideEnabled == null ? [] : [{ agentId: "backend-agent-1", isEnabled: userAgentOverrideEnabled }])
+      : path.endsWith("my-agents") ? { unrestricted: true, agentKeys: [] }
+      : path.endsWith("agent-entitlements") ? (entitlementStatus ? [{ agentId: "backend-agent-1", status: entitlementStatus }] : [])
+      : [];
+    return { ok: true, status: 200, message: "", data } as never;
+  });
   const agentBuilder = queryBuilder({
     data: {
       id: "agent-1",
@@ -281,6 +301,8 @@ function setupRunClient({
     update: vi.fn(() => agentRunsBuilder),
     select: vi.fn(() => agentRunsBuilder),
     eq: vi.fn(() => agentRunsBuilder),
+    filter: vi.fn(() => agentRunsBuilder),
+    gte: vi.fn(() => agentRunsBuilder),
     order: vi.fn(() => agentRunsBuilder),
     limit: vi.fn(() => agentRunsBuilder),
     single: vi.fn(() =>
@@ -513,7 +535,10 @@ describe("agent run rules", () => {
 });
 
 describe("agent run service", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
+    vi.stubEnv("OPENROUTER_MODEL", "anthropic/claude-sonnet-5.5");
+    vi.stubEnv("AI_MODEL_VIDEO", "seedance_2_5");
     vi.clearAllMocks();
     mockedGetBrandBrainWorkspace.mockResolvedValue(brainWorkspace() as never);
     mockedGetAgentRunModel.mockReturnValue("gpt-test");
@@ -540,12 +565,12 @@ describe("agent run service", () => {
         promptTokens: 10,
         completionTokens: 20,
         costCents: 0.15,
-        model: "gpt-test",
+        model: readLlmModel(),
       },
     });
   });
 
-  it("uses only the current brand vector store and stores successful runs", async () => {
+  it("allows missing admin overrides and persists runs under the current brand", async () => {
     const builders = setupRunClient();
 
     const result = await runCatalogAgent({
@@ -557,7 +582,7 @@ describe("agent run service", () => {
     expect(result).toMatchObject({
       runId: "run-1",
       answer: "A disciplined strategic response.",
-      model: "anthropic/claude-sonnet-5.5",
+      model: readLlmModel(),
     });
     expect(mockedCreateAgentRunResponse).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -582,7 +607,7 @@ describe("agent run service", () => {
           response_id: "resp-1",
         }),
         provider: agentRunProvider,
-        model: "anthropic/claude-sonnet-5.5",
+        model: readLlmModel(),
         cost: null,
       }),
     );
@@ -682,21 +707,26 @@ describe("agent run service", () => {
     ).rejects.toSatisfy(isAgentRunServiceError);
   });
 
-  it("rejects mapped agents when no synced module knowledge is available", async () => {
+  it("rejects hidden studios and suspended entitlements before running the model", async () => {
+    setupRunClient();
+    vi.mocked(getStudioVisibility).mockResolvedValue({ STORY_TELLER: false });
+    await expect(runCatalogAgent({ profile: profile(), agentKey: "STORY_TELLER", prompt: "Run this." })).rejects.toThrow("hidden");
+    setupRunClient({ entitlementStatus: "SUSPENDED" });
+    await expect(runCatalogAgent({ profile: profile(), agentKey: "STORY_TELLER", prompt: "Run this." })).rejects.toThrow("suspended");
+    expect(mockedCreateAgentRunResponse).not.toHaveBeenCalled();
+  });
+
+  it("lets mapped skills use the shared canvas when legacy module files are absent", async () => {
     setupRunClient({
       agentRequiredModules: ["Brand Knowledge"],
       modules: [{ id: "module-1" }],
       knowledgeFiles: [],
     });
 
-    await expect(
-      runCatalogAgent({
-        profile: profile(),
-        agentKey: "STORY_TELLER",
-        prompt: "Run this.",
-      }),
-    ).rejects.toSatisfy(isAgentRunServiceError);
-    expect(mockedCreateAgentRunResponse).not.toHaveBeenCalled();
+    await runCatalogAgent({ profile: profile(), agentKey: "STORY_TELLER", prompt: "Run this." });
+    expect(mockedCreateAgentRunResponse).toHaveBeenCalledWith(expect.objectContaining({
+      moduleScope: expect.objectContaining({ filteredModuleIds: [] }),
+    }));
   });
 });
 
@@ -1122,7 +1152,7 @@ describe("agent run components", () => {
     const brandId = "11111111-1111-1111-1111-111111111111";
     const runId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     const imagePath = `${brandId}/${runId}/0.png`;
-    let finish: (() => void) | null = null;
+    let finish: () => void = () => { throw new Error("Media resolver not initialized"); };
     mockedResolveAgentMediaUrlsAction.mockImplementation(
       (paths) =>
         new Promise((resolve) => {

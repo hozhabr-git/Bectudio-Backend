@@ -13,7 +13,7 @@ import {
 } from '../../database/knowledge.entity';
 import { BrandMembershipEntity } from '../../database/brand.entity';
 import { chunkText, embedText, toVectorLiteral } from '../../helper/embedding';
-import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto } from './brain.dto';
+import { AskBrainDto, BrainSourceQueryDto, CreateBrainSourceDto, SetUserAgentAccessDto, SetStudioVisibilityDto } from './brain.dto';
 
 const BRAIN_AGENT_KEY = 'BRAND_INTEGRATOR_BRAIN';
 
@@ -157,7 +157,7 @@ export class BrainService {
       `SELECT count(*)::int AS "answeredQuestionCount" FROM intake_answers a
        JOIN questions q ON q.id=a.question_id
        WHERE a.session_id=(SELECT id FROM intake_sessions WHERE brand_id=$1 ORDER BY created_at DESC LIMIT 1)
-       AND q.key LIKE 'BRAIN95_%' AND btrim(coalesce(a.value->>'text',''))<>''`, [brandId],
+       AND (q.key LIKE 'BRAIN95_%' OR q.key IN (SELECT jsonb_array_elements_text(question_keys) FROM intake_sessions WHERE id=a.session_id)) AND btrim(coalesce(a.value->>'text',''))<>''`, [brandId],
     );
     const base = await this.bases.findOne({ where: { brandId, provider: 'LOCAL_PGVECTOR' } });
     const syncedFileCount = await this.files.count({ where: { brandId, ragStatus: 'RAG_SYNCED' } });
@@ -213,6 +213,22 @@ export class BrainService {
       agentId: row.agentId,
       isEnabled: row.isEnabled,
     }));
+  }
+
+  async studioVisibility(brandId: string): Promise<Record<string, boolean>> {
+    const [brand] = await this.dataSource.query('SELECT studio_visibility FROM brands WHERE id=$1', [brandId]);
+    if (!brand) throw new NotFoundException('Resource not found');
+    return brand.studio_visibility;
+  }
+
+  async setStudioVisibility(brandId: string, dto: SetStudioVisibilityDto) {
+    await this.studioVisibility(brandId);
+    const builtIn = ['SERVICE_SOCIAL_NETWORKS', 'SERVICE_ARCHITECTURE', 'SERVICE_METAVERSE'];
+    const [known] = await this.dataSource.query(`SELECT 1 FROM agents WHERE key=$2 AND is_active=true
+      UNION ALL SELECT 1 FROM brand_vip_skill_assignments WHERE brand_id=$1 AND agent_key=$2 LIMIT 1`, [brandId, dto.key]);
+    if (!builtIn.includes(dto.key) && !known) throw new NotFoundException('Studio is not assigned to this brand');
+    await this.dataSource.query(`UPDATE brands SET studio_visibility=jsonb_set(studio_visibility, ARRAY[$2::text], $3::jsonb), updated_at=now() WHERE id=$1`, [brandId, dto.key, JSON.stringify(dto.visible)]);
+    return this.studioVisibility(brandId);
   }
 
   async setUserAgentAccess(actorId: string, brandId: string, dto: SetUserAgentAccessDto) {

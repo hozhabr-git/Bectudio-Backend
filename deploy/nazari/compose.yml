@@ -1,0 +1,116 @@
+name: bextudio-nazari
+x-runtime: &runtime
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  pids_limit: 512
+  security_opt:
+    - no-new-privileges:true
+services:
+  nazari-db:
+    <<: *runtime
+    image: pgvector/pgvector:pg17
+    mem_limit: 768m
+    memswap_limit: 1536m
+    cpus: 1.5
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - nazari-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U nexus -d bextudio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  nazari-backend:
+    <<: *runtime
+    mem_limit: 512m
+    memswap_limit: 1024m
+    cpus: 1.0
+    cap_drop: [ALL]
+    build: ../../Backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=320
+      PORT: "4000"
+      JWT_TTL_SECONDS: "2592000"
+      REFRESH_TTL_SECONDS: "7776000"
+      DB_HOST: nazari-db
+      DB_PORT: "5432"
+      DB_NAME: bextudio
+      DB_USER: nexus
+      DB_SSL: "false"
+      CORS_ORIGINS: https://nazari.bextudio.com
+      # Actual private Docker networks on this host. Backend has no public port.
+      TRUSTED_PROXY_CIDRS: 172.18.0.0/16,172.19.0.0/16
+      TENANT_DOMAIN: bextudio.com
+      APP_BASE_URL: https://nazari.bextudio.com
+      LOG_DB_NAME: nazari_activity
+      CENTRAL_ADMIN_SUPABASE_URL: http://api-gw:8000
+      CENTRAL_ADMIN_SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY:?Production Supabase service key required}
+    depends_on:
+      nazari-db:
+        condition: service_healthy
+    networks: [default, legacy]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/api/v1/health', {signal: AbortSignal.timeout(4000)}).then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+  nazari-web:
+    <<: *runtime
+    mem_limit: 1536m
+    memswap_limit: 3072m
+    cpus: 2.0
+    cap_drop: [ALL]
+    build:
+      context: ../../Frontend
+      dockerfile: docker/app/Dockerfile
+      args:
+        NEXT_PUBLIC_BACKEND_URL: https://nazari.bextudio.com/api/v1
+        NEXT_PUBLIC_TENANT_ROOT_DOMAIN: bextudio.com
+        NEXT_PUBLIC_SUPABASE_URL: https://app.bextudio.com
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY:?Production Supabase anon key required}
+    restart: unless-stopped
+    env_file:
+      - /opt/bextudio/docker/.env
+      - runtime.env
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://nazari-backend:4000/api/v1
+      NEXT_PUBLIC_BACKEND_URL: https://nazari.bextudio.com/api/v1
+      NEXT_PUBLIC_TENANT_ROOT_DOMAIN: bextudio.com
+      NEXT_PUBLIC_SUPABASE_URL: https://app.bextudio.com
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      APP_BASE_URL: https://nazari.bextudio.com
+      ADMIN_BASE_URL: https://nazari.bextudio.com/admin
+      NAZARI_BRAND_ID: 861253a7-14f3-4c8b-b742-a851b3278ede
+      BRAIN_TEXT_PROVIDER: openrouter
+      NODE_OPTIONS: --max-http-header-size=65536 --max-old-space-size=1024
+      ACTIVITY_LOG_DATABASE_PATH: /app/data/activity-log.sqlite
+    volumes:
+      - nazari-activity:/app/data
+      - /opt/bextudio/docker/higgsfield:/root/.config/higgsfield:ro
+    networks: [default, legacy]
+    depends_on:
+      nazari-backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health', {signal: AbortSignal.timeout(8000)}).then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+networks:
+  legacy:
+    external: true
+    name: bextudio_default
+volumes:
+  nazari-db:
+  nazari-activity:

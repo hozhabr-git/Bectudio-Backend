@@ -90,7 +90,7 @@ export function LoginForm({
             </span>
           </div>
 
-          <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+          <form method="post" className="flex flex-col gap-4" onSubmit={onSubmit}>
             <div className="space-y-2">
               <Label htmlFor="email">{t("auth.email")}</Label>
               <Input
@@ -115,7 +115,7 @@ export function LoginForm({
               <Input
                 autoComplete="current-password"
                 id="password"
-                minLength={12}
+                minLength={6}
                 name="password"
                 required
                 type="password"

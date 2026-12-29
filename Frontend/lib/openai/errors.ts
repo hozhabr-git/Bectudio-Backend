@@ -18,8 +18,11 @@ function getOpenAIErrorParts(error: unknown) {
 
   return {
     message: stringFromUnknown(record.message),
-    status: typeof record.status === "number" ? record.status : null,
-    code: stringFromUnknown(record.code),
+    // The OpenAI SDK wraps OpenRouter SSE errors without an HTTP status;
+    // OpenRouter supplies the status as a numeric error.code instead.
+    status: typeof record.status === "number" ? record.status
+      : Number(record.code) >= 400 && Number(record.code) <= 599 ? Number(record.code) : null,
+    code: typeof record.code === "number" ? String(record.code) : stringFromUnknown(record.code),
     type: stringFromUnknown(record.type),
   };
 }
@@ -117,18 +120,33 @@ export function isOpenRouterCreditError(error: unknown): boolean {
   );
 }
 
-export function toOpenRouterUserErrorMessage(error: unknown): string | null {
-  if (!isOpenRouterCreditError(error)) return null;
-  const haystack = (
-    error instanceof Error ? error.message : String(error)
-  ).toLowerCase();
-  if (
-    haystack.includes("tokens limit exceeded") ||
-    haystack.includes("prompt tokens limit")
-  ) {
-    return OPENROUTER_TOKEN_LIMIT_MESSAGE;
+export function toOpenRouterUserErrorMessage(
+  error: unknown,
+  { confirmedProvider = false }: { confirmedProvider?: boolean } = {},
+): string | null {
+  const { message, status, code } = getOpenAIErrorParts(error);
+  const haystack = `${code} ${message}`.toLowerCase();
+  if (isOpenRouterCreditError(error)) {
+    return haystack.includes("tokens limit exceeded") || haystack.includes("prompt tokens limit")
+      ? OPENROUTER_TOKEN_LIMIT_MESSAGE : OPENROUTER_CREDIT_MESSAGE;
   }
-  return OPENROUTER_CREDIT_MESSAGE;
+  // Mixed image/video pipelines also call this mapper. Only attribute generic
+  // HTTP failures to OpenRouter when the caller knows which provider failed.
+  if (!confirmedProvider) return null;
+  if (status === 401 || haystack.includes("invalid api key") || haystack.includes("incorrect api key")) {
+    return "OpenRouter could not authenticate this request. Ask a Platform Owner to update the OpenRouter key in AI Studio.";
+  }
+  if (status === 403) return "OpenRouter denied this request. Ask a Platform Owner to check the model and key permissions in AI Studio.";
+  if (status === 404) return "The configured OpenRouter model is unavailable. Ask a Platform Owner to check the chat model in AI Studio.";
+  if (status === 429 || haystack.includes("rate limit")) return "OpenRouter is rate limiting requests. Try again shortly.";
+  if (code === "incomplete_stream" || isUpstreamConnectionError(error)) {
+    return "The connection to OpenRouter was interrupted. Please try again.";
+  }
+  if (status !== null && status >= 500) return "OpenRouter or its model provider is temporarily unavailable. Try again shortly.";
+  if (haystack.includes("context length") || haystack.includes("context_length") || haystack.includes("maximum context")) {
+    return "This conversation is too long for the configured OpenRouter model. Start a new chat or use a smaller attachment.";
+  }
+  return null;
 }
 
 export function isSkippableOpenRouterError(error: unknown): boolean {

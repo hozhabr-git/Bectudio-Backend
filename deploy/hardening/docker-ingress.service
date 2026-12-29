@@ -1,0 +1,13 @@
+[Unit]
+Description=Restrict public Docker ingress to HTTP and HTTPS
+Requires=docker.service
+After=docker.service ufw.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bextudio-docker-ingress
+RemainAfterExit=yes
+
+[Install]
+WantedBy=docker.service

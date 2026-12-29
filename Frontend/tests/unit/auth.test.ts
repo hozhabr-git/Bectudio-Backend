@@ -40,12 +40,13 @@ describe("auth validation", () => {
     });
   });
 
-  it("requires a registration password of at least 8 characters", () => {
+  it("requires a registration password of at least 6 characters", () => {
     const result = validateRegistrationFormData(
       formData({ email: "owner@example.com", password: "short" }),
     );
 
-    expect(result.error).toBe("Use a password with at least 8 characters.");
+    expect(result.error).toBe("Use a password with at least 6 characters.");
+    expect(validateRegistrationFormData(formData({ email: "owner@example.com", password: "six123" })).error).toBeNull();
   });
 
   it("prevents external redirect targets", () => {
