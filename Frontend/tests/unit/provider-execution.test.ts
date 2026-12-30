@@ -31,7 +31,17 @@ it("uses only the selected brand and provider credential", async () => {
 it("uses platform keys for guests even when the brand has its own", async () => {
   m.guest.mockResolvedValue(true); m.global.mockResolvedValue("platform-stored-key"); credentials.set("nazari:OPENROUTER", "brand-key");
   expect(await resolveProviderApiKey("OPENROUTER", "nazari")).toBe("platform-stored-key");
+  expect(m.guest.mock.invocationCallOrder[0]).toBeLessThan(m.global.mock.invocationCallOrder[0]);
   expect(m.from).not.toHaveBeenCalled();
+  expect(m.decrypt).not.toHaveBeenCalled();
+});
+it("does not read a guest's brand keys even when the general key is missing", async () => {
+  m.guest.mockResolvedValue(true);
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  credentials.set("guest:OPENROUTER", "brand-key");
+  await expect(resolveProviderApiKey("OPENROUTER", "guest")).rejects.toThrow("platform OpenRouter key is not configured");
+  expect(m.from).not.toHaveBeenCalled();
+  expect(m.decrypt).not.toHaveBeenCalled();
 });
 it("allows platform environment keys only for guests", async () => {
   m.guest.mockResolvedValue(true);

@@ -28,7 +28,20 @@ it('decrypts the selected brand key using the shared storage format', async () =
 });
 it('uses a platform key only for a guest brand', async () => {
   guest = true;
+  credential = 'unreadable-brand-key';
   await expect(resolveBrandEmbeddingKey('guest', config)).resolves.toBe('platform-key');
+  expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    '/rest/v1/brand_provider_preferences',
+    '/rest/v1/brand_api_keys',
+  ]);
+  expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get('brand_id')).toBe('is.null');
+});
+it('does not read a guest brand key when the platform key is missing', async () => {
+  guest = true;
+  credential = encryptSecret('brand-key');
+  const noPlatformKey = new ConfigService({ PROVIDER_SETTINGS_SUPABASE_URL: 'http://localhost:54321', PROVIDER_SETTINGS_SERVICE_ROLE_KEY: 'test-service', OPENAI_API_KEY: '' });
+  await expect(resolveBrandEmbeddingKey('guest', noPlatformKey)).rejects.toThrow('platform OpenAI key is not configured');
+  expect(fetchMock.mock.calls.some(([url]) => url.includes('/brand_provider_credentials?'))).toBe(false);
 });
 it('does not fall back after credential or database failures', async () => {
   credential = 'unreadable';
