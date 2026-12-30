@@ -1,6 +1,6 @@
 -- GENERATED FILE. DO NOT EDIT DIRECTLY.
 -- Source: timestamped SQL files in supabase/migrations.
--- Latest migration: 20261214110000_agent_history_per_user.sql
+-- Latest migration: 20261230180000_brand_provider_preferences.sql
 -- Regenerate with: npm run db:generate-bundles
 
 -- BEGIN 20260719071050_initial_schema.sql
@@ -20228,6 +20228,83 @@ grant execute on function public.list_agent_generated_media(uuid, uuid, integer,
 
 notify pgrst, 'reload schema';
 -- END 20261214110000_agent_history_per_user.sql
+
+-- BEGIN 20261219180000_plugin_maker_chats.sql
+-- Presentation and plugin chats belong to the account that created them,
+-- so the same list and history show up in every browser.
+
+create table public.plugin_maker_chats (
+  id uuid primary key,
+  brand_id uuid not null references public.brands(id) on delete cascade,
+  created_by uuid not null references public.users_profile(id),
+  maker text not null check (maker in ('plugin', 'presentation')),
+  title text not null check (char_length(title) between 1 and 160),
+  model text not null default '' check (char_length(model) <= 120),
+  skill_name text not null default '' check (char_length(skill_name) <= 80),
+  messages jsonb not null check (
+    jsonb_typeof(messages) = 'array'
+    and octet_length(messages::text) <= 8000000
+  ),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index plugin_maker_chats_owner_idx
+  on public.plugin_maker_chats (created_by, maker, updated_at desc);
+
+alter table public.plugin_maker_chats enable row level security;
+alter table public.plugin_maker_chats force row level security;
+
+revoke all on table public.plugin_maker_chats from public, anon, authenticated;
+grant select, insert, update, delete on table public.plugin_maker_chats to service_role;
+-- END 20261219180000_plugin_maker_chats.sql
+
+-- BEGIN 20261230170000_provider_settings.sql
+-- Provider availability is managed only by the platform administrator.
+-- Settings-only credentials are separate from brand_api_keys used by AI clients.
+create table if not exists public.provider_settings (
+  provider text primary key check (provider in ('OPENROUTER','HIGGSFIELD','COMETAPI','OPENAI','ANTHROPIC')),
+  enabled boolean not null default true,
+  updated_by uuid references public.users_profile(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table public.provider_settings enable row level security;
+alter table public.provider_settings force row level security;
+revoke all on public.provider_settings from public, anon, authenticated;
+grant all on public.provider_settings to service_role;
+insert into public.provider_settings (provider) values
+ ('OPENROUTER'), ('HIGGSFIELD'), ('COMETAPI'), ('OPENAI'), ('ANTHROPIC')
+on conflict (provider) do nothing;
+create table if not exists public.brand_provider_credentials (
+  brand_id uuid not null references public.brands(id) on delete cascade,
+  provider text not null references public.provider_settings(provider),
+  encrypted_key text not null,
+  updated_by uuid references public.users_profile(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (brand_id, provider)
+);
+alter table public.brand_provider_credentials enable row level security;
+alter table public.brand_provider_credentials force row level security;
+revoke all on public.brand_provider_credentials from public, anon, authenticated;
+grant all on public.brand_provider_credentials to service_role;
+notify pgrst, 'reload schema';
+-- END 20261230170000_provider_settings.sql
+
+-- BEGIN 20261230180000_brand_provider_preferences.sql
+-- Guest eligibility is controlled by administrators, independently of saved keys.
+create table if not exists public.brand_provider_preferences (
+  brand_id uuid primary key references public.brands(id) on delete cascade,
+  is_guest boolean not null default false,
+  updated_by uuid references public.users_profile(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table public.brand_provider_preferences enable row level security;
+alter table public.brand_provider_preferences force row level security;
+revoke all on public.brand_provider_preferences from public, anon, authenticated;
+grant all on public.brand_provider_preferences to service_role;
+notify pgrst, 'reload schema';
+-- END 20261230180000_brand_provider_preferences.sql
 
 -- Keep server-side Supabase access explicit after fresh schema creation.
 grant all on all tables in schema public to service_role;

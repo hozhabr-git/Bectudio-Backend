@@ -1,3 +1,5 @@
+import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
+import { brainUsesOpenRouter } from "@/features/agents/brain/llm";
 import "server-only";
 
 import type { UserProfile } from "@/features/auth/types";
@@ -217,6 +219,7 @@ export async function runBrandBrain({
     agentId: agent.id,
   });
   const model = getBrandBrainModel();
+  await resolveProviderApiKey(brainUsesOpenRouter() ? "OPENROUTER" : "OPENAI", access.brandId);
   const reservation = await reserveRunUsage({
     brandId: access.brandId,
     kind: "TEXT",
@@ -304,6 +307,7 @@ export async function prepareBrandBrainStream({
     agentId: agent.id,
   });
   const model = getBrandBrainModel();
+  await resolveProviderApiKey(brainUsesOpenRouter() ? "OPENROUTER" : "OPENAI", access.brandId);
   const vectorStoreId = readiness.providerVectorStoreId ?? undefined;
 
   const useFileSearch = true;

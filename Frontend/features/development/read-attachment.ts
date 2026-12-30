@@ -28,7 +28,7 @@ async function readImageText(input: {
   model: string;
 }) {
   try {
-    const client = getOpenRouterClient();
+    const client = await getOpenRouterClient();
     const completion = await client.chat.completions.create({
       model: input.model,
       messages: [

@@ -7,17 +7,26 @@ import {
   resolveProviderModel,
   snapshotProviderEnv,
   textProviderSpec,
+  TEXT_PROVIDERS,
   type ProviderEnv,
   type TextProviderId,
 } from "@/features/plugin-maker/schema";
 import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError } from "@/lib/errors";
 import { getOpenRouterRequestHeaders } from "@/lib/openrouter/client";
+import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 
 const REQUEST_TIMEOUT_MS = 180_000;
 
-export function currentProviderEnv() {
-  return snapshotProviderEnv((name) => readTrimmedRuntimeEnv(name));
+export async function currentProviderEnv(providerId: string = "openrouter") {
+  const provider = textProviderSpec(providerId);
+  if (!provider) throw new DomainError("plugin_maker_provider", "Choose a supported provider.");
+  await resolveProviderApiKey(providerId.toUpperCase());
+  const env = snapshotProviderEnv((name) => readTrimmedRuntimeEnv(name));
+  for (const spec of TEXT_PROVIDERS) for (const key of spec.envKeys) delete env[key];
+  // Availability marker only; credentials are resolved again at execution.
+  env[provider.envKeys[0]] = "brand-authorized";
+  return env;
 }
 
 export async function completePluginMakerText(input: {
@@ -28,7 +37,7 @@ export async function completePluginMakerText(input: {
   messages?: Array<{ role: "user" | "assistant"; content: string }>;
   env?: ProviderEnv;
 }) {
-  const env = input.env ?? currentProviderEnv();
+  const env = input.env ?? await currentProviderEnv(input.providerId);
   assertProviderChoice(input.providerId, env);
   const provider = textProviderSpec(input.providerId);
   if (!provider) {
@@ -37,15 +46,7 @@ export async function completePluginMakerText(input: {
       "Choose a provider that has an API key configured.",
     );
   }
-  const apiKey = provider.envKeys
-    .map((key) => env[key]?.trim() ?? "")
-    .find(Boolean);
-  if (!apiKey) {
-    throw new DomainError(
-      "plugin_maker_provider",
-      "That provider has no API key in the environment.",
-    );
-  }
+  const apiKey = await resolveProviderApiKey(input.providerId.toUpperCase());
   const model = resolveProviderModel(input.providerId, env, input.model);
 
   if (input.providerId === "anthropic") {

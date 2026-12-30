@@ -129,10 +129,10 @@ describe("app sidebar", () => {
     );
   });
 
-  it("hides documents and settings navigation links", () => {
+  it("shows settings while keeping documents navigation hidden", () => {
     renderSidebar();
     expect(screen.queryByRole("link", { name: "Documents" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
   it("hides the content calendar from the sidebar navigation", () => {

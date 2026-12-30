@@ -165,7 +165,7 @@ export async function generateBrandBrainImageResponse({
     topK: 8,
   });
 
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(brandId);
   const imageInstructions = joinPromptLayers([
     BRAIN_ROLE_PROMPT,
     instruction,
@@ -521,7 +521,7 @@ export async function createBrandBrainResponse({
     const promptTokens=response.usage?.prompt_tokens ?? 0, completionTokens=response.usage?.completion_tokens ?? 0;
     return { responseId:response.id, answer:sanitizeAgentOutputText(response.choices[0]?.message?.content ?? "").trim(), retrievedSources:knowledge.retrievedSources, displaySources:knowledge.displaySources, outputLanguage, usage:computeBrainUsage({model,promptTokens,completionTokens}) };
   }
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(brandId);
   const [developer, ...rest] = buildBrandBrainInput({
     history,
     prompt,
@@ -581,7 +581,7 @@ export async function openBrandBrainStream({
 }) {
   const outputLanguage = resolveBrandBrainChatLanguage({ prompt, history });
   if (brainUsesOpenRouter()) {
-    const client = brandId ? await getOpenRouterClientForBrand(brandId) : getOpenRouterClient();
+    const client = brandId ? await getOpenRouterClientForBrand(brandId) : await getOpenRouterClient();
     const stream = await client.chat.completions.create({
       model, messages: [{role:"system",content:[buildBrandBrainInstructions({instruction,outputLanguage}),knowledgeContext].filter(Boolean).join("\n\n")},...messages],
       max_tokens:MAX_COMPLETION_TOKENS, stream:true, stream_options:{include_usage:true},
@@ -612,7 +612,7 @@ export async function openBrandBrainStream({
       yield {type:"response.completed" as const,response:{id,usage:{input_tokens,output_tokens}}};
     })();
   }
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(brandId);
 
   return client.responses.create(
     {

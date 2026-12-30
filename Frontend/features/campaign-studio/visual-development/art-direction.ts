@@ -20,7 +20,7 @@ import {
   resolveUserFacingLanguage,
   userFacingLanguageContract,
 } from "@/lib/ai/user-facing-language";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -256,7 +256,7 @@ function completedResponseText(response: { status?: string; incomplete_details?:
 }
 
 async function response(kind: "GENERATOR" | "EVALUATOR", scope: Scope, config: ReturnType<typeof agentConfig>, text: string, schema: typeof contentSchema | typeof evaluationSchema, languageEvidence: string) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(scope.campaignId);
   const outputLanguage = resolveUserFacingLanguage({
     currentRequest: languageEvidence,
     conversationText: scope.foundationContent,
@@ -279,7 +279,7 @@ async function structureResponse(
   config: ReturnType<typeof agentConfig>,
   text: string,
 ) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(scope.campaignId);
   const outputLanguage = resolveUserFacingLanguage({
     currentRequest: text,
     campaignLanguageCode: scope.languageCode,

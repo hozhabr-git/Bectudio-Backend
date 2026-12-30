@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import {
   BRAND_ALIGNED_USER_FACING_LANGUAGE,
@@ -308,7 +308,7 @@ async function createAgentResponse(
   kind: CreativeAgentKind,
   context: AgentContext,
 ) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(context.campaignId);
   const stores = vectorStoreContext(kind, context.campaignVectorStoreId);
   const variables = {
     campaign_name: context.campaignName,

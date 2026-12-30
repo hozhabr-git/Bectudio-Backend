@@ -1,4 +1,5 @@
 import "server-only";
+import { withExecutionBrand } from "@/features/provider-settings/runtime";
 
 import { resolveImageModelForProvider } from "@/lib/image/config";
 import { generateHiggsfieldImage } from "@/lib/image/higgsfield";
@@ -130,11 +131,11 @@ export async function generateImage({
     });
   }
 
-  return generateHiggsfieldImage({
+  return withExecutionBrand(brandId, () => generateHiggsfieldImage({
     model: selectedModel,
     prompt: canvasPrompt,
     n,
     inputReferences,
     format,
-  });
+  }));
 }

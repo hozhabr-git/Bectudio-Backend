@@ -24,7 +24,7 @@ import {
   resolveUserFacingLanguage,
   userFacingLanguageContract,
 } from "@/lib/ai/user-facing-language";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { generateImage } from "@/lib/openrouter/image";
 import { configuredImageModel } from "@/lib/image/config";
@@ -575,7 +575,7 @@ async function planConcept(
   intent: string,
   correctionFeedback = "",
 ) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(scope.campaignId);
   const outputLanguage = resolveUserFacingLanguage({
     currentRequest: intent === defaultKeyVisualIntent ? null : intent,
     conversationText: JSON.stringify(scope.artDirectionContent),
@@ -1068,7 +1068,7 @@ export async function analyzeAndRegisterUploadedKeyVisualConcept(input: {
     campaignLanguageCode: scope.languageCode,
   });
   const createAnalysisResponse = async (maxOutputTokens: number) => {
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(scope.campaignId);
     return client.responses.create({
       model,
       instructions: composeCampaignStudioInstructions({
@@ -1240,7 +1240,7 @@ export async function evaluateKeyVisualConcept(input: {
     candidate.id,
   );
   try {
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(scope.campaignId);
     const outputLanguage = resolveUserFacingLanguage({
       currentRequest: JSON.stringify(candidate.visual_brief),
       conversationText: JSON.stringify(scope.artDirectionContent),

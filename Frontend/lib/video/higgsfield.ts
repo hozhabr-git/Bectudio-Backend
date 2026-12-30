@@ -1,4 +1,6 @@
 import "server-only";
+import { resolveProviderApiKey, requireGuestExecution, resolveExecutionBrandId } from "@/features/provider-settings/runtime";
+import { getBrandGuestSetting } from "@/features/provider-settings/store";
 
 import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
 import { installPublicDnsDispatcher, publicDnsFetch } from "@/lib/net/public-dns";
@@ -50,22 +52,8 @@ export type HiggsfieldRequest = {
   isCompleted?: boolean;
 };
 
-export function getHiggsfieldCredentials(): string {
-  // HF_CREDENTIALS is KEY_ID:KEY_SECRET. When it is set, HIGGSFIELD_SECRET_KEY
-  // and other split Higgsfield env vars are ignored.
-  const combined =
-    readTrimmedRuntimeEnv("HF_CREDENTIALS") ||
-    readTrimmedRuntimeEnv("HF_KEY");
-  if (combined) return combined;
-
-  const keyId = readTrimmedRuntimeEnv("HF_API_KEY_ID");
-  const secret = readTrimmedRuntimeEnv("HF_API_KEY_SECRET");
-  if (keyId && secret) return `${keyId}:${secret}`;
-
-  throw new DomainError(
-    "higgsfield_config",
-    "Higgsfield credentials are required. Set HF_CREDENTIALS to KEY_ID:KEY_SECRET.",
-  );
+export async function getHiggsfieldCredentials(): Promise<string> {
+  return resolveProviderApiKey("HIGGSFIELD");
 }
 
 export function isHiggsfieldRequestError(error: unknown): error is DomainError {
@@ -83,11 +71,11 @@ export function getHiggsfieldWorkspaceId(): string {
   );
 }
 
-export function getHiggsfieldAuthHeaders(): Record<string, string> {
+export async function getHiggsfieldAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    Authorization: `Key ${getHiggsfieldCredentials()}`,
+    Authorization: `Key ${await getHiggsfieldCredentials()}`,
   };
-  const workspaceId = getHiggsfieldWorkspaceId();
+  const workspaceId = await getBrandGuestSetting(await resolveExecutionBrandId()) ? getHiggsfieldWorkspaceId() : "";
   if (workspaceId) headers["HF-Workspace-Id"] = workspaceId;
   return headers;
 }
@@ -97,6 +85,7 @@ export function getHiggsfieldMcpUrl(): string {
 }
 
 export async function getHiggsfieldMcpAuthHeaders(): Promise<Record<string, string>> {
+  await requireGuestExecution();
   installPublicDnsDispatcher();
   const accessToken = await resolveHiggsfieldMcpAccessToken(publicDnsFetch);
   return { Authorization: `Bearer ${accessToken}` };

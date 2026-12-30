@@ -10,7 +10,7 @@ import {
 } from "@/lib/ai/user-facing-language";
 import { requireRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError } from "@/lib/errors";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/utils";
@@ -74,7 +74,7 @@ export async function draftCreativeAssetText(input: {
     campaignLanguageCode: scope.languageCode,
   });
 
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(scope.campaignId);
   const response = await client.responses.create({
     model: requireRuntimeEnv(
       ["OPENAI_BRAINSTORM_6_MODEL", "OPENAI_EVALUATOR_6_MODEL"],

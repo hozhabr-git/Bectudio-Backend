@@ -133,7 +133,7 @@ describe("Evaluator 6 execution Asset gate", () => {
   it("allows the evaluator only for exact current dependencies", () => {
     expect(assessEvaluator6Gate(readyGate)).toEqual({ state: "READY" });
     expect(evaluatorBody.indexOf('if (gate.state === "BLOCK")')).toBeLessThan(
-      evaluatorBody.indexOf("getOpenAIClient()"),
+      evaluatorBody.indexOf("getOpenAIClientForCampaign(scope.campaignId)"),
     );
     expect(evaluatorBody).toContain("client.responses.create");
     expect(evaluatorBody).toContain("returnPreflightBlock");

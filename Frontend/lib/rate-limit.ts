@@ -11,6 +11,7 @@ export const RATE_LIMITED_MESSAGE =
   "Too many attempts. Please try again later.";
 
 export type RateLimitBucket =
+  | "provider-settings.write"
   | "owner-notes.process"
   | "auth.login"
   | "auth.register"

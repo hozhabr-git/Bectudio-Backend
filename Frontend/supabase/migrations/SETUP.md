@@ -197,6 +197,9 @@ migrations in timestamp order:
 - `20261213120000_plugin_maker_projects.sql`
 - `20261213140000_plugin_maker_files_limit.sql`
 - `20261214110000_agent_history_per_user.sql`
+- `20261219180000_plugin_maker_chats.sql`
+- `20261230170000_provider_settings.sql`
+- `20261230180000_brand_provider_preferences.sql`
 <!-- END GENERATED MIGRATION LIST -->
 
 ## Required local Auth configuration
@@ -236,6 +239,25 @@ npx tsx scripts/invite-admin.ts owner@example.com
 
 After the user accepts the invite and signs in once, run the same command again
 to promote the profile to `PLATFORM_OWNER`.
+
+## Brand API Key Execution
+
+Apply `20261230170000_provider_settings.sql` and
+`20261230180000_brand_provider_preferences.sql` to enable provider settings.
+In Admin → Brand Brain Information → brand → Brand API keys, the guest flag
+controls execution: guests use platform credentials; other brands use only
+their own enabled provider credentials from `brand_provider_credentials`.
+Missing preferences default to non-guest. Missing, disabled, or unreadable
+brand credentials stop execution without falling back to platform keys.
+Existing brand-specific records in the older `brand_api_keys` table are not
+automatically migrated; save those keys through the new brand settings.
+
+The Nest backend must point `PROVIDER_SETTINGS_SUPABASE_URL` and
+`PROVIDER_SETTINGS_SERVICE_ROLE_KEY` at the same credential store as Next.js,
+and use the same encryption key configuration. These are server-only secrets.
+Credential selection is checked for each request. Shared Higgsfield OAuth/CLI
+accounts are restricted to guests; other brands use the API-key integration.
+Adding a provider to Settings does not create a new model integration.
 
 ## Common Setup Errors
 

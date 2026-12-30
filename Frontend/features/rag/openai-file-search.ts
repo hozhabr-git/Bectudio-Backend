@@ -192,7 +192,7 @@ export async function getOrCreateOpenAIVectorStore({
   const existing = await getOpenAIKnowledgeBase(brandId);
   const existingVectorStoreId =
     existing?.openai_vector_store_id ?? existing?.provider_vector_store_id;
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(brandId);
 
   if (existing && existingVectorStoreId) {
     try {
@@ -259,7 +259,7 @@ export async function uploadFileToOpenAIFileSearch({
   file: RagApprovedSyncFile;
   vectorStoreId: string;
 }) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(file.brandId);
   const blob = await downloadPrivateFile(file.storagePath);
   const buffer = Buffer.from(await blob.arrayBuffer());
   const uploadable = await toFile(buffer, file.originalName, {
@@ -312,15 +312,17 @@ function isNotFoundError(error: unknown): boolean {
 }
 
 export async function cleanupOpenAIKnowledgeFileIds({
+  brandId,
   vectorStoreId,
   openaiFileId,
 }: {
   vectorStoreId: string | null;
   openaiFileId: string | null;
+  brandId?: string;
 }) {
   if (!openaiFileId) return;
 
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClient(brandId);
 
   if (vectorStoreId) {
     try {
@@ -377,6 +379,7 @@ export async function cleanupKnowledgeFileByFileId(
       brandId: row.brand_id,
     });
     await cleanupOpenAIKnowledgeFileIds({
+      brandId: row.brand_id,
       vectorStoreId: vectorStore?.vectorStoreId ?? null,
       openaiFileId,
     });

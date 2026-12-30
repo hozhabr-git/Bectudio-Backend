@@ -5,7 +5,7 @@ import { toFile } from "openai";
 
 import { getCurrentApplicableCampaignBrainBuild } from "@/features/campaign-studio/creative-ideation/services";
 import { logServerError } from "@/lib/logging/server";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type ApprovedKnowledgeStage = "CREATIVE_STRATEGY" | "VISUAL_DEVELOPMENT" | "CREATIVE_DEVELOPMENT";
@@ -26,11 +26,12 @@ function isAlreadyDeletedProviderError(error: unknown) {
 }
 
 async function deleteProviderFileIfPresent(input: {
+  campaignId: string;
   vectorStoreId: string;
   vectorStoreFileId?: string | null;
   openAIFileId?: string | null;
 }) {
-  const client = await getOpenAIClient();
+  const client = await getOpenAIClientForCampaign(input.campaignId);
   if (input.vectorStoreFileId) {
     try {
       await client.vectorStores.files.delete(input.vectorStoreFileId, {
@@ -66,6 +67,7 @@ export async function supersedeApprovedCampaignKnowledge(
   for (const old of superseded ?? []) {
     try {
       await deleteProviderFileIfPresent({
+        campaignId: input.campaignId,
         vectorStoreId: input.vectorStoreId,
         vectorStoreFileId: old.vector_store_file_id,
         openAIFileId: old.openai_file_id,
@@ -154,7 +156,7 @@ export async function syncApprovedCampaignKnowledge(input: {
 
   let uploadedFileId: string | null = null;
   try {
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(input.campaignId);
     const filename = input.artifact?.filename ?? `${safeSegment(input.stage)}-${safeSegment(input.artifactKey)}-${safeSegment(input.artifactVersion)}.md`;
     const uploaded = await client.files.create({
       file: await toFile(uploadBytes, filename, {
@@ -189,7 +191,7 @@ export async function syncApprovedCampaignKnowledge(input: {
   } catch (error) {
     if (uploadedFileId) {
       try {
-        const client = await getOpenAIClient();
+        const client = await getOpenAIClientForCampaign(input.campaignId);
         await client.files.delete(uploadedFileId);
       } catch (cleanupError) {
         logServerError({

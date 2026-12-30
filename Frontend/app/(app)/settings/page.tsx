@@ -8,6 +8,8 @@ import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { requireUserProfile } from "@/features/auth/queries";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
 import { translate } from "@/lib/i18n/translate";
+import { BrandProviderKeys } from "@/features/provider-settings/BrandProviderKeys";
+import { listBrandProviderSettings, getBrandGuestSetting } from "@/features/provider-settings/store";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -23,6 +25,11 @@ export default async function SettingsPage() {
   if (summary.status !== "ACTIVE_ACCESS") {
     redirect("/home");
   }
+  const canManageKeys = ["OWNER", "brand_owner"].includes(summary.membershipRole ?? "");
+  const providers = canManageKeys && summary.brandId
+    ? (await listBrandProviderSettings(summary.brandId)).filter(provider => provider.enabled || provider.configured)
+    : [];
+  const isGuest = canManageKeys && summary.brandId ? await getBrandGuestSetting(summary.brandId) : false;
 
   return (
     <PageShell
@@ -41,14 +48,7 @@ export default async function SettingsPage() {
           </div>
         </DSCardHeader>
       </DSCard>
-      <DSCard>
-        <DSCardHeader>
-          <h2 className="ds-h2">{translate(locale, "settings.comingSoon")}</h2>
-          <p className="ds-body mt-1">
-            {translate(locale, "settings.comingSoonBody")}
-          </p>
-        </DSCardHeader>
-      </DSCard>
+      {canManageKeys && summary.brandId && <BrandProviderKeys brandId={summary.brandId} brandName={summary.brandName ?? ""} providers={providers} isGuest={isGuest} />}
     </PageShell>
   );
 }

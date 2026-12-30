@@ -24,7 +24,7 @@ import {
   resolveUserFacingLanguage,
   userFacingLanguageContract,
 } from "@/lib/ai/user-facing-language";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { generateImage } from "@/lib/openrouter/image";
 import {
@@ -541,7 +541,7 @@ export async function generateKeyVisualMoodboard(input: {
         },
       ],
     );
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(scope.campaignId);
     const plannerModel = requireRuntimeEnv(
       ["OPENAI_MOODBOARD_PLANNER_MODEL"],
       "OPENAI_MOODBOARD_PLANNER_MODEL",
@@ -1024,7 +1024,7 @@ export async function evaluateKeyVisualMoodboard(input: {
     board.id,
   );
   try {
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(scope.campaignId);
     const outputLanguage = resolveUserFacingLanguage({
       conversationText: JSON.stringify(scope.artDirectionContent),
       campaignLanguageCode: scope.languageCode,

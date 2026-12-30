@@ -92,7 +92,7 @@ export async function uploadHiggsfieldFile({
     {
       method: "POST",
       headers: {
-        ...getHiggsfieldAuthHeaders(),
+        ...(await getHiggsfieldAuthHeaders()),
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ content_type: contentType }),

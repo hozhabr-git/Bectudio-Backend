@@ -341,7 +341,7 @@ export class HiggsfieldMcpVideoStrategy {
     const timeoutMs = this.deps.pollTimeoutMs ?? HIGGSFIELD_POLL_TIMEOUT_MS;
     const sleep = this.deps.sleep ?? defaultSleep;
     let delay = 0;
-    const headers = getHiggsfieldAuthHeaders();
+    const headers = await getHiggsfieldAuthHeaders();
 
     while (Date.now() - startedAt < timeoutMs) {
       if (delay > 0) await sleep(delay);

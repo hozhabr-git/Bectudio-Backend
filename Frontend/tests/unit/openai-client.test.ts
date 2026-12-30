@@ -1,79 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("openai", () => ({
-  default: vi.fn(function OpenAIMock(options: unknown) {
-    return { options };
-  }),
-}));
-
-vi.mock("@/features/brands/api-keys", () => ({
-  getGlobalProviderApiKey: vi.fn(),
-  hasGlobalProviderApiKey: vi.fn(),
-  OPENAI_PROVIDER: "OPENAI",
-}));
-
+import { beforeEach, expect, it, vi } from "vitest";
+const resolveKey = vi.hoisted(() => vi.fn());
+vi.mock("@/features/provider-settings/runtime", () => ({ resolveProviderApiKey: resolveKey }));
+vi.mock("openai", () => ({ default: vi.fn(function(options) { return { options }; }) }));
+vi.mock("@/lib/net/public-dns", () => ({ installPublicDnsDispatcher: vi.fn(), publicDnsFetch: vi.fn() }));
 import OpenAI from "openai";
-
-import {
-  getGlobalProviderApiKey,
-  hasGlobalProviderApiKey,
-} from "@/features/brands/api-keys";
-import {
-  clearOpenAIClientCache,
-  getOpenAIClient,
-  hasOpenAIKey,
-} from "@/lib/openai/client";
-
-const mockedOpenAI = vi.mocked(OpenAI);
-const mockedGetGlobalProviderApiKey = vi.mocked(getGlobalProviderApiKey);
-const mockedHasGlobalProviderApiKey = vi.mocked(hasGlobalProviderApiKey);
-
-const originalOpenAIEnv = process.env.OPENAI_API_KEY;
-
-describe("OpenAI client configuration", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    clearOpenAIClientCache();
-    delete process.env.OPENAI_API_KEY;
-  });
-
-  afterEach(() => {
-    clearOpenAIClientCache();
-    if (originalOpenAIEnv === undefined) {
-      delete process.env.OPENAI_API_KEY;
-    } else {
-      process.env.OPENAI_API_KEY = originalOpenAIEnv;
-    }
-  });
-
-  it("uses the encrypted Admin-stored OpenAI key before env fallback", async () => {
-    process.env.OPENAI_API_KEY = "sk-env-key";
-    mockedGetGlobalProviderApiKey.mockResolvedValue("sk-db-key");
-
-    await getOpenAIClient();
-
-    expect(mockedOpenAI).toHaveBeenCalledWith(
-      expect.objectContaining({ apiKey: "sk-db-key" }),
-    );
-  });
-
-  it("falls back to OPENAI_API_KEY when no Admin key is stored", async () => {
-    process.env.OPENAI_API_KEY = "sk-env-key";
-    mockedGetGlobalProviderApiKey.mockResolvedValue(null);
-
-    await getOpenAIClient();
-
-    expect(mockedOpenAI).toHaveBeenCalledWith(
-      expect.objectContaining({ apiKey: "sk-env-key" }),
-    );
-  });
-
-  it("reports configured when either DB or env key exists", async () => {
-    mockedHasGlobalProviderApiKey.mockResolvedValueOnce(true);
-    await expect(hasOpenAIKey()).resolves.toBe(true);
-
-    mockedHasGlobalProviderApiKey.mockResolvedValueOnce(false);
-    process.env.OPENAI_API_KEY = "sk-env-key";
-    await expect(hasOpenAIKey()).resolves.toBe(true);
-  });
+import { getOpenAIClient, hasOpenAIKey } from "@/lib/openai/client";
+import { getOpenRouterClientForBrand } from "@/lib/openrouter/client";
+beforeEach(() => vi.clearAllMocks());
+it.each(["OPENAI", "OPENROUTER"])("rechecks %s credentials instead of reusing a formerly allowed client", async provider => {
+  const getClient = provider === "OPENAI" ? getOpenAIClient : getOpenRouterClientForBrand;
+  resolveKey.mockResolvedValueOnce("brand-key").mockRejectedValueOnce(new Error("Brand key missing"));
+  await getClient("nazari");
+  expect(OpenAI).toHaveBeenLastCalledWith(expect.objectContaining({ apiKey: "brand-key" }));
+  expect(resolveKey).toHaveBeenLastCalledWith(provider, "nazari");
+  await expect(getClient("nazari")).rejects.toThrow("Brand key missing");
+  expect(OpenAI).toHaveBeenCalledTimes(1);
+});
+it("checks OpenAI availability for the requested brand", async () => {
+  resolveKey.mockResolvedValueOnce("key").mockRejectedValueOnce(new Error("missing"));
+  await expect(hasOpenAIKey("guest")).resolves.toBe(true);
+  await expect(hasOpenAIKey("nazari")).resolves.toBe(false);
 });

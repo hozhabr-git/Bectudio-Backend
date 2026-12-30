@@ -1,14 +1,11 @@
 import "server-only";
 
-import { getGlobalProviderApiKey, OPENAI_PROVIDER } from "@/features/brands/api-keys";
+import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 import { getOpenRouterRequestHeaders } from "@/lib/openrouter/client";
 import { DomainError } from "@/lib/errors";
-import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
 import { logServerError } from "@/lib/logging/server";
 import {
-  isSttProviderReady,
   readVoiceRuntimeConfig,
-  requireProviderKey,
   type VoiceSttProvider,
 } from "@/lib/voice/config";
 
@@ -16,13 +13,11 @@ export type TranscribedSpeech = {
   text: string;
 };
 
-async function openaiApiKey() {
-  const stored = await getGlobalProviderApiKey(OPENAI_PROVIDER);
-  if (stored) return stored;
-  const envKey = readTrimmedRuntimeEnv("OPENAI_API_KEY");
-  if (envKey) return envKey;
-  return "";
+async function optionalProviderKey(provider: string) {
+  try { return await resolveProviderApiKey(provider); }
+  catch (error) { if (error instanceof DomainError && error.code === "provider_config") return ""; throw error; }
 }
+async function openaiApiKey() { return resolveProviderApiKey("OPENAI"); }
 
 function audioFormat(mimeType: string, filename: string) {
   const source = `${mimeType} ${filename}`.toLowerCase();
@@ -42,7 +37,7 @@ async function transcribeOpenRouter(
   model: string,
   language?: string,
 ): Promise<TranscribedSpeech> {
-  const apiKey = requireProviderKey("OPENROUTER_API_KEY", "OPENROUTER_API_KEY");
+  const apiKey = await resolveProviderApiKey("OPENROUTER");
   const response = await fetch("https://openrouter.ai/api/v1/audio/transcriptions", {
     method: "POST",
     signal: AbortSignal.timeout(60000),
@@ -141,7 +136,7 @@ async function transcribeElevenLabs(
   model: string,
   language?: string,
 ): Promise<TranscribedSpeech> {
-  const apiKey = requireProviderKey("ELEVENLABS_API_KEY", "ELEVENLABS_API_KEY");
+  const apiKey = await resolveProviderApiKey("ELEVENLABS");
   const form = new FormData();
   form.set("model_id", model);
   form.set(
@@ -176,7 +171,7 @@ async function transcribeWhisper(
   model: string,
   language?: string,
 ): Promise<TranscribedSpeech> {
-  const openaiKey = await openaiApiKey();
+  const openaiKey = await optionalProviderKey("OPENAI");
   if (openaiKey) {
     const whisperModel = model.includes("/") ? "whisper-1" : model || "whisper-1";
     return transcribeOpenAICompatible({
@@ -190,7 +185,7 @@ async function transcribeWhisper(
     });
   }
 
-  if (readTrimmedRuntimeEnv("OPENROUTER_API_KEY")) {
+  if (await optionalProviderKey("OPENROUTER")) {
     return transcribeOpenRouter(
       bytes,
       mimeType,
@@ -200,7 +195,7 @@ async function transcribeWhisper(
     );
   }
 
-  const groqKey = readTrimmedRuntimeEnv("GROQ_API_KEY");
+  const groqKey = await optionalProviderKey("GROQ");
   if (groqKey) {
     return transcribeOpenAICompatible({
       url: "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -214,8 +209,8 @@ async function transcribeWhisper(
   }
 
   throw new DomainError(
-    "voice_config",
-    "Set OPENAI_API_KEY, OPENROUTER_API_KEY, or GROQ_API_KEY for Whisper.",
+    "provider_config",
+    "No speech transcription key is available for this brand. Configure an enabled speech provider in the brand’s API key settings.",
   );
 }
 
@@ -239,12 +234,7 @@ export async function transcribeAnswerSpeech({
       "This environment uses browser speech recognition.",
     );
   }
-  if (!isSttProviderReady(provider)) {
-    throw new DomainError(
-      "voice_config",
-      `Set the API key for the ${provider} speech provider.`,
-    );
-  }
+
 
   const transcribePrimary = async () => {
     if (provider === "openrouter") {
@@ -256,7 +246,7 @@ export async function transcribeAnswerSpeech({
     if (provider === "groq") {
       return transcribeOpenAICompatible({
         url: "https://api.groq.com/openai/v1/audio/transcriptions",
-        apiKey: requireProviderKey("GROQ_API_KEY", "GROQ_API_KEY"),
+        apiKey: await resolveProviderApiKey("GROQ"),
         model: config.sttModel,
         bytes,
         mimeType,
@@ -266,9 +256,6 @@ export async function transcribeAnswerSpeech({
     }
     if (provider === "openai") {
       const apiKey = await openaiApiKey();
-      if (!apiKey) {
-        throw new DomainError("voice_config", "OPENAI_API_KEY must be set.");
-      }
       return transcribeOpenAICompatible({
         url: "https://api.openai.com/v1/audio/transcriptions",
         apiKey,
@@ -302,7 +289,7 @@ export async function transcribeAnswerSpeech({
 
     if (
       provider !== "openrouter" &&
-      readTrimmedRuntimeEnv("OPENROUTER_API_KEY")
+      await optionalProviderKey("OPENROUTER")
     ) {
       try {
         return await transcribeOpenRouter(
@@ -317,7 +304,7 @@ export async function transcribeAnswerSpeech({
       }
     }
 
-    const openaiKey = await openaiApiKey();
+    const openaiKey = await optionalProviderKey("OPENAI");
     if (openaiKey && provider !== "openai" && provider !== "whisper") {
       try {
         return await transcribeOpenAICompatible({

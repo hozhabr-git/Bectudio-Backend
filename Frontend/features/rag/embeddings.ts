@@ -27,7 +27,7 @@ export async function embedKnowledgeTexts(
 
   const client = brandId
     ? await getOpenRouterClientForBrand(brandId)
-    : getOpenRouterClient();
+    : await getOpenRouterClient();
   const embeddings: number[][] = [];
 
   for (let index = 0; index < texts.length; index += EMBEDDING_BATCH_SIZE) {

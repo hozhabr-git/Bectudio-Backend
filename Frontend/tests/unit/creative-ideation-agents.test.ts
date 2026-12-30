@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 
 vi.mock("@/lib/openai/client", () => ({
-  getOpenAIClient: vi.fn(async () => ({ responses: { create } })),
+  getOpenAIClientForCampaign: vi.fn(async () => ({ responses: { create } })),
 }));
 
 import {
@@ -57,6 +57,8 @@ describe("Creative Ideation OpenAI contracts", () => {
     const result = await runCreativeBrainstormer({
       ...context,
       userRequest: "یک پیشنهاد دقیق بده",
+      currentText: "متن فعلی برند",
+      draftContext: "پیشنهاد خلاق برند",
     });
 
     expect(result.suggestion).toBe("Final suggestion");

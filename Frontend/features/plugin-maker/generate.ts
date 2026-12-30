@@ -63,7 +63,7 @@ export async function generatePluginPackage(input: {
       "Choose a skill, plugin, or presentation, and a platform.",
     );
   }
-  const env = currentProviderEnv();
+  const env = await currentProviderEnv(input.providerId);
   const providerId = assertProviderChoice(input.providerId, env);
   const brief = assertBrief(input.brief);
   const title = input.title?.trim().slice(0, 160) ?? "";
@@ -122,7 +122,7 @@ export async function replyToPluginMakerChat(input: {
   model: string;
   messages: PluginMakerChatMessage[];
 }): Promise<{ reply: string; package: GeneratedPackage | null }> {
-  const env = currentProviderEnv();
+  const env = await currentProviderEnv();
   const providerId = assertProviderChoice("openrouter", env);
   if (!isTextModelId(input.model)) {
     throw new DomainError(

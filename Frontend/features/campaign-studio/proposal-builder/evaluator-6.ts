@@ -35,7 +35,7 @@ import {
 } from "@/lib/ai/user-facing-language";
 import { requireRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError } from "@/lib/errors";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import {
   computeOpenAIFileSearchCostCents,
   computeOpenAITextCostCents,
@@ -668,7 +668,7 @@ export async function evaluateCampaignExecutionAsset(input: {
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", asset.id);
     if (assetLocalePersistence.error) throw assetLocalePersistence.error;
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(scope.campaignId);
     const response = await client.responses.create({
       model: run.model,
       instructions: composeCampaignStudioInstructions({ editable: editablePrompt, immutable: evaluatorInstructions(scope, specialty, outputLanguage) }),

@@ -70,7 +70,7 @@ async function completeOpenRouterChat({
 }) {
   const client = brandId
     ? await getOpenRouterClientForBrand(brandId)
-    : getOpenRouterClient();
+    : await getOpenRouterClient();
   const completion = await client.chat.completions.create({
     model,
     messages: [{ role: "system", content: instructions }, ...input],

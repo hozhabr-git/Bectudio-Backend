@@ -26,6 +26,7 @@ import {
   SquareUserIcon,
   UsersIcon,
   WalletCardsIcon,
+  SettingsIcon,
 } from "lucide-react";
 
 // import { CreditCounter } from "@/components/app/CreditCounter";
@@ -141,6 +142,7 @@ const clientServiceNav = [
 
 const secondaryNav = [
   { href: ROUTES.brandOwnerNote, labelKey: "nav.brandOwnerNote" as const, icon: NotebookPenIcon },
+  { href: "/settings", labelKey: "nav.settings" as const, icon: SettingsIcon },
 ];
 
 // Temporarily hide the navigation link while keeping the usage page available.

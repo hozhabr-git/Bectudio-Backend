@@ -1,10 +1,10 @@
 import "server-only";
 
-import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
+import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 import { getOpenRouterRequestHeaders } from "@/lib/openrouter/client";
 
 export async function searchTheWeb(query: string, model: string) {
-  const apiKey = readTrimmedRuntimeEnv("OPENROUTER_API_KEY");
+  const apiKey = await resolveProviderApiKey("OPENROUTER");
   const question = query.trim().slice(0, 1_000);
   if (!apiKey || !question) return "";
   try {

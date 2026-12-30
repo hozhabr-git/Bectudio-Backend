@@ -12,7 +12,7 @@ vi.mock("@/features/admin/brand-brain-information/BrandBrainInformation", () => 
 it("requires platform-owner access before reading brands or answers", async () => {
   vi.mocked(requirePlatformOwner).mockRejectedValue(new Error("Forbidden"));
   await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow("Forbidden");
-  await expect(DetailPage({ params: Promise.resolve({ brandId: "11111111-1111-4111-8111-111111111111" }) })).rejects.toThrow("Forbidden");
+  await expect(DetailPage({ params: Promise.resolve({ brandId: "11111111-1111-4111-8111-111111111111" }), searchParams: Promise.resolve({}) })).rejects.toThrow("Forbidden");
   expect(listBrainBrands).not.toHaveBeenCalled();
   expect(getBrainBrand).not.toHaveBeenCalled();
 });

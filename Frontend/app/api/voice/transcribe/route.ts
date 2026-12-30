@@ -73,6 +73,9 @@ export async function POST(request: Request) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
+    if (isDomainError(error) && error.code === "provider_config") {
+      return NextResponse.json({ message: error.message }, { status: 400 });
+    }
     const locale = await getRequestLocale().catch(() => "fa" as const);
     if (isDomainError(error) && error.code === "voice_browser") {
       return NextResponse.json(

@@ -91,3 +91,17 @@ it("refreshes answers after owner-note updates but preserves the edit conflict b
   await screen.findByText("This brand's answer was saved.");
   expect(JSON.parse(fetchMock.mock.calls[0][1].body).expectedText).toBe("Existing answer");
 });
+
+it("places API keys beside owner notes and opens the brand guest setting", async () => {
+  render(<BrandBrainInformation brand={brand} data={data} providers={[]} />);
+  const tabs = screen.getAllByRole("tab");
+  const ownerIndex = tabs.findIndex(tab => tab.textContent === "Brand Owner Notes");
+  expect(tabs[ownerIndex + 1]).toHaveTextContent("Brand API keys");
+  await userEvent.click(screen.getByRole("tab", { name: "Brand API keys" }));
+  expect(screen.getByRole("checkbox", { name: "Guest brand" })).not.toBeChecked();
+});
+it("opens the API keys tab from a direct link", () => {
+  render(<BrandBrainInformation brand={brand} data={data} isGuest initialTab="api-keys" />);
+  expect(screen.getByRole("tab", { name: "Brand API keys" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("checkbox", { name: "Guest brand" })).toBeChecked();
+});

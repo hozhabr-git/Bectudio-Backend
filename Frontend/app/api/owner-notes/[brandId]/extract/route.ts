@@ -1,3 +1,4 @@
+import { withExecutionBrand } from "@/features/provider-settings/runtime";
 import { randomUUID } from "node:crypto";
 import { backendFetch } from "@/lib/backend/api";
 import { attachmentMetadata, extractOwnerAttachmentBytes } from "@/features/brand-owner-note/attachments";
@@ -25,7 +26,8 @@ export async function POST(request: Request, context: { params: Promise<{ brandI
     const uploads = (files as File[]).map(file => ({ file, metadata: attachmentMetadata(file, randomUUID()) }));
     const texts: string[] = [];
     for (const { file, metadata } of uploads) {
-      texts.push(await extractOwnerAttachmentBytes(Buffer.from(await file.arrayBuffer()), metadata));
+      const bytes = Buffer.from(await file.arrayBuffer());
+      texts.push(await withExecutionBrand(brandId, () => extractOwnerAttachmentBytes(bytes, metadata)));
     }
     const text = texts.join("\n\n");
     if (text.length > 8000) throw new Error("متن فایل‌ها بیش از ۸۰۰۰ نویسه است؛ بخش مرتبط را در فایل کوچک‌تری انتخاب کنید.");

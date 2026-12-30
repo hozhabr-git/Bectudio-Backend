@@ -1,4 +1,5 @@
 import "server-only";
+import { requireGuestExecution } from "@/features/provider-settings/runtime";
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -252,6 +253,7 @@ export async function runHiggsfieldCli(
   env: NodeJS.ProcessEnv = higgsfieldCliEnv(),
   product = "Seedream",
 ): Promise<string> {
+  await requireGuestExecution();
   return new Promise((resolve, reject) => {
     const child = spawn("higgsfield", args, {
       env,

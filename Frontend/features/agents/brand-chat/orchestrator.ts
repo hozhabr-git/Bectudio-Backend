@@ -82,7 +82,7 @@ export async function routeBrandChatDemand({
   });
   let reply = "";
   try {
-    const client = getOpenRouterClient();
+    const client = await getOpenRouterClient(brandId);
     const completion = await client.chat.completions.create({
       model: getOpenRouterModel(),
       max_tokens: 400,

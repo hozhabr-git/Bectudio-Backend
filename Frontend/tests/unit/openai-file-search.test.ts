@@ -12,6 +12,10 @@ vi.mock("@/features/documents/storage", () => ({
   downloadPrivateFile: vi.fn(),
 }));
 
+// Retrieval uses the shared OpenRouter embedding client; provider credential
+// selection is covered by provider-execution.test.ts.
+vi.mock("@/lib/openrouter/client", () => ({ getOpenRouterClientForBrand: async () => getOpenAIClient() }));
+
 import {
   cleanupKnowledgeFileByFileId,
   getOrCreateOpenAIVectorStore,

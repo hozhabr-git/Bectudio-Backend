@@ -4,6 +4,12 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// These transport tests run as an explicitly permitted guest brand.
+vi.mock("@/features/provider-settings/store", () => ({ getBrandGuestSetting: vi.fn(async () => true) }));
+vi.mock("@/features/brands/api-keys", () => ({ getGlobalProviderApiKey: vi.fn(async () => null) }));
+vi.mock("@/lib/backend/api", () => ({ readBackendUser: vi.fn(async () => ({ id: "owner" })) }));
+vi.mock("@/features/access/queries", () => ({ getBrandAccessSummaryForProfile: vi.fn(async () => ({ status: "ACTIVE_ACCESS", brandId: "guest" })) }));
+
 import { DomainError } from "@/lib/errors";
 import {
   coerceVideoGeneratorProvider,
@@ -157,21 +163,21 @@ describe("video generator config", () => {
     expect(() => readHiggsfieldModel()).toThrow(/AI_MODEL_VIDEO/);
   });
 
-  it("builds Higgsfield Key credentials from HF_CREDENTIALS or key id/secret", () => {
-    expect(() => getHiggsfieldCredentials()).toThrow(DomainError);
+  it("builds guest Higgsfield credentials from the configured platform keys", async () => {
+    await expect(getHiggsfieldCredentials()).rejects.toThrow(DomainError);
 
     process.env.HF_API_KEY_ID = "key-id";
     process.env.HF_API_KEY_SECRET = "key-secret";
-    expect(getHiggsfieldCredentials()).toBe("key-id:key-secret");
-    expect(getHiggsfieldAuthHeaders()).toEqual({
+    expect(await getHiggsfieldCredentials()).toBe("key-id:key-secret");
+    expect(await getHiggsfieldAuthHeaders()).toEqual({
       Authorization: "Key key-id:key-secret",
     });
 
     process.env.HF_CREDENTIALS = "cred-id:cred-secret";
     process.env.HIGGSFIELD_SECRET_KEY = "ignored-secret";
     process.env.HIGGSFIELD_WORKSPACE_ID = "workspace-1";
-    expect(getHiggsfieldCredentials()).toBe("cred-id:cred-secret");
-    expect(getHiggsfieldAuthHeaders()).toEqual({
+    expect(await getHiggsfieldCredentials()).toBe("cred-id:cred-secret");
+    expect(await getHiggsfieldAuthHeaders()).toEqual({
       Authorization: "Key cred-id:cred-secret",
       "HF-Workspace-Id": "workspace-1",
     });

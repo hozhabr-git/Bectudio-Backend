@@ -1,12 +1,9 @@
 import "server-only";
 
 import OpenAI from "openai";
+import { createAdminClient } from "@/lib/supabase/admin";
 
-import {
-  getGlobalProviderApiKey,
-  hasGlobalProviderApiKey,
-  OPENAI_PROVIDER,
-} from "@/features/brands/api-keys";
+import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 import { readTrimmedRuntimeEnv, requireRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { coerceOpenAITextModel } from "@/lib/openai/models";
@@ -16,23 +13,20 @@ const CODE = "openai_config";
 const OPENAI_REQUEST_TIMEOUT_MS = 120_000;
 const OPENAI_MAX_RETRIES = 2;
 
-let client: OpenAI | null = null;
-let clientKeyFingerprint: string | null = null;
 
 export function isOpenAIConfigError(error: unknown): error is DomainError {
-  return isDomainErrorWithCode(error, CODE);
+  return isDomainErrorWithCode(error, CODE) || isDomainErrorWithCode(error, "provider_config");
 }
 
 export function hasOpenAIEnv(): boolean {
   return Boolean(readTrimmedRuntimeEnv("OPENAI_API_KEY"));
 }
 
-export async function hasStoredOpenAIKey(): Promise<boolean> {
-  return hasGlobalProviderApiKey(OPENAI_PROVIDER);
+export async function hasStoredOpenAIKey(brandId?: string): Promise<boolean> {
+  return hasOpenAIKey(brandId);
 }
-
-export async function hasOpenAIKey(): Promise<boolean> {
-  return (await hasStoredOpenAIKey()) || hasOpenAIEnv();
+export async function hasOpenAIKey(brandId?: string): Promise<boolean> {
+  try { await resolveProviderApiKey("OPENAI", brandId); return true; } catch { return false; }
 }
 
 export function getOpenAIModel(): string {
@@ -50,44 +44,18 @@ export function shouldStoreOpenAIResponses(): boolean {
   return readTrimmedRuntimeEnv("OPENAI_RESPONSE_STORE").toLowerCase() === "true";
 }
 
-function fingerprintSecret(secret: string): string {
-  return `${secret.length}:${secret.slice(0, 7)}:${secret.slice(-4)}`;
-}
-
-async function resolveOpenAIApiKey(): Promise<string> {
-  const storedKey = await getGlobalProviderApiKey(OPENAI_PROVIDER);
-  if (storedKey) return storedKey;
-
-  const apiKey = readTrimmedRuntimeEnv("OPENAI_API_KEY");
-  if (!apiKey) {
-    throw new DomainError(
-      CODE,
-      "OpenAI API key is required to embed Brand Brain files into local pgvector.",
-    );
-  }
-  return apiKey;
-}
-
-export async function getOpenAIClient(): Promise<OpenAI> {
-  const apiKey = await resolveOpenAIApiKey();
-  const fingerprint = fingerprintSecret(apiKey);
-  if (client && clientKeyFingerprint === fingerprint) return client;
-
+export async function getOpenAIClient(brandId?: string): Promise<OpenAI> {
+  const apiKey = await resolveProviderApiKey("OPENAI", brandId);
   installPublicDnsDispatcher();
   const baseURL = readTrimmedRuntimeEnv("OPENAI_BASE_URL") || undefined;
-  client = new OpenAI({
-    apiKey,
-    fetch: publicDnsFetch,
-    timeout: OPENAI_REQUEST_TIMEOUT_MS,
-    maxRetries: OPENAI_MAX_RETRIES,
-    ...(baseURL ? { baseURL } : {}),
-  });
-  clientKeyFingerprint = fingerprint;
-
-  return client;
+  return new OpenAI({ apiKey, fetch: publicDnsFetch,
+    timeout: OPENAI_REQUEST_TIMEOUT_MS, maxRetries: OPENAI_MAX_RETRIES,
+    ...(baseURL ? { baseURL } : {}) });
 }
+export function clearOpenAIClientCache(): void { /* No cross-request credential cache. */ }
 
-export function clearOpenAIClientCache(): void {
-  client = null;
-  clientKeyFingerprint = null;
+export async function getOpenAIClientForCampaign(campaignId: string): Promise<OpenAI> {
+  const { data, error } = await createAdminClient().from("campaign_pilots").select("brand_id").eq("id", campaignId).single();
+  if (error || !data?.brand_id) throw new DomainError("provider_config", "Could not resolve the campaign’s brand.");
+  return getOpenAIClient(data.brand_id);
 }

@@ -9,6 +9,7 @@ import {
   LayoutDashboardIcon,
   LogOutIcon,
   ScrollTextIcon,
+  SettingsIcon,
   ShieldCheckIcon,
   SparklesIcon,
   UsersIcon,
@@ -29,6 +30,7 @@ const PRIMARY: Array<{ href: string; labelKey: MessageKey; icon: typeof LayoutDa
   { href: "/admin/skill-lines", labelKey: "admin.vipSkills", icon: SparklesIcon },
   { href: "/admin/activity", labelKey: "admin.activity", icon: ScrollTextIcon },
   { href: "/admin/activity?area=login", labelKey: "admin.auditLogin", icon: ShieldCheckIcon },
+  { href: "/admin/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];
 
 const CURRENT: Array<{ href: string; labelKey: MessageKey }> = [

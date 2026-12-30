@@ -216,7 +216,7 @@ export async function syncBrandKnowledgeBase({
     ragSyncError("Brand could not be found for Brand Brain sync.");
   }
 
-  if (!(await hasOpenAIKey())) {
+  if (!(await hasOpenAIKey(brandId))) {
     ragSyncError("OpenAI API key is required to embed Brand Brain files locally.");
   }
 

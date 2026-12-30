@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Tabs } from "radix-ui";
-import { ArrowRightIcon, FileQuestionIcon, PaperclipIcon, NotebookPenIcon } from "lucide-react";
+import { ArrowRightIcon, FileQuestionIcon, PaperclipIcon, NotebookPenIcon, KeyRoundIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +13,8 @@ import { useI18n } from "@/lib/i18n/locale-provider";
 import type { IntakeQuestion } from "@/features/questionnaire/types";
 import type { AdminBrainData, BrainBrand } from "./types";
 import { BrandOwnerNotes } from "./BrandOwnerNotes";
+import { BrandProviderKeys } from "@/features/provider-settings/BrandProviderKeys";
+import type { BrandProviderSetting } from "@/features/provider-settings/catalog";
 
 function Answer({ brandId, question, answer, onSaved }: { brandId: string; question: IntakeQuestion; answer: string; onSaved: (text: string) => void }) {
   const { locale } = useI18n();
@@ -48,7 +50,7 @@ function Answer({ brandId, question, answer, onSaved }: { brandId: string; quest
   </details>;
 }
 
-export function BrandBrainInformation({ brand, data }: { brand: BrainBrand; data: AdminBrainData }) {
+export function BrandBrainInformation({ brand, data, providers = [], isGuest = false, initialTab = "answers" }: { brand: BrainBrand; data: AdminBrainData; providers?: BrandProviderSetting[]; isGuest?: boolean; initialTab?: string }) {
   const { locale, dir, t } = useI18n();
   const fa = locale === "fa";
   const [answers, setAnswers] = useState(data.answers);
@@ -73,9 +75,9 @@ export function BrandBrainInformation({ brand, data }: { brand: BrainBrand; data
       <p className="text-sm leading-7 text-muted-foreground">{fa ? "اطلاعات ثبت‌شده توسط صاحب برند؛ تغییرات شما در همین مغز برند ذخیره می‌شود." : "Information submitted by the brand owner. Your changes are saved to this same brand Brain."}</p>
       <DSCard className="flex flex-wrap items-center justify-between gap-3 p-4"><span data-brain-count={questions.length}>{questions.length} {fa ? "سؤال" : "questions"}</span><span data-brain-answered={answered}>{answered} {fa ? "پاسخ ثبت‌شده" : "answers saved"}</span><span className="rounded-full bg-primary/10 px-3 py-1 text-sm text-primary">{questions.length ? Math.round(answered / questions.length * 100) : 0}%</span></DSCard>
     </header>
-    <Tabs.Root defaultValue="answers" dir={dir} className="space-y-6">
+    <Tabs.Root defaultValue={initialTab} dir={dir} className="space-y-6">
       <Tabs.List aria-label={fa ? "اطلاعات مغز برند" : "Brand Brain information"} className="flex flex-wrap gap-2 rounded-2xl bg-muted/50 p-2">
-        {[{ key: "answers", title: fa ? "سؤال‌ها و پاسخ‌ها" : "Questions & answers", Icon: FileQuestionIcon }, { key: "attachments", title: fa ? "پیوست‌ها و دارایی‌ها" : "Attachments & assets", Icon: PaperclipIcon }, { key: "owner-notes", title: fa ? "ملاحظات صاحب برند" : "Brand Owner Notes", Icon: NotebookPenIcon }].map(({ key, title, Icon }) => <Tabs.Trigger key={key} value={key} className="flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:shadow-sm"><Icon className="size-4" />{title}</Tabs.Trigger>)}
+        {[{ key: "answers", title: fa ? "سؤال‌ها و پاسخ‌ها" : "Questions & answers", Icon: FileQuestionIcon }, { key: "attachments", title: fa ? "پیوست‌ها و دارایی‌ها" : "Attachments & assets", Icon: PaperclipIcon }, { key: "owner-notes", title: fa ? "ملاحظات صاحب برند" : "Brand Owner Notes", Icon: NotebookPenIcon }, { key: "api-keys", title: fa ? "کلیدهای API برند" : "Brand API keys", Icon: KeyRoundIcon }].map(({ key, title, Icon }) => <Tabs.Trigger key={key} value={key} className="flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:shadow-sm"><Icon className="size-4" />{title}</Tabs.Trigger>)}
       </Tabs.List>
       <Tabs.Content value="answers" className="space-y-5">
         <div className="flex flex-wrap gap-3"><Input className="min-w-0 flex-1 basis-64 rounded-xl" aria-label={fa ? "جست‌وجوی سؤال و پاسخ" : "Search questions and answers"} placeholder={fa ? "جست‌وجو در سؤال‌ها و پاسخ‌ها…" : "Search questions and answers…"} value={search} onChange={event => setSearch(event.target.value)} /><Button variant={unansweredOnly ? "default" : "outline"} aria-pressed={unansweredOnly} onClick={() => setUnansweredOnly(!unansweredOnly)}>{fa ? "فقط بی‌پاسخ‌ها" : "Unanswered only"}</Button></div>
@@ -99,6 +101,7 @@ export function BrandBrainInformation({ brand, data }: { brand: BrainBrand; data
       </Tabs.Content>
       <Tabs.Content value="attachments"><BrainAttachments key={brand.id} brandId={brand.id} canEdit categoryTabs /></Tabs.Content>
       <Tabs.Content value="owner-notes"><BrandOwnerNotes key={brand.id} brandId={brand.id} /></Tabs.Content>
+      <Tabs.Content value="api-keys"><BrandProviderKeys key={brand.id} brandId={brand.id} brandName={brand.name} providers={providers} isGuest={isGuest} canManageGuest /></Tabs.Content>
     </Tabs.Root>
   </main>;
 }

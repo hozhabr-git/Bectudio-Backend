@@ -63,6 +63,9 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    if (isDomainError(error) && error.code === "provider_config") {
+      return NextResponse.json({ message: error.message }, { status: 400 });
+    }
     if (isDomainError(error) && error.code === "voice_browser") {
       return NextResponse.json(
         { message: error.message, provider: "browser" },

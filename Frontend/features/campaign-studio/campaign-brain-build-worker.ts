@@ -12,7 +12,7 @@ import {
   type CampaignBrainSourceSnapshot,
 } from "@/features/campaign-studio/campaign-brain-source-isolation";
 import { sanitizeOpenAIError } from "@/features/rag/openai-file-search";
-import { getOpenAIClient } from "@/lib/openai/client";
+import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type BuildRow = {
@@ -177,7 +177,7 @@ export async function processPendingCampaignBrainBuild(
       throw new Error("A Campaign Brain source file could not be found.");
     }
 
-    const client = await getOpenAIClient();
+    const client = await getOpenAIClientForCampaign(build.campaign_pilot_id);
     const vectorStore = await client.vectorStores.create({
       name: `campaign-${build.campaign_pilot_id}-build-${build.build_number}`,
       description: "Approved Campaign Knowledge for Creative Ideation.",
@@ -263,7 +263,7 @@ export async function processPendingCampaignBrainBuild(
     return { status: "ready", buildId: build.id, vectorStoreId: vectorStore.id };
   } catch (error) {
     if (vectorStoreId) {
-      const client = await getOpenAIClient().catch(() => null);
+      const client = await getOpenAIClientForCampaign(build.campaign_pilot_id).catch(() => null);
       await client?.vectorStores.delete(vectorStoreId).catch(() => undefined);
     }
     await failBuild(build, error);

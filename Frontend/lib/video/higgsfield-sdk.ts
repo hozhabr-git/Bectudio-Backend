@@ -35,7 +35,7 @@ export async function subscribeHiggsfield(
   },
 ): Promise<HiggsfieldRequest> {
   const { createHiggsfieldClient } = await import("@higgsfield/client/v2");
-  const credentials = getHiggsfieldCredentials();
+  const credentials = await getHiggsfieldCredentials();
   const client = createHiggsfieldClient({
     credentials,
     baseURL: HIGGSFIELD_API_BASE_URL,

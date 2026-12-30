@@ -1,4 +1,5 @@
 import "server-only";
+import { withExecutionBrand } from "@/features/provider-settings/runtime";
 
 import { logServerInfo } from "@/lib/logging/server";
 import { readVideoGeneratorConfig } from "@/lib/video/config";
@@ -27,7 +28,7 @@ export async function generateVideo(
       aspectRatio: input.aspectRatio,
     },
   });
-  return strategy.generate(input);
+  return withExecutionBrand(input.brandId, () => strategy.generate(input));
 }
 
 export { createVideoGeneratorStrategy } from "@/lib/video/factory";
