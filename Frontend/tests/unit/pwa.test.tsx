@@ -100,7 +100,7 @@ it("shares a single-use prompt with buttons mounted later and clears stale instr
   expect(prompt).toHaveBeenCalledOnce();
 });
 
-it("places the mobile banner before every page and the desktop control in the navbar", () => {
+it("places the mobile-only banner before every page without a desktop navbar copy", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
   const navbar = readFileSync("components/app/AppNavbar.tsx", "utf8");
   expect(layout).toMatch(/data-pwa-install-banner[\s\S]*<PwaInstallButton \/>[\s\S]*\{children\}/);
@@ -108,16 +108,12 @@ it("places the mobile banner before every page and the desktop control in the na
   expect(header).toBeTruthy();
   expect(header).not.toMatch(/\b(sticky|fixed)\b/);
   expect(header).toContain("md:hidden");
-  expect(navbar).toContain('className="hidden shrink-0 md:flex"><PwaInstallButton />');
+  expect(navbar).not.toContain("PwaInstallButton");
 });
 
-it("offers installation above the login form without an authenticated session", () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+it("uses the root mobile banner without a duplicate install control on login", () => {
   const { container } = render(<AuthShell><form aria-label="Login">Login</form></AuthShell>);
-  const header = container.querySelector("[data-pwa-auth-banner]");
-  expect(header).toHaveClass("hidden", "md:flex");
-  expect(header?.nextElementSibling).toBe(screen.getByRole("main"));
-  expect(header).not.toHaveClass("fixed", "sticky");
-  fireEvent.click(screen.getByRole("button", { name: "pwa.download bextudio" }));
-  expect(screen.getByRole("status")).toHaveTextContent("pwa.browserHelp");
+  expect(container.querySelector("[data-pwa-auth-banner]")).toBeNull();
+  expect(screen.queryByRole("button", { name: "pwa.download bextudio" })).not.toBeInTheDocument();
+  expect(screen.getByRole("main")).toContainElement(screen.getByRole("form", { name: "Login" }));
 });

@@ -55,3 +55,9 @@
 .bw-brain-workspace section[hidden]{display:none}
 @media(max-width:1100px){.bw-chapter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bw-cell-numbers{grid-template-columns:repeat(15,minmax(0,1fr))}.bw-neural-node span{width:46px;height:46px}.bw-neural-stage{min-height:500px}.bw-neural-brain b{font-size:21px}}
 @media(max-width:760px){.bw-neural-stage{display:flex;flex-direction:column;padding:20px 10px;gap:24px}.bw-neural-wires{display:none}.bw-neural-brain{order:-1;width:min(90%,400px)}.bw-neural-family{width:100%;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:18px}.bw-neural-family h2{grid-column:1/-1}.bw-neural-left .bw-neural-node{flex-direction:row;text-align:start}.bw-neural-node{gap:9px}.bw-neural-node b{font-size:12px}.bw-neural-bottom{position:static;width:100%;margin-top:8px}.bw-hub-heading{padding-top:16px}.bw-hub-heading h1{font-size:29px}.bw-brain-hero{grid-template-columns:1fr;padding:24px;gap:16px}.bw-brain-hero>img{height:240px;grid-row:1}.bw-brain-hero h1{font-size:30px}.bw-cell-numbers{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.bw-chapter-grid{grid-template-columns:1fr}.bw-sheet-columns{grid-template-columns:1fr}.bw-sheet-columns nav{max-height:200px}.bw-sheet-heading{padding:8px 0;gap:12px}.bw-sheet-heading>span{font-size:54px}.bw-sheet-heading h2{font-size:20px}.bw-video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bw-video-card>div{padding:10px}.bw-video-card h3{font-size:13px}.bw-video-card p{font-size:10px}.bw-number-wall{padding:18px 12px}}
+
+/* Saved answers use a quiet green tint within their questionnaire section. */
+.bw-chapter-cell.is-answered{background:rgb(16 185 129 / .07)}
+.bw-chapter-cell.is-answered:hover{background:rgb(16 185 129 / .12)}
+.bw-chapter-cell.is-answered small{color:#38755c}
+.dark .bw-chapter-cell.is-answered small{color:#6ee7b7}

@@ -80,6 +80,7 @@ type SidebarProps = {
   studioVisibility?: StudioVisibility;
   studioSkills?: Array<{ key: string; name: string; slug: string }>;
   brandName?: string | null;
+  showBrandName?: boolean;
   showPluginMaker?: boolean;
   canManageTeam?: boolean;
 };
@@ -175,6 +176,7 @@ export function Sidebar({
   studioSkills = [],
   studioVisibility = {},
   brandName,
+  showBrandName = false,
   showPluginMaker = false,
   canManageTeam = false,
 }: SidebarProps) {
@@ -277,7 +279,7 @@ export function Sidebar({
               </SidebarMenuItem>
             ))}
 
-            {!showPluginMaker && brandName && !["nazari", "نظری"].includes(brandName.trim().toLowerCase()) ? (
+            {!showPluginMaker && showBrandName && brandName ? (
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild

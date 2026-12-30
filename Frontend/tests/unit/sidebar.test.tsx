@@ -48,7 +48,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 import { Sidebar } from "@/components/app/Sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-function renderSidebar(studioVisibility: Record<string, boolean> = {}) {
+function renderSidebar(studioVisibility: Record<string, boolean> = { IMAGE_GENERATOR: true }) {
   return render(
     <SidebarProvider>
       <Sidebar
@@ -99,6 +99,7 @@ describe("app sidebar", () => {
         <Sidebar
           agents={[]}
           brandName="Helio"
+          showBrandName
           canAccessCampaignStudioPilot={false}
           credits={0}
           email="parisa@example.com"
@@ -161,7 +162,7 @@ describe("app sidebar", () => {
     expect(screen.getByRole("link", { name: "Brand Brain" })).toBeVisible();
   });
 
-  it.each(["nazari", "Nazari", "نظری"])("temporarily hides the standalone %s brand link", brandName => {
+  it.each(["nazari", "Nazari", "نظری", "Kondor", "zarifmosavar", "Vantori"])("hides the standalone %s brand link by default", brandName => {
     render(<SidebarProvider><Sidebar agents={[]} brandName={brandName} canAccessCampaignStudioPilot={false} credits={0} email="nazari@example.com" fullName="Nazari" planName="Enterprise" role="OWNER" /></SidebarProvider>);
     expect(screen.queryByRole("link", { name: brandName })).toBeNull();
     expect(screen.getByRole("button", { name: /Integrated Brand Brain/ })).toHaveAttribute("aria-expanded", "true");
@@ -179,13 +180,18 @@ describe("app sidebar", () => {
     expect(screen.queryByRole("link", { name: /^Agents$/ })).toBeNull();
   });
 
+  it("hides unselected agents even when they are active", () => {
+    renderSidebar({});
+    expect(screen.queryByRole("link", { name: /Image Generator/ })).toBeNull();
+  });
+
   it("honors brand visibility settings for agents and studio skills", () => {
     routeState.pathname = "/studio/poster";
 
     render(
       <SidebarProvider>
         <Sidebar
-          studioVisibility={{ BEXLOGIX: false, SECURE_CHAT: false, AVATAR: false, BRAND_DIGITAL_ACTIVATION: false, DETAIL_DESIGN: false, CUSTOM_STORY_SKILL: false }}
+          studioVisibility={{ IMAGE_GENERATOR: true, poster: true, BEXLOGIX: false, SECURE_CHAT: false, AVATAR: false, BRAND_DIGITAL_ACTIVATION: false, DETAIL_DESIGN: false, CUSTOM_STORY_SKILL: false }}
           agents={[
             {
               key: "IMAGE_GENERATOR",
@@ -291,6 +297,7 @@ describe("app sidebar", () => {
           planName="Enterprise"
           role="OWNER"
           showPluginMaker
+          studioVisibility={{ IMAGE_GENERATOR: true, poster: true }}
           studioSkills={[{ key: "poster", name: "Poster", slug: "poster" }]}
         />
       </SidebarProvider>,

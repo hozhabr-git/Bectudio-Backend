@@ -43,9 +43,14 @@ describe("brand home studio access", () => {
     expect(container.querySelector('a[href^="/services/"]')).toBeNull();
   });
 
+  it("hides active agents and assigned studios without brand selection", () => {
+    const { container } = render(hub({ agents: [agent("IMAGE_GENERATOR")], vipSkills: [{ key: "POSTER", slug: "poster", name: "Poster", service: "design", studio: true }] }));
+    expect(container.querySelector('a[href^="/agents/"], a[href^="/studio/"]')).toBeNull();
+  });
+
   it("shows active agents and assigned skills without exposing hidden, suspended or locked entries", () => {
     const { container } = render(hub({
-      studioVisibility: { VIDEO_GENERATOR: false, HIDDEN_SKILL: false },
+      studioVisibility: { IMAGE_GENERATOR: true, POSTER: true, COPY: true, STORY_TELLER: true, VIDEO_GENERATOR: false, HIDDEN_SKILL: false },
       agents: [agent("IMAGE_GENERATOR"), agent("VIDEO_GENERATOR"), agent("STORY_TELLER", "SUSPENDED"), agent("CAMPAIGN_MAKER", "LOCKED_BY_PLAN"), agent("AVATAR", "LOCKED_BY_BRAIN"), agent("BEXLOGIX", "AVAILABLE"), { ...agent("DETAIL_DESIGN"), agentId: null }],
       vipSkills: [
         { key: "POSTER", slug: "poster", name: "Poster studio", service: "design", studio: true },
@@ -60,6 +65,7 @@ describe("brand home studio access", () => {
 
   it("shows a skill once when it replaces a catalog agent and keeps enabled overflow skills", () => {
     const { container } = render(hub({
+      studioVisibility: Object.fromEntries(["IMAGE_GENERATOR", "SECOND", "THIRD", "FOURTH", "FIFTH"].map(key => [key, true])),
       agents: [agent("IMAGE_GENERATOR")],
       vipSkills: ["IMAGE_GENERATOR", "SECOND", "THIRD", "FOURTH", "FIFTH"].map(key => ({ key, slug: key.toLowerCase(), name: key, service: "design", studio: true })),
     }));

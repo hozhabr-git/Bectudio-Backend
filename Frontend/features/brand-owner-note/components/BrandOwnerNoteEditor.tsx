@@ -29,12 +29,16 @@ export function BrandOwnerNoteEditor({
   canEdit,
   initialHistory,
   compact = false,
+  answerQuestion,
+  onApplied,
 }: {
   brandId: string;
   initialNote: string;
   canEdit: boolean;
   initialHistory?: OwnerNoteHistory;
   compact?: boolean;
+  answerQuestion?: { id: string; questionText: string; orderIndex: number };
+  onApplied?: (record: Pick<OwnerNoteRecord, "brandId" | "status" | "matches">) => void;
 }) {
   const { locale } = useI18n();
   const fa = locale === "fa";
@@ -50,6 +54,7 @@ export function BrandOwnerNoteEditor({
   const [editing, setEditing] = useState<OwnerNoteRecord | null>(null);
   const [source, setSource] = useState<OwnerNoteRecord["source"]>("text");
   const [pending, setPending] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -96,6 +101,31 @@ export function BrandOwnerNoteEditor({
     draftId.current = null;
     if (fileInput.current) fileInput.current.value = "";
   }
+  async function extractFiles(uploads: File[]) {
+    if (!uploads.length) return;
+    setExtracting(true);
+    setError("");
+    setMessage("");
+    try {
+      const form = new FormData();
+      for (const file of uploads) form.append("files", file);
+      const result = await requestJson<{ text: string }>(`${endpoint}/extract`, { method: "POST", body: form });
+      const next = [note.trimEnd(), result.text].filter(Boolean).join("\n\n");
+      if (next.length > 8000) throw new Error(fa ? "مجموع نوشته و متن فایل بیش از ۸۰۰۰ نویسه است؛ فایل کوچک‌تری انتخاب کنید." : "The draft and file text exceed 8,000 characters. Choose a smaller file.");
+      setNote(next);
+      setSource("text");
+      setMessage(fa ? "متن فایل به کادر نوشته اضافه شد؛ پیش از ارسال آن را بررسی و ویرایش کنید." : "File text added to your draft. Review and edit it before sending.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : (fa ? "خواندن فایل انجام نشد." : "Could not read the file."));
+    } finally { setExtracting(false); }
+  }
+  function clearQuestionDraft() {
+    clearEditor();
+    setNote("");
+    voiceBaseNoteRef.current = "";
+    setError("");
+    setMessage("");
+  }
   function remember(record: OwnerNoteRecord) {
     setHistory((current) => {
       const exists = current.items.some((item) => item.id === record.id);
@@ -113,11 +143,28 @@ export function BrandOwnerNoteEditor({
     setError("");
     setMessage("");
     try {
+      if (answerQuestion && !note.trim() && !files.length && !retained.length) {
+        await requestJson<{ saved: boolean }>("/api/brain/answers", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brandId, questionId: answerQuestion.id, value: "", expectedText: initialNote }),
+        });
+        clearQuestionDraft();
+        setMessage(fa ? "پاسخ خالی ذخیره شد." : "Empty answer saved.");
+        onApplied?.({ brandId, status: "APPLIED", matches: [{ questionId: answerQuestion.id, questionText: answerQuestion.questionText, text: "", before: initialNote, after: "", operation: "clear" }] });
+        router.refresh();
+        return;
+      }
       draftId.current ??= crypto.randomUUID();
       const form = new FormData();
       form.set("id", editing?.id ?? draftId.current);
       form.set("revision", String(editing?.revision ?? 0));
-      form.set("text", note);
+      const submittedText = answerQuestion
+        ? note.trim()
+          ? `${fa ? `پاسخ سؤال ${answerQuestion.orderIndex} (${answerQuestion.questionText}) را با متن زیر جایگزین کن:` : `Replace answer ${answerQuestion.orderIndex} (${answerQuestion.questionText}) with the following answer:`}\n${note}`
+          : `${fa ? `در پاسخ سؤال ${answerQuestion.orderIndex} (${answerQuestion.questionText}) از فایل پیوست استفاده کن.` : `Use the attached file to answer question ${answerQuestion.orderIndex} (${answerQuestion.questionText}).`}`
+        : note;
+      form.set("text", submittedText);
       form.set(
         "source",
         files.length || retained.length
@@ -136,7 +183,15 @@ export function BrandOwnerNoteEditor({
         body: form,
       });
       remember(result);
-      clearEditor();
+      if (!answerQuestion) clearEditor();
+      else if (result.status === "APPLIED" && result.brandId === brandId) {
+        const savedAnswer = result.matches.find(match => match.questionId === answerQuestion.id);
+        if (savedAnswer) {
+          clearEditor();
+          setNote(savedAnswer.after);
+        }
+        onApplied?.(result);
+      }
       setMessage(
         result.reply ||
           (result.status === "APPLIED"
@@ -234,7 +289,7 @@ export function BrandOwnerNoteEditor({
         >
           <div>
             <h3 className="text-lg font-semibold">
-              {editing
+              {answerQuestion ? answerQuestion.questionText : editing
                 ? fa
                   ? "ویرایش ملاحظه"
                   : "Edit consideration"
@@ -242,14 +297,14 @@ export function BrandOwnerNoteEditor({
                   ? "دستور تازه برای مغز برند"
                   : "New Brain command"}
             </h3>
-            <p className="mt-1 text-sm leading-7 text-muted-foreground">
+            {!answerQuestion && <p className="mt-1 text-sm leading-7 text-muted-foreground">
               {fa
                 ? "دستور بدهید، صحبت کنید یا فایل پیوست کنید؛ مثلاً «پاسخ سؤال ۷۳ را جایگزین کن»، «رنگ اصلی را آبی کن» یا «پاسخ سؤال ۱۰ را پاک کن». تغییرات در مغز برند اعمال و در تاریخچه ثبت می‌شوند."
                 : "Type or dictate a command, or attach a file: replace an answer, change a brand decision, or clear a question. Changes apply to the Brain canvas and are recorded below."}
-            </p>
+            </p>}
           </div>
           <Label htmlFor={`owner-note-${editorId}`}>
-            {fa ? "ملاحظات صاحب برند" : "Brand owner considerations"}
+            {answerQuestion ? (fa ? "پاسخ شما" : "Your answer") : (fa ? "ملاحظات صاحب برند" : "Brand owner considerations")}
           </Label>
           <Textarea
             id={`owner-note-${editorId}`}
@@ -258,10 +313,10 @@ export function BrandOwnerNoteEditor({
             rows={7}
             maxLength={8000}
             value={note}
-            readOnly={pending || recording}
+            readOnly={pending || extracting || recording}
             onChange={(event) => setNote(event.target.value)}
             placeholder={
-              fa
+              answerQuestion ? (fa ? "پاسخ خود را بنویسید…" : "Write your answer…") : fa
                 ? "دستور خود را بنویسید یا پایین همین کادر فایل آپلود کنید؛ مثلاً: اطلاعات این فایل را به پاسخ‌های مرتبط اضافه کن…"
                 : "Write a command or upload a file below; for example: Add the information in this file to the relevant answers…"
             }
@@ -269,7 +324,7 @@ export function BrandOwnerNoteEditor({
           <div
             className={
               compact
-                ? "flex items-center justify-center gap-2"
+                ? "flex flex-wrap items-center justify-center gap-2"
                 : "flex flex-wrap items-center justify-center gap-2"
             }
             role="group"
@@ -278,7 +333,7 @@ export function BrandOwnerNoteEditor({
             }
           >
             <QuestionVoiceControl
-              disabled={pending}
+              disabled={pending || extracting}
               onPartialTranscript={voice}
               onTranscript={voice}
               onStart={() => {
@@ -296,9 +351,9 @@ export function BrandOwnerNoteEditor({
                   : undefined
               }
               disabled={
-                pending ||
+                pending || extracting ||
                 recording ||
-                (!note.trim() && !files.length && !retained.length)
+                (!answerQuestion && !note.trim() && !files.length && !retained.length)
               }
               onClick={() => void save()}
             >
@@ -314,11 +369,17 @@ export function BrandOwnerNoteEditor({
                     ? "ارسال و اجرای دستور"
                     : "Send and apply command"}
             </Button>
+            {answerQuestion && (
+              <Button type="button" variant="outline" disabled={pending || extracting || recording || (!note && !error && !message)} onClick={clearQuestionDraft}>
+                <X aria-hidden="true" />
+                {fa ? "پاک کردن پیش‌نویس" : "Clear draft"}
+              </Button>
+            )}
             {editing && (
               <Button
                 type="button"
                 variant="outline"
-                disabled={pending || recording}
+                disabled={pending || extracting || recording}
                 onClick={clearEditor}
               >
                 {fa ? "انصراف از ویرایش" : "Cancel editing"}
@@ -332,7 +393,7 @@ export function BrandOwnerNoteEditor({
                 variant="outline"
                 className="h-auto min-w-0 max-w-full shrink whitespace-normal py-3"
                 disabled={
-                  pending || recording || files.length + retained.length >= 3
+                  pending || extracting || recording || files.length + retained.length >= 3
                 }
                 onClick={() => fileInput.current?.click()}
                 aria-describedby={`owner-files-help-${editorId}`}
@@ -351,7 +412,7 @@ export function BrandOwnerNoteEditor({
               type="file"
               multiple
               disabled={
-                pending || recording || files.length + retained.length >= 3
+                pending || extracting || recording || files.length + retained.length >= 3
               }
               accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.webm,.flac"
               onChange={(event) => {
@@ -387,17 +448,16 @@ export function BrandOwnerNoteEditor({
                   );
                   return;
                 }
-                setFiles((current) => [...current, ...unique]);
-                setError("");
+                void extractFiles(unique);
               }}
             />
             <p
               id={`owner-files-help-${editorId}`}
               className="text-sm leading-7 text-muted-foreground"
             >
-              {fa
-                ? "فایل را به‌تنهایی یا همراه دستور ارسال کنید. اطلاعات آن بررسی و به پاسخ‌های مرتبط مغز برند اضافه می‌شود؛ نتیجه و فایل در تاریخچه برای ویرایش یا حذف باقی می‌مانند."
-                : "Send files on their own or with a command. Their information is reviewed and added to relevant Brain answers; files and results stay in history for editing or deletion."}
+              {extracting
+                  ? (fa ? "در حال استخراج متن فایل…" : "Extracting file text…")
+                  : (fa ? "متن فایل در کادر نوشته قرار می‌گیرد؛ آن را بررسی و ویرایش کنید و سپس ارسال کنید." : "File text appears in your draft. Review and edit it, then send.")}
             </p>
             <p className="text-xs leading-6 text-muted-foreground">
               {fa
@@ -423,7 +483,7 @@ export function BrandOwnerNoteEditor({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`${fa ? "حذف پیوست" : "Remove attachment"}: ${item.name}`}
-                      disabled={pending || recording}
+                      disabled={pending || extracting || recording}
                       onClick={() =>
                         setRetained((items) =>
                           items.filter((file) => file.id !== item.id),
@@ -455,7 +515,7 @@ export function BrandOwnerNoteEditor({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`${fa ? "حذف فایل" : "Remove file"}: ${item.name}`}
-                      disabled={pending || recording}
+                      disabled={pending || extracting || recording}
                       onClick={() =>
                         setFiles((items) =>
                           items.filter((_, position) => position !== index),
@@ -605,7 +665,7 @@ export function BrandOwnerNoteEditor({
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={pending || recording}
+                    disabled={pending || extracting || recording}
                     onClick={() => {
                       setEditing(record);
                       setNote(record.text);
@@ -628,7 +688,7 @@ export function BrandOwnerNoteEditor({
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={pending || recording}
+                      disabled={pending || extracting || recording}
                       onClick={() => void retry(record)}
                     >
                       {fa ? "تلاش مجدد برای تطبیق" : "Retry matching"}
@@ -640,7 +700,7 @@ export function BrandOwnerNoteEditor({
                         type="button"
                         variant="destructive"
                         size="sm"
-                        disabled={pending || recording}
+                        disabled={pending || extracting || recording}
                         onClick={() => void remove(record)}
                       >
                         {fa
@@ -661,7 +721,7 @@ export function BrandOwnerNoteEditor({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={pending || recording}
+                      disabled={pending || extracting || recording}
                       onClick={() => setConfirmDelete(record.id)}
                     >
                       {fa ? "حذف" : "Delete"}
@@ -674,7 +734,7 @@ export function BrandOwnerNoteEditor({
           {history.items.length < history.total && (
             <Button
               variant="outline"
-              disabled={pending}
+              disabled={pending || extracting}
               onClick={() => void loadMore()}
             >
               {fa ? "نمایش ملاحظات بیشتر" : "Load more considerations"}

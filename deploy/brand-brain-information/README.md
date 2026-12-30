@@ -62,3 +62,69 @@ their original conflict-detection baseline. UI deployment backup:
 `/opt/backup/admin-owner-notes-tab-20261230/`.
 `owner-notes-smoke.cjs` checks note loading, navigation order and computed
 light/dark backgrounds/text at desktop and mobile widths without submitting data.
+
+Answer editing now prefills the saved answer, while new answers remain blank.
+The server receives an explicit replacement request with question context.
+After an APPLIED result confirms a nonempty answer for the current question,
+the UI applies the returned answer texts and opens the next unanswered question
+in questionnaire order, wrapping to earlier unanswered questions. It stays on
+the saved answer if none remain. Unmatched, failed or pending processing keeps
+the draft and current question. Answer displays and answered section cards use
+a subtle green tint. Backup: `/opt/backup/answer-edit-next-20261230/`.
+Unit tests cover edit prefill, confirmed advancement, failure/pending retention,
+wraparound and completion. Read-only browser checks verify prefill and styling
+on desktop and mobile without writing production answers.
+
+Question-answer uploads now extract text into the editable draft before save.
+The protected `/api/owner-notes/:brandId/extract` route checks brand edit access,
+rate limits and upload limits, then reuses PDF/DOCX/text/image/audio extraction.
+It does not create owner notes, store attachments or change saved answers.
+Saving submits the reviewed text; generic owner-note uploads keep their existing
+attachment/history behavior. Clear draft empties only the current question's
+input and feedback, leaving its saved answer intact. Extraction locks draft
+controls until completion and errors preserve the existing input.
+Backup: `/opt/backup/brain-upload-draft-20261230/source-before.tar.gz` and image
+`bextudio-unified-web:before-brain-upload-draft-20261230`. Rollback also removes
+the new `Frontend/app/api/owner-notes/[brandId]/extract/route.ts` source file.
+36 focused unit tests, TypeScript and targeted lint checks pass.
+`upload-draft-smoke.cjs` exercises TXT extraction, editing and clearing on Nazari
+and Kondor at 1440px and 390px, blocking all API writes except draft extraction.
+Live verification passed on both tenants at both widths on 2026-12-30; saved answers were not changed.
+
+Empty answers can now be submitted from the question editor, including after
+clearing an existing answer. Blank/whitespace-only drafts use the existing
+conflict-protected `/api/brain/answers` PATCH with `value: ""` and the original
+answer as `expectedText`; no model is called. Generic empty owner-note commands
+remain disabled. An empty answer stays on its current question and remains
+unanswered for completion calculations. The Clear draft button alone still does
+not save. Backup: `/opt/backup/brain-empty-save-20261230/`, image
+`bextudio-unified-web:before-brain-empty-save-20261230`. 36 related tests,
+TypeScript and targeted lint checks pass. `empty-save-smoke.cjs` saves only an
+already-empty Kondor answer and checks Nazari's controls without writing.
+Live checks passed on 2026-12-30 at 1440px and 390px: Kondor returned 200 for saving an already-empty answer; Nazari had empty-send enabled without any answer writes.
+
+## Knowledge components and owner-note file drafts (2026-12-30)
+
+Knowledge-workspace labels now use «مؤلفه» / component consistently, including
+section counts, filters, numbered controls and previous/next navigation.
+Question content, numbering and saved answers are unchanged.
+
+Owner-note uploads now use the same protected, non-persisting extraction
+endpoint as question-answer uploads. Extracted text appends to the current
+editable draft. Submission sends the reviewed text rather than reattaching
+and reprocessing the original upload. Previously saved attachments remain
+accessible and are retained when editing historical notes. Upload, send and
+editing controls are locked during extraction; failures and over-limit text
+preserve the existing draft.
+
+Backup: `/opt/backup/brain-components-owner-extract-20261230/source-before.tar.gz`.
+Rollback image: `bextudio-unified-web:before-brain-components-owner-extract-20261230`.
+Only the frontend is rebuilt/recreated; no migrations or database writes.
+49 related unit tests, targeted lint and TypeScript checks passed.
+`owner-extract-smoke.cjs` uses private short-lived browser sessions to verify
+labels and real TXT extraction on mobile/desktop without submitting notes.
+
+Live verification passed on Nazari, Kondor and Vantori at 390px and 1440px:
+component labels, real TXT extraction appended to an existing draft, editable
+result, and no note/answer mutations. Mobile layout was visually inspected.
+The deployed frontend is healthy; temporary verification sessions were removed.

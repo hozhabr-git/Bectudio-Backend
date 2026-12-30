@@ -40,6 +40,9 @@ export async function deleteAttachment(brandId: string, attachment: OwnerNoteAtt
 }
 export async function extractOwnerAttachment(brandId: string, attachment: OwnerNoteAttachment, options: { visualReference?: boolean } = {}) {
   const bytes = await readAttachment(brandId, attachment);
+  return extractOwnerAttachmentBytes(bytes, attachment, options);
+}
+export async function extractOwnerAttachmentBytes(bytes: Buffer, attachment: OwnerNoteAttachment, options: { visualReference?: boolean } = {}) {
   let text: string;
   if (attachment.mimeType === "application/pdf") {
     text = await extractOwnerPdf(bytes);

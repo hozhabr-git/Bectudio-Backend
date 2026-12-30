@@ -39,7 +39,7 @@ describe("brand world design", () => {
     workspace();
     fireEvent.change(screen.getByRole("textbox", { name: "جستجوی دانش برند" }), { target: { value: "بنفش" } });
     expect(screen.queryByText("سؤال 1")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 0/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("رنگ بنفش");
     expect(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل")).toBeVisible();
   });
@@ -85,23 +85,62 @@ describe("brand world design", () => {
   });
   it("opens numbered cells and moves to the next saved answer", () => {
     workspace();
-    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
-    fireEvent.click(screen.getByRole("button", { name: "خانهٔ بعدی" }));
+    fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: "مؤلفهٔ بعدی" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("خلق لذت");
   });
   it("offers voice input while editing a draft answer inside the brain", () => {
     workspace();
-    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 0/ }));
     fireEvent.click(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل"));
-    expect(screen.getByRole("textbox")).toHaveValue("در پاسخ سؤال 1 (سؤال 0): ");
+    expect(screen.getByRole("textbox")).toHaveValue("رنگ بنفش");
     expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
   });
   it("keeps submitted answers locked and offers a voice correction request", () => {
     render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace canEdit brandName="Nazari" data={{ ...data, session: { ...data.session, status: "SUBMITTED" } }} chat={null} ownerNote={null} /></LocaleProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
+    fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 0/ }));
     expect(screen.queryByRole("button", { name: "ویرایش با متن یا صدا" })).toBeNull();
     fireEvent.click(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل"));
-    expect(screen.getByRole("textbox")).toHaveValue("در پاسخ سؤال 1 (سؤال 0): ");
+    expect(screen.getByRole("textbox")).toHaveValue("رنگ بنفش");
     expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
   });
+});
+
+
+it("moves to the next unanswered question after confirmed saving and tints the saved answer", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "note", brandId: "test", status: "APPLIED", matches: [{ questionId: "q0", after: "آبی" }], reply: "ذخیره شد" }) }));
+  const { container } = workspace();
+  fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 0/ }));
+  fireEvent.click(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل"));
+  fireEvent.change(screen.getByRole("textbox", { name: "پاسخ شما" }), { target: { value: "آبی" } });
+  fireEvent.click(screen.getByRole("button", { name: "ارسال و اجرای دستور" }));
+  await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("سؤال 2"));
+  expect(screen.getByRole("textbox", { name: "پاسخ شما" })).toHaveValue("");
+  expect(container.querySelector('.bw-chapter-cell.is-answered')).toHaveTextContent("آبی");
+});
+
+it.each(["UNMATCHED", "FAILED", "PENDING"])("keeps the question and draft when processing is %s", async status => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "note", brandId: "test", status, matches: [], reply: "دوباره بررسی کنید" }) }));
+  workspace();
+  fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 2/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: "پاسخ شما" }), { target: { value: "پاسخ من" } });
+  fireEvent.click(screen.getByRole("button", { name: "ارسال و اجرای دستور" }));
+  await screen.findByText("دوباره بررسی کنید");
+  expect(screen.getByRole("dialog")).toHaveTextContent("سؤال 2");
+  expect(screen.getByRole("textbox", { name: "پاسخ شما" })).toHaveValue("پاسخ من");
+});
+
+it.each([false, true])("handles the last question when earlier unanswered questions exist: %s", async earlierEmpty => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "note", brandId: "test", status: "APPLIED", matches: [{ questionId: "q2", after: "پاسخ نهایی" }], reply: "ذخیره شد" }) }));
+  render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace canEdit brandName="Nazari" data={{ ...data, answers: { ...data.answers, q0: earlierEmpty ? "" : "بنفش" } }} chat={null} ownerNote={null} /></LocaleProvider>);
+  fireEvent.click(screen.getByRole("button", { name: /مؤلفه.*سؤال 2/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: "پاسخ شما" }), { target: { value: "پاسخ نهایی" } });
+  fireEvent.click(screen.getByRole("button", { name: "ارسال و اجرای دستور" }));
+  if (earlierEmpty) {
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("سؤال 0"));
+    expect(screen.getByRole("textbox", { name: "پاسخ شما" })).toHaveValue("");
+  } else {
+    await waitFor(() => expect(screen.getByRole("dialog").querySelector('[data-saved-answer]')).toHaveTextContent("پاسخ نهایی"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("سؤال 2");
+  }
 });

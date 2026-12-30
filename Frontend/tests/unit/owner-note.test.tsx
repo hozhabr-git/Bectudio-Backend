@@ -50,6 +50,7 @@ const record: OwnerNoteRecord = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
 const empty = { items: [], total: 0 };
@@ -69,26 +70,23 @@ describe("Owner considerations", () => {
     fireEvent.click(screen.getByText("final voice"));
     expect(screen.getByRole("textbox")).toHaveValue("قبلی رنگ بنفش برند");
   });
-  it("saves text and files then displays matched questions below the editor", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => record });
-    render(
-      <BrandOwnerNoteEditor
-        brandId="brand"
-        initialNote="رنگ بنفش"
-        initialHistory={empty}
-        canEdit
-      />,
-    );
-    const file = new File(["رنگ بنفش"], "note.txt", { type: "text/plain" });
-    fireEvent.change(screen.getByLabelText("افزودن پیوست"), {
-      target: { files: [file] },
-    });
+  it("extracts into the existing draft and submits the edited text", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ text: "متن فایل" }) });
+    render(<BrandOwnerNoteEditor brandId="brand" initialNote="نوشته قبلی" initialHistory={empty} canEdit />);
+    const file = new File(["متن فایل"], "note.txt", { type: "text/plain" });
+    fireEvent.change(screen.getByLabelText("افزودن پیوست"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("نوشته قبلی\n\nمتن فایل"));
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/owner-notes/brand/extract");
+    expect((fetchMock.mock.calls[0][1].body as FormData).getAll("files")).toEqual([file]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "متن ویرایش‌شده" } });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => record });
     fireEvent.click(screen.getByText("ارسال و اجرای دستور"));
     expect(await screen.findByText("73. رنگ")).toBeInTheDocument();
-    const form = fetchMock.mock.calls[0][1].body as FormData;
-    expect(form.get("text")).toBe("رنگ بنفش");
-    expect(form.get("source")).toBe("mixed");
-    expect(form.getAll("files")).toHaveLength(1);
+    const form = fetchMock.mock.calls[1][1].body as FormData;
+    expect(form.get("text")).toBe("متن ویرایش‌شده");
+    expect(form.get("source")).toBe("text");
+    expect(form.getAll("files")).toEqual([]);
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
   it("edits using the saved revision and deletes only after the inline confirmation", async () => {
@@ -117,106 +115,55 @@ describe("Owner considerations", () => {
     await waitFor(() => expect(screen.queryByText("73. رنگ")).toBeNull());
     expect(fetchMock.mock.calls[1][0]).toContain("revision=2");
   });
-  it("submits files without text and keeps their download and change history", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        ...record,
-        text: "",
-        source: "attachment",
-        attachments: [
-          {
-            id: "file-1",
-            name: "owner-decision.txt",
-            mimeType: "text/plain",
-            size: 20,
-          },
-        ],
-      }),
-    });
-    render(
-      <BrandOwnerNoteEditor
-        brandId="brand"
-        initialNote=""
-        initialHistory={empty}
-        canEdit
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "ارسال و اجرای دستور" }),
-    ).toBeDisabled();
+  it("fills an empty draft from upload before allowing submission", async () => {
+    let finish!: (value: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    render(<BrandOwnerNoteEditor brandId="brand" initialNote="" initialHistory={empty} canEdit />);
+    const send = screen.getByRole("button", { name: "ارسال و اجرای دستور" });
+    expect(send).toBeDisabled();
     const input = screen.getByLabelText("افزودن پیوست");
     const open = vi.spyOn(input, "click");
-    fireEvent.click(
-      screen.getByRole("button", { name: "آپلود فایل و افزودن اطلاعات" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "آپلود فایل و افزودن اطلاعات" }));
     expect(open).toHaveBeenCalledOnce();
-    fireEvent.change(input, {
-      target: {
-        files: [
-          new File(["رنگ بنفش"], "owner-decision.txt", { type: "text/plain" }),
-        ],
-      },
-    });
-    expect(
-      screen.getByRole("list", { name: "فایل‌های آماده ارسال" }),
-    ).toHaveTextContent("owner-decision.txt");
-    fireEvent.click(
-      screen.getByRole("button", { name: "ارسال فایل و افزودن اطلاعات" }),
-    );
-    expect(
-      await screen.findByRole("link", { name: "owner-decision.txt" }),
-    ).toHaveAttribute("download");
-    expect(screen.getByText("73. رنگ")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ویرایش" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "حذف" })).toBeInTheDocument();
-    const form = fetchMock.mock.calls[0][1].body as FormData;
-    expect(form.get("text")).toBe("");
-    expect(form.get("source")).toBe("attachment");
-    expect(form.getAll("files")).toHaveLength(1);
-    expect(
-      screen.queryByRole("list", { name: "فایل‌های آماده ارسال" }),
-    ).toBeNull();
+    fireEvent.change(input, { target: { files: [new File(["متن"], "note.txt")] } });
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+    expect(send).toBeDisabled();
+    expect(input).toBeDisabled();
+    finish({ ok: true, json: async () => ({ text: "متن استخراج‌شده" }) });
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("متن استخراج‌شده"));
+    expect(send).toBeEnabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-  it("accumulates selected files, preserves them on invalid selection and removes a draft file", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => record });
-    render(
-      <BrandOwnerNoteEditor
-        brandId="brand"
-        initialNote=""
-        initialHistory={empty}
-        canEdit
-        compact
-      />,
-    );
+  it("preserves text on extraction failure and invalid file selection", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ message: "خواندن فایل انجام نشد" }) });
+    render(<BrandOwnerNoteEditor brandId="brand" initialNote="نوشته قبلی" initialHistory={empty} canEdit />);
     const input = screen.getByLabelText("افزودن پیوست");
-    const file = (name: string) =>
-      new File(["information"], name, { type: "text/plain" });
+    const file = (name: string) => new File(["text"], name);
     fireEvent.change(input, { target: { files: [file("one.txt")] } });
-    fireEvent.change(input, { target: { files: [file("two.txt")] } });
-    fireEvent.change(input, {
-      target: { files: [file("three.txt"), file("four.txt")] },
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("خواندن فایل انجام نشد");
+    expect(screen.getByRole("textbox")).toHaveValue("نوشته قبلی");
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
+    fireEvent.change(input, { target: { files: [file("1.txt"), file("2.txt"), file("3.txt"), file("4.txt")] } });
     expect(screen.getByRole("alert")).toHaveTextContent("حداکثر ۳ فایل");
-    expect(screen.getByText("one.txt")).toBeInTheDocument();
-    expect(screen.getByText("two.txt")).toBeInTheDocument();
-    expect(screen.queryByText("three.txt")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "حذف فایل: one.txt" }));
-    expect(screen.queryByText("one.txt")).toBeNull();
-    fireEvent.change(input, { target: { files: [file("three.txt")] } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "ارسال فایل و افزودن اطلاعات" }),
-    );
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    const files = (fetchMock.mock.calls[0][1].body as FormData).getAll(
-      "files",
-    ) as File[];
-    expect(files.map((file) => file.name)).toEqual(["two.txt", "three.txt"]);
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("list", { name: "فایل‌های آماده ارسال" }),
-      ).toBeNull(),
-    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("textbox")).toHaveValue("نوشته قبلی");
+  });
+  it("preserves the draft when combined extracted text exceeds the input limit", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ text: "a".repeat(8000) }) });
+    render(<BrandOwnerNoteEditor brandId="brand" initialNote="نوشته قبلی" initialHistory={empty} canEdit />);
+    fireEvent.change(screen.getByLabelText("افزودن پیوست"), { target: { files: [new File(["text"], "note.txt")] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("۸۰۰۰");
+    expect(screen.getByRole("textbox")).toHaveValue("نوشته قبلی");
+  });
+  it("retains previously saved attachments when editing a historical note", async () => {
+    const saved = { ...record, attachments: [{ id: "file-1", name: "old.txt", mimeType: "text/plain", size: 20 }] };
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => saved });
+    render(<BrandOwnerNoteEditor brandId="brand" initialNote="" initialHistory={{ items: [saved], total: 1 }} canEdit />);
+    expect(screen.getByRole("link", { name: "old.txt" })).toHaveAttribute("download");
+    fireEvent.click(screen.getByRole("button", { name: "ویرایش" }));
+    fireEvent.click(screen.getByRole("button", { name: "ارسال و اجرای دستور" }));
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(""));
+    expect((fetchMock.mock.calls[0][1].body as FormData).get("keepAttachments")).toBe('["file-1"]');
   });
   it("keeps failures in history with a retry control", () => {
     render(

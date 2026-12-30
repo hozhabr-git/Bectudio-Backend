@@ -265,7 +265,7 @@ function setupRunClient({
   modules?: Array<{ id: string }>;
   knowledgeFiles?: Array<{ module_id: string | null }>;
 } = {}) {
-  vi.mocked(getStudioVisibility).mockResolvedValue({});
+  vi.mocked(getStudioVisibility).mockResolvedValue({ STORY_TELLER: true, IMAGE_GENERATOR: true, VIDEO_GENERATOR: true });
   vi.mocked(backendFetch).mockImplementation(async path => {
     const data = path === "catalog/agents" ? [{ id: "backend-agent-1", key: "STORY_TELLER" }]
       : path.endsWith("my-agent-overrides") ? (userAgentOverrideEnabled == null ? [] : [{ agentId: "backend-agent-1", isEnabled: userAgentOverrideEnabled }])
@@ -705,6 +705,13 @@ describe("agent run service", () => {
         prompt: "Run this.",
       }),
     ).rejects.toSatisfy(isAgentRunServiceError);
+  });
+
+  it("rejects an unselected studio before running the model", async () => {
+    setupRunClient();
+    vi.mocked(getStudioVisibility).mockResolvedValue({});
+    await expect(runCatalogAgent({ profile: profile(), agentKey: "STORY_TELLER", prompt: "Run this." })).rejects.toThrow("hidden");
+    expect(mockedCreateAgentRunResponse).not.toHaveBeenCalled();
   });
 
   it("rejects hidden studios and suspended entitlements before running the model", async () => {

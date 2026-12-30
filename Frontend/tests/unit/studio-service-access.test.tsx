@@ -9,6 +9,7 @@ vi.mock("@/features/auth/queries", () => ({ requireUserProfile: vi.fn(async () =
 vi.mock("@/features/access/queries", () => ({ getBrandAccessSummaryForProfile: vi.fn(async () => ({ brandId: "brand-a", brandName: "Brand A" })) }));
 vi.mock("@/lib/i18n/get-locale", () => ({ getI18n: async () => ({ t: (key: string) => key }) }));
 vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("@/features/brand-world/media-server", () => ({ loadBrandWorldContent: vi.fn(async () => ({ media: [], videos: [], events: [] })) }));
 import ServicePage from "@/app/(app)/services/[serviceKey]/page";
 
 beforeEach(() => { vi.clearAllMocks(); visibility.mockResolvedValue({}); });
@@ -24,9 +25,10 @@ it.each(serviceStudios)("requires explicit activation of $slug, including direct
   await expect(ServicePage(props)).resolves.toBeTruthy();
 });
 
-it("keeps existing active agent and assigned-skill visibility defaults", () => {
-  for (const key of ["IMAGE_GENERATOR", "VIDEO_GENERATOR", "CUSTOM_SKILL"]) {
-    expect(studioVisible({}, key)).toBe(true);
+it("requires explicit brand selection for all catalog agents and assigned skills", () => {
+  for (const key of ["IMAGE_GENERATOR", "VIDEO_GENERATOR", "CAMPAIGN_MAKER", "BRAND_DIGITAL_ACTIVATION", "STORY_TELLER", "AVATAR", "DETAIL_DESIGN", "SECURE_CHAT", "BEXLOGIX", "CAMPAIGN_STUDIO", "CUSTOM_SKILL"]) {
+    expect(studioVisible({}, key)).toBe(false);
+    expect(studioVisible({ [key]: true }, key)).toBe(true);
     expect(studioVisible({ [key]: false }, key)).toBe(false);
   }
 });

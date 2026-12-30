@@ -29,7 +29,7 @@ export function BrandStudioManager({ brandId, studios, visibility }: {
   }
   return <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-7" dir={fa ? "rtl" : "ltr"}>
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><Settings2 size={20} />{fa ? "استودیوهای قابل نمایش برند" : "Brand studios"}</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{fa ? "نمایش هر استودیو و اسکیل تخصیص‌یافته را برای همین برند مدیریت کنید. معماری و شخصیت‌ها، سوشال و متاورس تنها پس از فعال‌سازی در این بخش نمایش داده می‌شوند. محدودیت‌های اعضا جداگانه اعمال می‌شوند." : "Choose which studios and assigned skills this brand can see and use. Architecture and characters, social networks, and metaverse appear only after you enable them here. Member restrictions still apply."}</p></div>
+      <div><h2 className="flex items-center gap-2 text-xl font-semibold"><Settings2 size={20} />{fa ? "استودیوهای قابل نمایش برند" : "Brand studios"}</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{fa ? "نمایش هر استودیو و اسکیل تخصیص‌یافته را برای همین برند مدیریت کنید. همهٔ استودیوها به‌صورت پیش‌فرض پنهان هستند و تنها پس از فعال‌سازی در این بخش نمایش داده می‌شوند. محدودیت‌های اعضا جداگانه اعمال می‌شوند." : "Choose which studios and assigned skills this brand can see and use. All studios are hidden by default and appear only after you enable them here. Member restrictions still apply."}</p></div>
     </div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{studios.map(studio => {
       const visible = studioVisible(values, studio.key);

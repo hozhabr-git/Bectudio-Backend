@@ -6,7 +6,7 @@ vi.mock("@/features/agents/brain/queries", () => ({ getBrandBrainWorkspace: asyn
   access: { brandId: "brand-a", brandName: "Brand A", membershipRole: "OWNER", planName: null },
   readiness: { isReady: true, message: "" },
 }) }));
-vi.mock("@/features/agents/studio-queries", () => ({ getStudioVisibility: vi.fn(async () => ({ SERVICE_ARCHITECTURE: true, HIDDEN: false })) }));
+vi.mock("@/features/agents/studio-queries", () => ({ getStudioVisibility: vi.fn(async () => ({ SERVICE_ARCHITECTURE: true, IMAGE_GENERATOR: true, COPY: true, POSTER: true, HIDDEN: false })) }));
 vi.mock("@/features/agents/skills/resolve", () => ({ listAssignedVipSkills: async () => [
   { key: "POSTER", name: "Poster studio", slug: "poster", service: "design", runtimeAgentKey: "PLUGIN", studio: true },
   { key: "HIDDEN", name: "Hidden studio", slug: "hidden", service: "design", runtimeAgentKey: "PLUGIN", studio: true },
@@ -25,10 +25,17 @@ import { getStudioVisibility } from "@/features/agents/studio-queries";
 it("passes this brand's service settings and assigned studios to the home workspace", async () => {
   const workspace = await getAgentCatalogWorkspace("owner");
   expect(getStudioVisibility).toHaveBeenCalledWith("brand-a");
-  expect(workspace?.studioVisibility).toEqual({ SERVICE_ARCHITECTURE: true, HIDDEN: false });
+  expect(workspace?.studioVisibility).toEqual({ SERVICE_ARCHITECTURE: true, IMAGE_GENERATOR: true, COPY: true, POSTER: true, HIDDEN: false });
   expect(workspace?.agents.map(agent => agent.key)).toEqual(["IMAGE_GENERATOR"]);
   expect(workspace?.vipSkills).toEqual([
     expect.objectContaining({ key: "COPY", studio: false }),
     expect.objectContaining({ key: "POSTER", name: "Poster studio", studio: true }),
   ]);
+});
+
+it("returns no studios for an unconfigured brand", async () => {
+  vi.mocked(getStudioVisibility).mockResolvedValueOnce({});
+  const workspace = await getAgentCatalogWorkspace("owner");
+  expect(workspace?.agents).toEqual([]);
+  expect(workspace?.vipSkills).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { serverConfig } from "@/configuration/server";
 import { getStudioVisibility } from "@/features/agents/studio-queries";
 import { studioVisible } from "@/features/agents/studio-visibility";
 import { cache, type CSSProperties } from "react";
@@ -154,6 +155,7 @@ export default async function AppLayout({
     agents: [...catalogAgents.filter(agent => !vipAgents.some(skill => skill.key === agent.key)), ...vipAgents].filter(agent => studioVisible(studioVisibility, agent.key)),
     studioSkills,
     brandName: assignedBrain?.name ?? accessSummary.brandName ?? null,
+    showBrandName: serverConfig().showSidebarBrandName,
     showPluginMaker: isDevelopmentUserBrand(
       assignedBrain?.name ?? accessSummary.brandName,
     ),
