@@ -1,6 +1,6 @@
 import "server-only";
 import { brainAttachmentVisionPrompt } from "@/features/agents/brain/brain-prompt";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { createAdminClient } from "@/lib/supabase/admin";
 import path from "node:path";
 import type { JSZipObject } from "jszip";
 import { z } from "zod";
@@ -16,8 +16,8 @@ const types: Record<string, string> = {
   txt: "text/plain", md: "text/markdown", csv: "text/csv", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
   mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", webm: "audio/webm", flac: "audio/flac",
 };
-const root = path.join(path.dirname(process.env.ACTIVITY_LOG_DATABASE_PATH || path.join(process.cwd(), "data", "activity-log.sqlite")), "owner-notes");
-function filePath(brandId: string, id: string) { return path.join(root, uuid.parse(brandId), uuid.parse(id)); }
+const bucket = "owner-notes";
+function filePath(brandId: string, id: string) { return `${uuid.parse(brandId)}/${uuid.parse(id)}`; }
 export function attachmentMetadata(file: File, id: string): OwnerNoteAttachment {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   const mimeType = types[extension];
@@ -26,13 +26,17 @@ export function attachmentMetadata(file: File, id: string): OwnerNoteAttachment 
   return { id: uuid.parse(id), name: path.basename(file.name).replace(/[\x00-\x1f\x7f]/g, "").slice(0,200), mimeType, size: file.size };
 }
 export async function saveAttachment(brandId: string, attachment: OwnerNoteAttachment, bytes: Buffer) {
-  const destination = filePath(brandId, attachment.id);
-  await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
-  await writeFile(destination, bytes, { flag: "wx", mode: 0o600 });
+  const { error } = await createAdminClient().storage.from(bucket).upload(filePath(brandId, attachment.id), bytes, { contentType: attachment.mimeType, upsert: false });
+  if (error) throw error;
 }
-export function readAttachment(brandId: string, attachment: OwnerNoteAttachment) { return readFile(/* turbopackIgnore: true */ filePath(brandId, attachment.id)); }
+export async function readAttachment(brandId: string, attachment: OwnerNoteAttachment) {
+  const { data, error } = await createAdminClient().storage.from(bucket).download(filePath(brandId, attachment.id));
+  if (error || !data) throw error || new Error("Attachment not found");
+  return Buffer.from(await data.arrayBuffer());
+}
 export async function deleteAttachment(brandId: string, attachment: OwnerNoteAttachment) {
-  await unlink(filePath(brandId, attachment.id)).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
+  const { error } = await createAdminClient().storage.from(bucket).remove([filePath(brandId, attachment.id)]);
+  if (error) throw error;
 }
 export async function extractOwnerAttachment(brandId: string, attachment: OwnerNoteAttachment, options: { visualReference?: boolean } = {}) {
   const bytes = await readAttachment(brandId, attachment);

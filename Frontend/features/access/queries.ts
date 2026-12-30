@@ -14,6 +14,8 @@ type BackendBrand = {
   name: string;
   membershipRole: string | null;
   accessActive: boolean;
+  planName?: string | null;
+  credits?: number;
 };
 
 async function listMyBrands() {
@@ -27,12 +29,13 @@ async function listMyBrands() {
 }
 
 export const getActiveMembershipBrain = cache(async (_profileId: string) => {
-  const brand = (await listMyBrands())[0];
+  const tenantSlug = await readRequestTenantSlug();
+  const brand = filterMembershipsForTenant((await listMyBrands()).map(brand => ({ ...brand, brandName: brand.name })), tenantSlug)[0];
   return brand ? { id: brand.id, name: brand.name } : null;
 });
 
 export const getActiveMembershipBrandId = cache(async (_profileId: string) => {
-  return (await listMyBrands())[0]?.id ?? null;
+  return (await getActiveMembershipBrain(_profileId))?.id ?? null;
 });
 
 export const getBrandAccessSummaryForProfile = cache(async (_profileId: string) => {
@@ -49,8 +52,8 @@ export const getBrandAccessSummaryForProfile = cache(async (_profileId: string) 
       status: "ACTIVE",
       startsAt: null,
       expiresAt: null,
-      planName: "ACTIVE",
-      credits: 0,
+      planName: brand.planName ?? "ACTIVE",
+      credits: brand.credits ?? 0,
     }));
   const tenantSlug = await readRequestTenantSlug();
   return resolveBrandAccessSummary({

@@ -28,7 +28,8 @@ export class BrainCanvasFileEntity {
   @Column({ name: 'file_name', length: 255 }) fileName!: string;
   @Column({ name: 'mime_type', length: 120 }) mimeType!: string;
   @Column({ name: 'byte_size', type: 'int' }) byteSize!: number;
-  @Column({ type: 'bytea' }) content!: Buffer;
+  @Column({ type: 'bytea', nullable: true }) content!: Buffer | null;
+  @Column({ name: 'storage_path', type: 'text', nullable: true }) storagePath!: string | null;
   @Column({ name: 'extracted_text', type: 'text', nullable: true }) extractedText!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;
 }

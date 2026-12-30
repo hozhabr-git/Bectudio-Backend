@@ -1,3 +1,4 @@
+import { assertLegacyAccountActive } from '../helper/legacy-auth';
 import {
   CanActivate,
   ExecutionContext,
@@ -42,8 +43,9 @@ export class AuthGuard implements CanActivate {
       .getOne();
     if (!user || user.tokenVersion !== claims.version)
       throw new UnauthorizedException('Session revoked');
+    await assertLegacyAccountActive(this.users, user);
     const superAdminEmail = this.config.get<string>('SUPERADMIN_EMAIL');
-    const superAdmin = isSuperAdminEmail(user.email, superAdminEmail);
+    const superAdmin = user.globalRole === 'platform_owner' || isSuperAdminEmail(user.email, superAdminEmail);
     request.user = publicUser(user, superAdminEmail);
     request.userId = user.id;
     request.role = user.role;

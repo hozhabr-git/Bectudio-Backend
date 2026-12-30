@@ -1,3 +1,4 @@
+import { CanvasObjectStorage1700000000016 } from './migrations/1700000000016-CanvasObjectStorage';
 import { BrainAttachments1700000000015 } from './migrations/1700000000015-BrainAttachments';
 import { BrandStudioVisibility1700000000014 } from './migrations/1700000000014-BrandStudioVisibility';
 import { OwnerCommands1700000000013 } from './migrations/1700000000013-OwnerCommands';
@@ -99,6 +100,7 @@ export default new DataSource({
     OwnerCommands1700000000013,
     BrandStudioVisibility1700000000014,
     BrainAttachments1700000000015,
+    CanvasObjectStorage1700000000016,
   ],
   synchronize: false,
 });

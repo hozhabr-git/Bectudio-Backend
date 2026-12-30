@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { DSCard } from "@/components/ds/Card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +44,7 @@ export function TeamDesk({
   agents: AgentOption[];
   allowOwnerRole?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const [brandId, setBrandId] = useState(brands[0]?.id ?? "");
   const [role, setRole] = useState<MemberRole>("brand_member");
   const [sendEmail, setSendEmail] = useState(false);
@@ -67,7 +70,13 @@ export function TeamDesk({
   }
 
   useEffect(() => {
-    void loadTeam(brandId);
+    let active = true;
+    if (brandId) {
+      void api<TeamPayload>(`brands/${brandId}/team`, { headers: { "X-Brand-Id": brandId } }).then((result) => {
+        if (active && result.ok && result.data) setTeam(result.data);
+      });
+    }
+    return () => { active = false; };
   }, [brandId]);
 
   function toggle(key: string, current: string[], setCurrent: (next: string[]) => void) {
@@ -164,71 +173,71 @@ export function TeamDesk({
   }
 
   return (
-    <div className="space-y-8">
-      <form className="space-y-4 rounded-xl border border-border p-4" onSubmit={submit}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-2 text-sm">
+    <div className="space-y-6" data-team-workspace>
+      <DSCard className="p-5 sm:p-6">
+      <form className="space-y-6" onSubmit={submit}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2 text-sm">
             <Label htmlFor="team-brand">{t("team.brand")}</Label>
-            <select
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              id="team-brand"
-              onChange={(event) => setBrandId(event.target.value)}
-              value={brandId}
-            >
+            <Select dir={dir} onValueChange={setBrandId} value={brandId}>
+              <SelectTrigger id="team-brand" className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+              <SelectContent>
               {brands.map((brand) => (
-                <option key={brand.id} value={brand.id}>
+                <SelectItem key={brand.id} value={brand.id}>
                   {brand.name}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </label>
+              </SelectContent>
+            </Select>
+          </div>
           {allowOwnerRole ? (
-            <label className="space-y-2 text-sm">
+            <div className="space-y-2 text-sm">
               <Label htmlFor="team-role">{t("team.role")}</Label>
-              <select
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                id="team-role"
-                onChange={(event) => setRole(event.target.value as MemberRole)}
-                value={role}
-              >
-                <option value="brand_owner">{t("team.owner")}</option>
-                <option value="brand_member">{t("team.subUser")}</option>
-              </select>
-            </label>
+              <Select dir={dir} onValueChange={(value) => setRole(value as MemberRole)} value={role}>
+                <SelectTrigger id="team-role" className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="brand_owner">{t("team.owner")}</SelectItem>
+                  <SelectItem value="brand_member">{t("team.subUser")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           ) : null}
-          <label className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm">
             <Label htmlFor="team-name">{t("team.name")}</Label>
-            <Input id="team-name" onChange={(event) => setName(event.target.value)} required value={name} />
-          </label>
-          <label className="space-y-2 text-sm">
+            <Input className="min-h-11 rounded-xl bg-background" id="team-name" onChange={(event) => setName(event.target.value)} required value={name} />
+          </div>
+          <div className="space-y-2 text-sm">
             <Label htmlFor="team-email">{t("team.username")}</Label>
             <Input
               id="team-email"
+              className="min-h-11 rounded-xl bg-background"
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
+              dir="ltr"
               value={email}
             />
-          </label>
+          </div>
           {sendEmail ? null : (
-            <label className="space-y-2 text-sm sm:col-span-2">
+            <div className="space-y-2 text-sm sm:col-span-2">
               <Label htmlFor="team-password">{t("team.password")}</Label>
               <Input
                 autoComplete="new-password"
                 id="team-password"
+                className="min-h-11 rounded-xl bg-background"
                 minLength={6}
                 onChange={(event) => setPassword(event.target.value)}
                 required
                 type="password"
+                dir="ltr"
                 value={password}
               />
-            </label>
+            </div>
           )}
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm sm:col-span-2">
+            <Checkbox
               checked={sendEmail}
-              onChange={(event) => setSendEmail(event.target.checked)}
-              type="checkbox"
+              onCheckedChange={(checked) => setSendEmail(checked === true)}
             />
             {t("team.sendEmail")}
           </label>
@@ -239,15 +248,14 @@ export function TeamDesk({
         {ownerRole ? (
           <p className="text-sm text-muted-foreground">{t("team.ownerHint")}</p>
         ) : (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("team.skills")}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+          <fieldset className="space-y-3 border-t border-border pt-5">
+            <legend className="px-1 text-sm font-medium">{t("team.skills")}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
               {agents.map((agent) => (
-                <label className="flex items-center gap-2 text-sm" key={agent.key}>
-                  <input
+                <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${selected.includes(agent.key) ? "border-primary/30 bg-primary/5" : "border-border bg-background hover:bg-muted/40"}`} key={agent.key}>
+                  <Checkbox
                     checked={selected.includes(agent.key)}
-                    onChange={() => toggle(agent.key, selected, setSelected)}
-                    type="checkbox"
+                    onCheckedChange={() => toggle(agent.key, selected, setSelected)}
                   />
                   {agent.name}
                 </label>
@@ -255,29 +263,30 @@ export function TeamDesk({
             </div>
           </fieldset>
         )}
-        {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+        {message ? <p role="status" className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">{message}</p> : null}
         {inviteUrl ? (
           <p className="break-all text-sm">
             {t("team.licenseLink")} <a href={inviteUrl}>{inviteUrl}</a>
           </p>
         ) : null}
-        <Button disabled={pending} type="submit">
+        <Button className="min-h-11 w-full rounded-xl px-6 sm:w-auto" disabled={pending} type="submit">
           {pending ? t("common.saving") : sendEmail ? t("team.sendLicense") : t("team.createUser")}
         </Button>
       </form>
+      </DSCard>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t("team.members")}</h2>
+      <DSCard className="space-y-4 p-5 sm:p-6">
+        <h2 className="ds-h2 flex items-center gap-3"><UsersIcon className="size-5 text-primary" />{t("team.members")}<span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{team.members.length}</span></h2>
         {team.members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("team.empty")}</p>
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{t("team.empty")}</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {team.members.map((member) => (
               <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm" key={member.userId}>
-                <div>
+                <div className="min-w-0 flex-1 break-words">
                   <p className="font-medium">{member.name}</p>
-                  <p className="text-muted-foreground">{member.email}</p>
-                  <p className="mt-1">{roleLabel(member.role, t("team.owner"), t("team.subUser"))}</p>
+                  <p className="break-all text-muted-foreground" dir="ltr">{member.email}</p>
+                  <p className="mt-2 inline-flex rounded-full bg-primary/5 px-2.5 py-1 text-xs text-primary">{roleLabel(member.role, t("team.owner"), t("team.subUser"))}</p>
                   {isOwnerRole(member.role) ? null : (
                     <p className="mt-1">{member.agentKeys.map(agentName).join(", ") || t("team.noSkills")}</p>
                   )}
@@ -335,7 +344,7 @@ export function TeamDesk({
             ))}
           </ul>
         ) : null}
-      </section>
+      </DSCard>
 
       <Dialog onOpenChange={(open) => !open && setEditMember(null)} open={Boolean(editMember)}>
         <DialogContent>
@@ -348,10 +357,9 @@ export function TeamDesk({
           <div className="grid gap-2 sm:grid-cols-2">
             {agents.map((agent) => (
               <label className="flex items-center gap-2 text-sm" key={agent.key}>
-                <input
+                <Checkbox
                   checked={editAgents.includes(agent.key)}
-                  onChange={() => toggle(agent.key, editAgents, setEditAgents)}
-                  type="checkbox"
+                  onCheckedChange={() => toggle(agent.key, editAgents, setEditAgents)}
                 />
                 {agent.name}
               </label>

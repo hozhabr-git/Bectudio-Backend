@@ -104,6 +104,7 @@ export class BrandsService {
       .addSelect('brand.status', 'status')
       .addSelect('brand.createdAt', 'createdAt')
       .addSelect('membership.role', 'membershipRole')
+      .addSelect(`(SELECT p.name FROM brand_entitlements e LEFT JOIN plans p ON p.id=e.plan_id WHERE e.brand_id=brand.id AND e.status='ACTIVE' AND (e.expires_at IS NULL OR e.expires_at>now()) ORDER BY e.created_at DESC LIMIT 1)`, 'planName')
       .addSelect(
         `EXISTS (SELECT 1 FROM brand_entitlements entitlement WHERE entitlement.brand_id = brand.id AND entitlement.status = 'ACTIVE' AND (entitlement.expires_at IS NULL OR entitlement.expires_at > now()))`,
         'accessActive',
@@ -121,6 +122,7 @@ export class BrandsService {
         status: string;
         createdAt: Date;
         membershipRole: string;
+        planName: string | null;
         accessActive: boolean;
       }>();
     return new PageResult(
@@ -131,6 +133,7 @@ export class BrandsService {
         website: row.website,
         status: row.status,
         membershipRole: row.membershipRole,
+        planName: row.planName,
         accessActive: row.accessActive === true || String(row.accessActive) === 'true',
         createdAt: new Date(row.createdAt).toISOString(),
       })),

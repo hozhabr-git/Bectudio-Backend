@@ -1,3 +1,4 @@
+import { assertLegacyAccountActive } from '../../helper/legacy-auth';
 import {
   ConflictException,
   Injectable,
@@ -175,6 +176,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async issueSession(user: UserEntity) {
+    await assertLegacyAccountActive(this.users, user);
     const refresh = createRefreshToken();
     const refreshExpiresIn = this.config.getOrThrow<number>('REFRESH_TTL_SECONDS');
     await this.refreshTokens.save(

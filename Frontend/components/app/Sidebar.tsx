@@ -674,8 +674,8 @@ export function Sidebar({
 
             {canManageTeam ? (
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/admin/team")} tooltip={t("nav.addMember")}>
-                  <Link prefetch={false} href="/admin/team">
+                <SidebarMenuButton asChild isActive={isActive(ROUTES.invitations)} tooltip={t("nav.addMember")}>
+                  <Link prefetch={false} href={ROUTES.invitations}>
                     <UsersIcon />
                     <span>{t("nav.addMember")}</span>
                   </Link>

@@ -25,7 +25,7 @@ export function AdminBackBar({ actions }: { actions?: ReactNode }) {
 
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-3">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         {isOverview ? (
           <span />
         ) : (

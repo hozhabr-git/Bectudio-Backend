@@ -17,7 +17,7 @@ import { BrandWorldBanner } from "@/features/brand-world/BrandWorld";
 import { BrandVideoGallery } from "@/features/brand-world/BrandVideoGallery";
 import { MetaverseWorkspace } from "@/features/brand-world/MetaverseWorkspace";
 import { ContentCalendar } from "@/features/brand-world/ContentCalendar";
-import referenceContent from "@/assets/nazari/world-content.json";
+import { loadBrandWorldContent } from "@/features/brand-world/media-server";
 
 const clientServices: Record<string, MessageKey> = {
   "social-networks": "nav.socialNetworks",
@@ -50,10 +50,10 @@ export default async function ClientServicePage({
   if (!access.brandId || (studio && !studioVisible(await getStudioVisibility(access.brandId), studio.key))) redirect(ROUTES.home);
   const { t } = await getI18n();
   if (serviceKey === "metaverse" || serviceKey === "content-calendar") {
-    const nazari = access.status === "ACTIVE_ACCESS" && access.brandId === (process.env.NAZARI_BRAND_ID || "861253a7-14f3-4c8b-b742-a851b3278ede");
+    const referenceContent = await loadBrandWorldContent(access.brandId);
     return serviceKey === "metaverse"
-      ? <MetaverseWorkspace brandName={access.brandName ?? "bextudio"} destinations={nazari ? referenceContent.destinations : []} />
-      : <ContentCalendar entries={nazari ? referenceContent.calendar : []} />;
+      ? <MetaverseWorkspace brandName={access.brandName ?? "bextudio"} destinations={referenceContent.destinations} />
+      : <ContentCalendar entries={referenceContent.calendar} />;
   }
   if (serviceKey === "architecture") {
     const query = await searchParams;

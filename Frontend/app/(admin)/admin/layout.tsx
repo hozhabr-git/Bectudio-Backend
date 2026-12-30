@@ -50,11 +50,11 @@ export default async function AdminSectionLayout({
       <div dir={localeDir(adminLocale)} lang={adminLocale}>
         <AuthOutlet nextPath="/admin">
           <AdminThemeProvider>
-            <div className="flex min-h-svh">
+            <div className="flex min-h-svh flex-col md:flex-row">
               {platformOwner ? (
                 <Suspense
                   fallback={
-                    <aside className="w-64 shrink-0 border-e border-border" />
+                    <aside className="hidden w-64 shrink-0 border-e border-border md:block" />
                   }
                 >
                   <AdminSidebar />

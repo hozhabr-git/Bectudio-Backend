@@ -89,7 +89,7 @@ describe("Brain attachments", () => {
     fireEvent.submit(screen.getByText("ذخیره در مغز برند").closest("form")!);
     await screen.findByRole("heading", { name: "لوگوی نهایی" });
     expect(JSON.parse(fetchMock.mock.calls[2][1].body).revision).toBe(1);
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body).questionId).toBeNull();
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body).questionId).toBe("q");
   });
   it("does not expose mutation controls to readers", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => [reference] });
@@ -99,4 +99,44 @@ describe("Brain attachments", () => {
     );
     expect(screen.queryByText("ویرایش")).toBeNull();
   });
+});
+
+it("filters admin reference categories without mixing brand data or changing files", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => [reference, { ...reference, id: "product", kind: "product", title: "محصول نمونه" }] });
+  render(<BrainAttachments brandId="brand" canEdit categoryTabs />);
+  await screen.findByRole("heading", { name: "لوگوی اصلی" });
+  await userEvent.click(screen.getByRole("tab", { name: /محصول/ }));
+  expect(screen.queryByRole("heading", { name: "لوگوی اصلی" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "محصول نمونه" })).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/brain/attachments/brand");
+});
+
+it("previews images above the owner description and releases previews when removed", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => [] });
+  const create = vi.fn(() => "blob:preview");
+  const revoke = vi.fn();
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }));
+  render(<BrainAttachments brandId="brand" canEdit />);
+  const input = screen.getByLabelText("فایل مرجع") as HTMLInputElement;
+  await userEvent.upload(input, new File(["image"], "logo.png", { type: "image/png" }));
+  const preview = await screen.findByAltText("پیش‌نمایش فایل انتخاب‌شده");
+  expect(preview).toHaveAttribute("src", "blob:preview");
+  expect(preview.compareDocumentPosition(screen.getByLabelText("توضیح صاحب برند، کاربرد و ابعاد")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "حذف فایل انتخاب‌شده" }));
+  expect(screen.queryByAltText("پیش‌نمایش فایل انتخاب‌شده")).toBeNull();
+  expect(revoke).toHaveBeenCalledWith("blob:preview");
+  expect(input.value).toBe("");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("rejects oversized files before upload", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => [] });
+  render(<BrainAttachments brandId="brand" canEdit />);
+  const large = new File(["text"], "large.txt", { type: "text/plain" });
+  Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
+  await userEvent.upload(screen.getByLabelText("فایل مرجع"), large);
+  expect(await screen.findByText("حداکثر حجم فایل ۱۰ مگابایت است.")).toBeVisible();
+  expect(screen.queryByText("large.txt")).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

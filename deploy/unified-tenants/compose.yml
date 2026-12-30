@@ -1,0 +1,47 @@
+name: bextudio-unified
+services:
+  unified-backend:
+    build: ./Backend
+    image: bextudio-unified-backend:20261230
+    restart: unless-stopped
+    env_file: backend.env
+    # Schema is managed by the reviewed merge migration, not initial database migrations.
+    entrypoint: [node, dist/main.js]
+    networks: [legacy, nazari]
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+  unified-web:
+    build:
+      context: ./Frontend
+      dockerfile: docker/app/Dockerfile
+      args:
+        NEXT_PUBLIC_BACKEND_URL: /api/v1
+        NEXT_PUBLIC_TENANT_ROOT_DOMAIN: bextudio.com
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    image: bextudio-unified-web:20261230
+    restart: unless-stopped
+    env_file: web.env
+    networks: [legacy]
+    mem_limit: 1536m
+    cpus: 2.0
+    volumes:
+      - nazari-activity:/app/data
+      - /opt/bextudio/docker/higgsfield:/root/.config/higgsfield:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+networks:
+  legacy: {external: true, name: bextudio_default}
+  nazari: {external: true, name: bextudio-nazari_default}
+volumes:
+  nazari-activity: {external: true, name: bextudio-nazari_nazari-activity}

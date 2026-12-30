@@ -199,7 +199,10 @@ export class IntakeService {
   private async ensureSession(brandId: string) {
     const existing = await this.sessions.findOne({ where: { brandId }, order: { createdAt: 'DESC' } });
     if (existing) return existing;
-    return this.sessions.save(this.sessions.create({ brandId, status: 'DRAFT', completionPercent: 0 }));
+    const created = await this.sessions.save(this.sessions.create({ brandId, status: 'DRAFT', completionPercent: 0 }));
+    // Reload database-assigned question keys so the very first page also uses
+    // the shared admin bank instead of the legacy seed fallback.
+    return this.sessions.findOneOrFail({ where: { id: created.id } });
   }
 
   private async refreshCompletion(session: IntakeSessionEntity) {

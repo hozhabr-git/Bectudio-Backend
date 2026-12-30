@@ -1,3 +1,4 @@
+import { mediaFixture } from "../helpers/brand-media";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { statSync } from "node:fs";
@@ -21,7 +22,7 @@ it("imports 15 destinations and seven optimized playable clips with local poster
 });
 
 it("opens destination details and switches to opt-in metaverse videos", () => {
-  const { container } = render(<LocaleProvider locale="fa"><MetaverseWorkspace brandName="Nazari" destinations={content.destinations} /></LocaleProvider>);
+  const { container } = render(<LocaleProvider locale="fa">{mediaFixture(<MetaverseWorkspace brandName="Nazari" destinations={content.destinations} />, true)}</LocaleProvider>);
   fireEvent.click(screen.getByRole("button", { name: /برج ساعت.*معمای پنج حس/ }));
   expect(screen.getByRole("dialog")).toHaveTextContent("مرجع تصویری مقصد");
   fireEvent.click(screen.getByRole("button", { name: "Close" }));

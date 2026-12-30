@@ -5,16 +5,10 @@ import { DownloadIcon, CheckIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/locale-provider";
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+import type {} from "@/lib/pwa-install";
 
 export function PwaInstallButton() {
   const { t } = useI18n();
-  const [installPrompt, setInstallPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [help, setHelp] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,9 +18,13 @@ export function PwaInstallButton() {
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone ===
         true;
-    const standaloneFrame = window.requestAnimationFrame(() => {
-      setInstalled(standalone);
-    });
+    const sync = () => {
+      const state = window.__bextudioInstall;
+      setInstalled(standalone || !!state?.installed);
+      setPending(!!state?.pending);
+      if (state?.prompt || state?.installed) setHelp("");
+    };
+    const standaloneFrame = window.requestAnimationFrame(sync);
 
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {
@@ -34,36 +32,31 @@ export function PwaInstallButton() {
       });
     }
 
-    const handleInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    const handleInstalled = () => {
-      setInstalled(true);
-      setInstallPrompt(null);
-      setHelp("");
-    };
-
-    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
-    window.addEventListener("appinstalled", handleInstalled);
+    window.addEventListener("bextudio:install-change", sync);
     return () => {
       window.cancelAnimationFrame(standaloneFrame);
-      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
+      window.removeEventListener("bextudio:install-change", sync);
     };
   }, []);
 
   async function install() {
+    const state = window.__bextudioInstall;
+    if (state?.pending || state?.installed) return;
+    const installPrompt = state?.prompt;
     if (installPrompt) {
-      setPending(true);
+      // Consume synchronously: prompt() is single-use, even across buttons.
+      state.prompt = null;
+      state.pending = true;
+      setHelp("");
+      window.dispatchEvent(new Event("bextudio:install-change"));
       try {
         await installPrompt.prompt();
         await installPrompt.userChoice;
       } catch {
         setHelp(t("pwa.browserHelp"));
       } finally {
-        setInstallPrompt(null);
-        setPending(false);
+        state.pending = false;
+        window.dispatchEvent(new Event("bextudio:install-change"));
       }
       return;
     }

@@ -13,7 +13,7 @@ export function createAdminClient() {
 
   const { supabaseUrl, serviceRoleKey } = getSupabaseAdminEnv();
 
-  adminClient = createClient(supabaseUrl, serviceRoleKey, {
+  adminClient = createClient(process.env.SUPABASE_INTERNAL_URL?.trim() || supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

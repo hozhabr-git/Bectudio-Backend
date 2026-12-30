@@ -29,10 +29,14 @@ import { getBrandAiBudgetSummary } from "@/features/openrouter/usage";
 import { isDevelopmentUserBrand } from "@/features/development/access";
 import { brandHostSlug } from "@/features/tenant/host";
 import { readRequestTenantSlug } from "@/features/tenant/request";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { brandIconPublicUrl } from "@/features/admin/brand-icons/storage";
+import { BrandMediaProvider } from "@/features/brand-world/media-context";
+import { loadBrandMedia } from "@/features/brand-world/media-server";
 
 const getBrandIconUrl = cache(async (brandId: string) => {
-  void brandId;
-  return null as string | null;
+  const { data } = await createAdminClient().from("brands").select("icon_path").eq("id", brandId).maybeSingle();
+  return brandIconPublicUrl(data?.icon_path ?? null);
 });
 
 export default async function AppLayout({
@@ -158,6 +162,7 @@ export default async function AppLayout({
 
   return (
     <AuthOutlet nextPath="/home">
+      <BrandMediaProvider assets={brandId ? await loadBrandMedia(brandId) : []}>
       <SidebarProvider className="bextudio-city-shell" style={{ "--sidebar-width": "clamp(17.5rem, 22vw, 19.5rem)" } as CSSProperties}>
       <Sidebar {...sidebarProps} />
       <BreadcrumbLabelsProvider>
@@ -176,6 +181,7 @@ export default async function AppLayout({
         </SidebarInset>
       </BreadcrumbLabelsProvider>
       </SidebarProvider>
+      </BrandMediaProvider>
     </AuthOutlet>
   );
 }

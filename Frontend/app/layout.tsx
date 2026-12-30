@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+import { installBootstrap } from "@/lib/pwa-install";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "generative-loaders/styles.css";
@@ -117,6 +119,7 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="min-h-full bg-background text-foreground antialiased"
       >
+        <Script id="bextudio-install" strategy="beforeInteractive">{installBootstrap}</Script>
         <LocaleProvider locale={locale}>
           <AppTheme>
             <StaleDeploymentGuard />

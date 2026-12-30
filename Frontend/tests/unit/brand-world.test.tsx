@@ -1,3 +1,4 @@
+import { mediaFixture } from "../helpers/brand-media";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BrainKnowledgeWorkspace, questionLayer } from "@/features/brand-world/BrainKnowledgeWorkspace";
@@ -27,20 +28,20 @@ const data: IntakePageData = {
 };
 
 function workspace() {
-  return render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace brandName="Nazari" data={data} chat={<p>گفتگوی واقعی</p>} ownerNote={<textarea aria-label="متن ملاحظات" defaultValue="یادداشت قبلی" />} /></LocaleProvider>);
+  return render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace canEdit brandName="Nazari" data={data} chat={<p>گفتگوی واقعی</p>} ownerNote={<textarea aria-label="متن ملاحظات" defaultValue="یادداشت قبلی" />} /></LocaleProvider>);
 }
 
 describe("brand world design", () => {
   it("keeps the catalog layer boundaries", () => {
     expect([1, 45, 46, 62, 63, 95].map(questionLayer)).toEqual([1, 1, 2, 2, 3, 3]);
   });
-  it("searches saved answers and opens the complete answer with an edit link", () => {
+  it("searches saved answers and opens the complete answer with an owner command", () => {
     workspace();
     fireEvent.change(screen.getByRole("textbox", { name: "جستجوی دانش برند" }), { target: { value: "بنفش" } });
     expect(screen.queryByText("سؤال 1")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("رنگ بنفش");
-    expect(screen.getByRole("link", { name: "ویرایش / تکمیل پاسخ" })).toHaveAttribute("href", expect.stringContaining("#question-card-q0"));
+    expect(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل")).toBeVisible();
   });
   it("shows the supplied owner editor and preserves it when changing tabs", async () => {
     workspace();
@@ -57,20 +58,20 @@ describe("brand world design", () => {
     expect(screen.getByText(/هنوز تصویری/)).toBeVisible();
   });
   it("switches between eight locations and twelve character references", () => {
-    render(<LocaleProvider locale="fa"><BrandWorld brandName="Nazari" /></LocaleProvider>);
+    render(<LocaleProvider locale="fa">{mediaFixture(<BrandWorld brandName="Nazari" />)}</LocaleProvider>);
     expect(screen.getAllByRole("img")).toHaveLength(9);
     fireEvent.click(screen.getByRole("button", { name: "شخصیت‌ها" }));
     expect(screen.getAllByRole("img")).toHaveLength(13);
   });
   it("keeps all supplied unique videos opt-in and private", () => {
-    const { container } = render(<LocaleProvider locale="fa"><BrandVideoGallery brandName="Nazari" /></LocaleProvider>);
+    const { container } = render(<LocaleProvider locale="fa">{mediaFixture(<BrandVideoGallery brandName="Nazari" />)}</LocaleProvider>);
     const videos = container.querySelectorAll("video");
     expect(videos).toHaveLength(5);
     videos.forEach(video => {
       expect(video).toHaveAttribute("controls");
       expect(video).toHaveAttribute("preload", "none");
       expect(video).not.toHaveAttribute("autoplay");
-      expect(video.querySelector("source")?.getAttribute("src")).toMatch(/^\/api\/brand-media\/nazari\//);
+      expect(video.querySelector("source")?.getAttribute("src")).toMatch(/^\/api\/brand-media\/library\//);
     });
   });
   it("does not render Nazari videos for another brand", () => {
@@ -91,16 +92,16 @@ describe("brand world design", () => {
   it("offers voice input while editing a draft answer inside the brain", () => {
     workspace();
     fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
-    fireEvent.click(screen.getByRole("button", { name: "ویرایش با متن یا صدا" }));
-    expect(screen.getByRole("textbox")).toHaveValue("رنگ بنفش");
+    fireEvent.click(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل"));
+    expect(screen.getByRole("textbox")).toHaveValue("در پاسخ سؤال 1 (سؤال 0): ");
     expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
   });
   it("keeps submitted answers locked and offers a voice correction request", () => {
-    render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace brandName="Nazari" data={{ ...data, session: { ...data.session, status: "SUBMITTED" } }} chat={null} ownerNote={null} /></LocaleProvider>);
+    render(<LocaleProvider locale="fa"><BrainKnowledgeWorkspace canEdit brandName="Nazari" data={{ ...data, session: { ...data.session, status: "SUBMITTED" } }} chat={null} ownerNote={null} /></LocaleProvider>);
     fireEvent.click(screen.getByRole("button", { name: /خانه.*سؤال 0/ }));
     expect(screen.queryByRole("button", { name: "ویرایش با متن یا صدا" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "درخواست اصلاح — تایپی یا صوتی" }));
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    fireEvent.click(screen.getByText("تغییر پاسخ با دستور — گفتگو، صدا یا فایل"));
+    expect(screen.getByRole("textbox")).toHaveValue("در پاسخ سؤال 1 (سؤال 0): ");
     expect(screen.getByRole("button", { name: /صوت|صدا|voice/i })).toBeVisible();
   });
 });

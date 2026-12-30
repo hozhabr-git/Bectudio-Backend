@@ -1,4 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { deleteCanvasObject, objectStorageEnabled, readCanvasObject, writeCanvasObject } from '../../helper/object-storage';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { BrandEntity } from '../../database/brand.entity';
@@ -98,8 +100,8 @@ export class BrainCanvasService {
       name: part.name,
       canvasId: canvas.id,
       canvasName: canvas.name,
-      files: files.map((file) => {
-        const text = file.extractedText || extractReadableText(file.fileName, file.mimeType, file.content);
+      files: await Promise.all(files.map(async (file) => {
+        const text = file.extractedText || extractReadableText(file.fileName, file.mimeType, file.storagePath ? await readCanvasObject(file.storagePath) : file.content ?? Buffer.alloc(0));
         return {
           id: file.id,
           fileName: file.fileName,
@@ -109,7 +111,7 @@ export class BrainCanvasService {
           text,
           createdAt: file.createdAt.toISOString(),
         };
-      }),
+      })),
     };
   }
 
@@ -172,6 +174,7 @@ export class BrainCanvasService {
     const files = await this.files.find({ where: { canvasId } });
     for (const file of files) await this.removeSyncedSources(file.id);
     await this.canvases.delete({ id: canvasId });
+    for (const file of files) if (file.storagePath) await deleteCanvasObject(file.storagePath);
     return { id: canvasId };
   }
 
@@ -193,6 +196,7 @@ export class BrainCanvasService {
     const files = await this.files.find({ where: { canvasId, partId } });
     for (const file of files) await this.removeSyncedSources(file.id);
     await this.parts.delete({ id: partId });
+    for (const file of files) if (file.storagePath) await deleteCanvasObject(file.storagePath);
     return this.publicCanvas(await this.requireCanvas(canvasId));
   }
 
@@ -216,6 +220,7 @@ export class BrainCanvasService {
     if (!file) throw new NotFoundException('Resource not found');
     await this.removeSyncedSources(file.id);
     await this.files.delete({ id: fileId });
+    if (file.storagePath) await deleteCanvasObject(file.storagePath);
     const remaining = await this.files.count({ where: { canvasId, partId: file.partId } });
     if (!remaining) await this.parts.delete({ id: file.partId });
     return this.publicCanvas(await this.requireCanvas(canvasId));
@@ -231,14 +236,19 @@ export class BrainCanvasService {
       throw new BadRequestException('The file must be 8 MB or smaller.');
     let part = await this.parts.findOne({ where: { canvasId, name } });
     if (!part) part = await this.parts.save(this.parts.create({ canvasId, name }));
+    const fileId = randomUUID();
+    const storagePath = objectStorageEnabled() ? `${canvasId}/${fileId}` : null;
+    if (storagePath) await writeCanvasObject(storagePath, file.buffer, file.mimetype || 'application/octet-stream');
     const stored = await this.files.save(
       this.files.create({
+        id: fileId,
         canvasId,
         partId: part.id,
         fileName: file.originalname.slice(0, 255) || 'upload',
         mimeType: (file.mimetype || 'application/octet-stream').slice(0, 120),
         byteSize: file.buffer.length,
-        content: file.buffer,
+        content: storagePath ? null : file.buffer,
+        storagePath,
         extractedText: extractedText(file),
       }),
     );

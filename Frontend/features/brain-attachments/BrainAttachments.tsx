@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Tabs } from "radix-ui";
+import { Plus, FileText, Music2, X, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
@@ -15,12 +17,15 @@ import {
 export function BrainAttachments({
   brandId,
   canEdit,
+  categoryTabs = false,
 }: {
   brandId: string;
   canEdit: boolean;
+  categoryTabs?: boolean;
 }) {
   const { locale } = useI18n(),
     fa = locale === "fa";
+  const [category, setCategory] = useState<BrainAttachmentKind | "all">("all");
   const endpoint = `/api/brain/attachments/${brandId}`;
   const [items, setItems] = useState<BrainAttachment[]>([]),
     [loaded, setLoaded] = useState(false),
@@ -33,6 +38,17 @@ export function BrainAttachments({
     [pending, setPending] = useState(false),
     [recording, setRecording] = useState(false),
     [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+  function clearFile() {
+    setSelectedFile(null);
+    setPreviewUrl("");
+    if (file.current) file.current.value = "";
+  }
   const file = useRef<HTMLInputElement>(null),
     editor = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -67,7 +83,7 @@ export function BrainAttachments({
     setTitle("");
     setKind("reference");
     setDescription("");
-    if (file.current) file.current.value = "";
+    clearFile();
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -84,12 +100,12 @@ export function BrainAttachments({
             title,
             kind,
             description,
-            questionId: null,
+            questionId: editing.questionId,
             revision: editing.revision,
           }),
         };
       else {
-        const chosen = file.current?.files?.[0];
+        const chosen = selectedFile;
         if (!chosen)
           throw new Error(fa ? "فایل را انتخاب کنید." : "Choose a file.");
         if (chosen.size > 10 * 1024 * 1024)
@@ -116,6 +132,7 @@ export function BrainAttachments({
           ? current.map((item) => (item.id === editing.id ? result : item))
           : [result, ...current],
       );
+      if (categoryTabs && category !== "all") setCategory(result.kind);
       reset();
       setNotice(
         fa
@@ -149,6 +166,7 @@ export function BrainAttachments({
   }
   const label = (value: BrainAttachmentKind) =>
     attachmentKindLabels[value][fa ? "fa" : "en"];
+  const visibleItems = categoryTabs && category !== "all" ? items.filter(item => item.kind === category) : items;
   return (
     <div dir={fa ? "rtl" : "ltr"} className="space-y-6 text-start">
       <div>
@@ -210,6 +228,77 @@ export function BrainAttachments({
               </select>
             </label>
           </div>
+          {!editing && (
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{fa ? "فایل مرجع" : "Reference file"}</p>
+                <p id={`reference-file-help-${brandId}`} className="text-xs leading-6 text-muted-foreground">
+                  {fa ? "PDF، Word، متن، تصویر یا صدا · هر فایل تا ۱۰ مگابایت" : "PDF, Word, text, image or audio · up to 10 MB per file"}
+                </p>
+              </div>
+              <input
+                aria-label={fa ? "فایل مرجع" : "Reference file"}
+                aria-describedby={`reference-file-help-${brandId}`}
+                ref={file}
+                type="file"
+                disabled={pending || recording}
+                className="sr-only"
+                tabIndex={-1}
+                accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.webm,.flac"
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0];
+                  if (!chosen) return;
+                  setError("");
+                  setNotice("");
+                  clearFile();
+                  if (chosen.size > 10 * 1024 * 1024) {
+                    setError(fa ? "حداکثر حجم فایل ۱۰ مگابایت است." : "Maximum file size is 10 MB.");
+                    return;
+                  }
+                  setSelectedFile(chosen);
+                  if (chosen.type.startsWith("image/")) setPreviewUrl(URL.createObjectURL(chosen));
+                }}
+              />
+              <div className="flex items-stretch gap-3">
+                <button
+                  type="button"
+                  disabled={pending || recording}
+                  onClick={() => file.current?.click()}
+                  className="flex size-24 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-2 py-4 text-primary transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                >
+                  <Plus className="size-7" aria-hidden="true" />
+                  <span className="text-xs font-medium">{selectedFile ? (fa ? "تغییر فایل" : "Change file") : (fa ? "افزودن فایل" : "Add file")}</span>
+                </button>
+                <div aria-live="polite" className="relative size-24 shrink-0 rounded-xl border border-border bg-background p-2">
+                  {selectedFile ? (
+                    <div className="flex h-full items-center justify-center">
+                      {selectedFile.type.startsWith("image/") && previewUrl ? (
+                        <Image unoptimized src={previewUrl} alt={fa ? "پیش‌نمایش فایل انتخاب‌شده" : "Selected file preview"} width={80} height={80} className="size-full rounded-lg object-contain" />
+                      ) : (
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          {selectedFile.type.startsWith("audio/") ? <Music2 aria-hidden="true" /> : <FileText aria-hidden="true" />}
+                        </div>
+                      )}
+                      <button type="button" disabled={pending || recording} onClick={clearFile} aria-label={fa ? "حذف فایل انتخاب‌شده" : "Remove selected file"} className="absolute -end-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+                      <Upload className="size-5" aria-hidden="true" />
+                      <p className="text-xs leading-5">{fa ? "پیش‌نمایش فایل" : "File preview"}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {selectedFile && (
+                <div className="min-w-0 space-y-1">
+                  <p dir="auto" className="break-all text-sm font-medium text-foreground">{selectedFile.name}</p>
+                  <p className="text-xs text-muted-foreground"><span dir="ltr" className="inline-block">{selectedFile.size < 1024 * 1024 ? `${Math.max(1, Math.ceil(selectedFile.size / 1024))} KB` : `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB`}</span></p>
+                </div>
+              )}
+            </div>
+          )}
           <label
             className="block text-sm"
             htmlFor={`reference-description-${brandId}`}
@@ -227,25 +316,6 @@ export function BrainAttachments({
             rows={4}
             disabled={pending}
           />
-          {!editing && (
-            <label className="block space-y-2 text-sm">
-              <span>{fa ? "فایل مرجع" : "Reference file"}</span>
-              <input
-                aria-label={fa ? "فایل مرجع" : "Reference file"}
-                ref={file}
-                required
-                type="file"
-                disabled={pending || recording}
-                className="block max-w-full"
-                accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.webm,.flac"
-              />
-              <span className="block text-xs text-muted-foreground">
-                {fa
-                  ? "PDF، Word، متن، تصویر یا صدا · هر فایل تا ۱۰ مگابایت"
-                  : "PDF, Word, text, image or audio · up to 10 MB per file"}
-              </span>
-            </label>
-          )}
           <div className="flex justify-center gap-3">
             <Button disabled={pending || recording || !title.trim()}>
               {pending
@@ -291,8 +361,16 @@ export function BrainAttachments({
             : "No Brain attachments yet."}
         </p>
       )}
+      <Tabs.Root value={category} onValueChange={value => setCategory(value as BrainAttachmentKind | "all")} dir={fa ? "rtl" : "ltr"}>
+        {categoryTabs && <Tabs.List aria-label={fa ? "نوع پیوست" : "Attachment category"} className="mb-5 flex flex-wrap gap-2 rounded-2xl bg-muted/50 p-2">
+          {(["all", ...brainAttachmentKinds] as const).map(value => <Tabs.Trigger key={value} value={value} className="min-h-10 rounded-xl px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:shadow-sm">
+            {value === "all" ? (fa ? "همه پیوست‌ها" : "All attachments") : value === "logo" ? (fa ? "لوگو و آیکون" : "Logos & icons") : label(value)} <span className="ms-1 text-xs text-muted-foreground">({value === "all" ? items.length : items.filter(item => item.kind === value).length})</span>
+          </Tabs.Trigger>)}
+        </Tabs.List>}
+        <Tabs.Content value={category}>
+        {loaded && items.length > 0 && !visibleItems.length && <p className="rounded-xl border p-6 text-sm text-muted-foreground">{fa ? "در این دسته پیوستی ثبت نشده است." : "No attachments in this category."}</p>}
       <div className="grid gap-4 lg:grid-cols-2">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <article
             key={item.id}
             className="min-w-0 space-y-3 rounded-2xl border bg-background p-5"
@@ -342,6 +420,7 @@ export function BrainAttachments({
                   variant="outline"
                   disabled={pending || recording}
                   onClick={() => {
+                    clearFile();
                     setEditing(item);
                     setTitle(item.title);
                     setKind(item.kind);
@@ -389,6 +468,8 @@ export function BrainAttachments({
           </article>
         ))}
       </div>
+        </Tabs.Content>
+      </Tabs.Root>
     </div>
   );
 }

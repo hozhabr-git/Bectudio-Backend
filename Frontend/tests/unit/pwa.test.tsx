@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { installBootstrap } from "@/lib/pwa-install";
 import sharp from "sharp";
 import { readFileSync } from "node:fs";
 import manifest from "@/app/manifest";
@@ -10,6 +11,10 @@ import { AuthShell } from "@/features/auth/components/AuthShell";
 vi.mock("@/lib/i18n/locale-provider", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("@/components/app/LanguageSwitcher", () => ({ LanguageSwitcher: () => null }));
 afterEach(() => vi.unstubAllGlobals());
+beforeAll(() => window.eval(installBootstrap));
+beforeEach(() => {
+  Object.assign(window.__bextudioInstall!, { prompt: null, installed: false, pending: false });
+});
 
 it("declares the installed app name and correctly sized logo icons", async () => {
   expect(manifest()).toMatchObject({ name: "bextudio", short_name: "bextudio", scope: "/", display: "standalone" });
@@ -62,6 +67,37 @@ it("calls the native install prompt when available", async () => {
   fireEvent(window, event);
   fireEvent.click(screen.getByRole("button", { name: "pwa.download bextudio" }));
   await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
+});
+
+it("retains a prompt received before the button mounts", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const prompt = vi.fn().mockResolvedValue(undefined);
+  fireEvent(window, Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+    prompt, userChoice: Promise.resolve({ outcome: "dismissed" }),
+  }));
+  render(<PwaInstallButton />);
+  fireEvent.click(screen.getByRole("button", { name: "pwa.download bextudio" }));
+  await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("shares a single-use prompt with buttons mounted later and clears stale instructions", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const first = render(<PwaInstallButton />);
+  fireEvent.click(screen.getByRole("button", { name: "pwa.download bextudio" }));
+  const prompt = vi.fn().mockResolvedValue(undefined);
+  fireEvent(window, Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+    prompt, userChoice: Promise.resolve({ outcome: "dismissed" }),
+  }));
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  first.unmount();
+  render(<><PwaInstallButton /><PwaInstallButton /></>);
+  const buttons = screen.getAllByRole("button", { name: "pwa.download bextudio" });
+  fireEvent.click(buttons[0]);
+  fireEvent.click(buttons[1]);
+  await waitFor(() => expect(buttons[0]).not.toBeDisabled());
+  fireEvent.click(buttons[1]);
+  expect(prompt).toHaveBeenCalledOnce();
 });
 
 it("places the mobile banner before every page and the desktop control in the navbar", () => {

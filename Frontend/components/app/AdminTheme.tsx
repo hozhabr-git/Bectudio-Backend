@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useSyncExternalStore,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
 
@@ -65,6 +66,20 @@ export function AdminThemeProvider({ children }: { children: ReactNode }) {
   return (
     <AdminThemeContext.Provider value={{ theme, toggleTheme }}>
       <div
+        style={{
+          "--bv-bg": "var(--background)",
+          "--bv-card": "var(--card)",
+          "--bv-card-soft": "var(--muted)",
+          "--bv-panel": "var(--muted)",
+          "--bv-panel-edge": "var(--border)",
+          "--bv-line": "var(--border)",
+          "--bv-line-2": "var(--border)",
+          "--bv-line-dashed": "var(--border)",
+          "--bv-ink": "var(--foreground)",
+          "--bv-ink-2": "var(--foreground)",
+          "--bv-ink-3": "var(--muted-foreground)",
+          "--bv-ink-4": "var(--muted-foreground)",
+        } as CSSProperties}
         className={cn(
           "min-h-svh bg-background text-foreground",
           theme === "dark" ? "dark scheme-dark" : "scheme-light",

@@ -30,7 +30,7 @@ export function publicUser(user: UserEntity, superAdminEmail?: string): User {
     name: user.name,
     role: user.role,
     globalRole: user.globalRole,
-    superAdmin: isSuperAdminEmail(user.email, superAdminEmail),
+    superAdmin: user.globalRole === 'platform_owner' || isSuperAdminEmail(user.email, superAdminEmail),
     createdAt: user.createdAt.toISOString(),
   };
 }

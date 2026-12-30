@@ -37,7 +37,7 @@ export default async function InvitationsPage() {
     <PageShell
       eyebrow={t("team.eyebrow")}
       subtitle={t("team.subtitle")}
-      title={t("team.title")}
+      title={t("nav.addMember")}
     >
       <p className="text-sm text-muted-foreground">{t("admin.signedInAs", { email: user.email ?? profile.email })}</p>
       <TeamDesk
