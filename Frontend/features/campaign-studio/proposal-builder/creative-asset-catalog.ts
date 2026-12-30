@@ -4,7 +4,7 @@ import {
   isImageAspectRatioId,
   type ImageAspectRatioId,
 } from "@/lib/openrouter/models";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 /**
  * A Creative Asset type. The set of types is operational data, not a contract:
@@ -36,7 +36,7 @@ type CatalogRow = Record<string, unknown>;
  * falls back to its default below.
  */
 function selectAll() {
-  return createAdminClient().from("campaign_creative_asset_types").select("*");
+  return createDataClient().from("campaign_creative_asset_types").select("*");
 }
 
 /**

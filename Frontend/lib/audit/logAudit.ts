@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isSensitiveKey,
   sanitize,
@@ -113,7 +113,7 @@ export function sanitizeAuditJson(value: unknown): AuditJson {
 
 export async function logAudit(input: LogAuditInput): Promise<boolean> {
   try {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { error } = await admin.from("audit_logs").insert({
       actor_user_id: input.actorUserId ?? null,
       actor_role: input.actorRole ?? null,

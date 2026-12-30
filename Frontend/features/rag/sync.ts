@@ -20,7 +20,7 @@ import type { RagApprovedSyncFile, RagSyncResult } from "@/features/rag/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { hasOpenAIKey } from "@/lib/openai/client";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type BrandRow = {
   id: string;
@@ -52,7 +52,7 @@ function knowledgeFileIds(files: Pick<RagApprovedSyncFile, "knowledgeFileId">[])
 }
 
 async function getBrand(brandId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -73,7 +73,7 @@ async function markFilesSyncing({
   brandId: string;
   files: RagApprovedSyncFile[];
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_files")
     .update({
@@ -109,7 +109,7 @@ async function updateKnowledgeFileSyncResult({
   vectorStoreFileId?: string | null;
   errorMessage?: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const update: Record<string, string | null> = {
     rag_status: status,
     openai_sync_status: status,

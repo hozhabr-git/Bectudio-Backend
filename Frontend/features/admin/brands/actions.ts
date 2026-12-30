@@ -15,7 +15,7 @@ import {
 } from "@/features/admin/brands/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -37,7 +37,7 @@ function formString(formData: FormData, key: string) {
 // Count the brand's remaining active owners. Used to block actions that would
 // leave a brand with nobody able to manage it (an orphaned workspace).
 async function countActiveOwners(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: ReturnType<typeof createDataClient>,
   brandId: string,
 ): Promise<number> {
   const { count, error } = await admin
@@ -76,7 +76,7 @@ export async function createBrandAction(
     }
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     // Optional owner: only attach a membership when the email matches an
@@ -206,7 +206,7 @@ export async function renameBrandAction(
     return errorState("Brand name must be 120 characters or fewer.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: brandData, error: brandError } = await admin
@@ -270,7 +270,7 @@ export async function changeBrandMemberRoleAction(
     return errorState("Choose a valid role change.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: membershipData, error: membershipError } = await admin
@@ -368,7 +368,7 @@ export async function removeBrandMemberAction(
     return errorState("Member reference is missing.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: membershipData, error: membershipError } = await admin
@@ -443,7 +443,7 @@ export async function assignMemberBrainAction(
     return successState("This member is already assigned to that brain.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: membershipData, error: membershipError } = await admin
@@ -545,7 +545,7 @@ export async function assignMemberBrainAction(
 }
 
 async function findAuthUserIdByEmail(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: ReturnType<typeof createDataClient>,
   email: string,
 ) {
   let page = 1;
@@ -584,7 +584,7 @@ export async function addBrandMemberAction(
 
   const { brandId, email, password, fullName, role, assignment, projectId } =
     validation.data;
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: brandData, error: brandError } = await admin
@@ -825,7 +825,7 @@ export async function deleteBrandAction(
     return errorState("Brand reference is missing.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   try {
     const { data: brandData, error: brandError } = await admin

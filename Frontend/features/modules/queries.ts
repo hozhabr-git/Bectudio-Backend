@@ -24,7 +24,7 @@ import type {
   ModuleReviewRecord,
 } from "@/features/modules/types";
 import { isDocumentStatus, isDocumentVisibility } from "@/features/documents/schema";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   type PaginationInput,
   paginatedRows,
@@ -285,7 +285,7 @@ async function fetchBrandsById(brandIds: string[]) {
     return new Map<string, string>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -307,7 +307,7 @@ async function fetchProfilesById(profileIds: string[]) {
     return new Map<string, string>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("users_profile")
     .select("id, email")
@@ -334,7 +334,7 @@ async function fetchFilesForArtifacts(artifactRows: ArtifactRow[]) {
     return new Map<string, ModuleFileRecord>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select(fileColumns)
@@ -404,7 +404,7 @@ async function fetchArtifactsForModules(moduleIds: string[]) {
     return new Map<string, ModuleArtifactRecord[]>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("module_artifacts")
     .select(artifactColumns)
@@ -448,7 +448,7 @@ async function fetchReviewsForModules(moduleIds: string[]) {
     return new Map<string, ModuleReviewRecord[]>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("module_reviews")
     .select(reviewColumns)
@@ -485,7 +485,7 @@ export async function getAdminModuleBoard(
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInput);
   let query = admin
     .from("brand_modules")
@@ -536,7 +536,7 @@ export async function getAdminModuleBrandGroups(
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("brand_modules")
     .select(moduleColumns)
@@ -630,7 +630,7 @@ export async function getModuleById(moduleId: string, brandId?: string) {
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("brand_modules")
     .select(moduleColumns)
@@ -722,7 +722,7 @@ export async function getClientModulesWorkspace(
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInput);
   const { data, error } = await admin
     .from("brand_modules")

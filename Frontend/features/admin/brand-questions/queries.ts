@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const BRAND_QUESTION_PATTERN = "SHARED_BRAND95_%";
 export type BrandQuestion = {
@@ -11,7 +11,7 @@ export type BrandQuestionSection = {
 };
 
 export async function getBrandQuestions(): Promise<BrandQuestionSection[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [sections, questions] = await Promise.all([
     admin.from("question_sections").select("id,title,order_index")
       .like("key", BRAND_QUESTION_PATTERN).order("order_index"),
@@ -21,7 +21,7 @@ export async function getBrandQuestions(): Promise<BrandQuestionSection[]> {
   if (sections.error) throw sections.error;
   if (questions.error) throw questions.error;
   return (sections.data ?? []).map(section => ({
-    ...section,
-    questions: (questions.data ?? []).filter(question => question.section_id === section.id),
+    id: String(section.id), title: String(section.title), order_index: Number(section.order_index),
+    questions: (questions.data ?? []).filter(question => question.section_id === section.id) as BrandQuestion[],
   }));
 }

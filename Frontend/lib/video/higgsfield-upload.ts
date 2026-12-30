@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import sharp from "sharp";
@@ -81,7 +82,7 @@ function s3UploadHeaders(
 export async function uploadHiggsfieldFile({
   bytes,
   contentType,
-  fetchImpl = fetch,
+  fetchImpl = backendProviderFetch,
 }: {
   bytes: Buffer;
   contentType: string;
@@ -148,7 +149,7 @@ export async function uploadHiggsfieldFile({
 
 export async function resolveHiggsfieldMediaUrls(
   stills: Array<{ id: string; source: string }>,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = backendProviderFetch,
 ): Promise<Array<{ id: string; url: string }>> {
   const resolved: Array<{ id: string; url: string }> = [];
   for (const still of stills) {

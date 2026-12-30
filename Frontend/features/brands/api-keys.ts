@@ -5,7 +5,7 @@ import {
   encryptSecret,
 } from "@/lib/crypto/encrypt";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const DEFAULT_PROVIDER = "OPENROUTER";
 export const OPENAI_PROVIDER = "OPENAI";
@@ -23,7 +23,7 @@ export async function getBrandApiKey(
   brandId: string,
   provider = DEFAULT_PROVIDER,
 ): Promise<string | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_api_keys")
     .select("id, brand_id, provider, encrypted_key, label, is_active")
@@ -57,7 +57,7 @@ export async function hasBrandApiKey(
   brandId: string,
   provider = DEFAULT_PROVIDER,
 ): Promise<boolean> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_api_keys")
     .select("id")
@@ -74,7 +74,7 @@ async function decryptApiKeyRow(row: ApiKeyRow): Promise<string> {
   const decrypted = decryptSecretWithMetadata(row.encrypted_key);
 
   if (decrypted.needsReencryption) {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { error } = await admin
       .from("brand_api_keys")
       .update({
@@ -93,7 +93,7 @@ async function decryptApiKeyRow(row: ApiKeyRow): Promise<string> {
 export async function getGlobalProviderApiKey(
   provider: string,
 ): Promise<string | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_api_keys")
     .select("id, brand_id, provider, encrypted_key, label, is_active")
@@ -111,7 +111,7 @@ export async function getGlobalProviderApiKey(
 export async function hasGlobalProviderApiKey(
   provider: string,
 ): Promise<boolean> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_api_keys")
     .select("id")
@@ -138,7 +138,7 @@ export async function setBrandApiKey({
   actorId: string;
 }): Promise<void> {
   const encrypted = encryptSecret(apiKey);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
 
   const { error } = await admin
@@ -179,7 +179,7 @@ export async function setGlobalProviderApiKey({
   actorId: string;
 }): Promise<void> {
   const encrypted = encryptSecret(apiKey);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
 
   const { data: existing, error: existingError } = await admin
@@ -236,7 +236,7 @@ export async function deleteBrandApiKey({
   provider?: string;
   actorId: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { error } = await admin
     .from("brand_api_keys")
@@ -262,7 +262,7 @@ export async function deleteGlobalProviderApiKey({
   provider: string;
   actorId: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { error } = await admin
     .from("brand_api_keys")

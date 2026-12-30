@@ -38,6 +38,7 @@ export function setup(app: INestApplication) {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
+  app.use('/api/v1/internal/platform', json({ limit: '150mb' }));
   app.use(json({ limit: '1mb' }));
   app.setGlobalPrefix('api/v1');
   const configuredOrigins = String(config.getOrThrow('CORS_ORIGINS'))

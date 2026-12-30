@@ -11,7 +11,7 @@ import {
 } from "@/features/campaign-studio/creative-ideation/types";
 import { isDomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const pathFor = (campaignId: string) =>
@@ -61,7 +61,7 @@ export async function markCreativeDirectionReadyForVisualDevelopmentAction(
     const workspace = await requireApplicableFoundationWorkspace(
       input.campaignId,
     );
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "mark_campaign_creative_direction_ready_atomic",
       {
         p_campaign_pilot_id: input.campaignId,
@@ -127,7 +127,7 @@ export async function revertCreativeFoundationToCurrentSnapshotAction(input: {
     const snapshot = workspace.foundationReadiness.currentSnapshot;
     if (!snapshot) throw new Error("The live Strategy is not available.");
 
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data, error } = await admin
       .from("campaign_creative_foundation_snapshot_items")
       .select("section_key, direction_id")

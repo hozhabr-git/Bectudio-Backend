@@ -11,7 +11,7 @@ import { sendEmailWithResend } from "@/lib/email/sendEmail";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
 import { ROUTES } from "@/lib/routes";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "brain_build";
 
@@ -28,7 +28,7 @@ function brainBuildError(message: string): never {
 type BrandRow = { id: string; name: string };
 
 async function getBrand(brandId: string): Promise<BrandRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -50,7 +50,7 @@ async function upsertSchedule({
   actorId: string;
   built?: boolean;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
 
   const update: Record<string, string | null> = { updated_at: now };
@@ -130,7 +130,7 @@ async function activateBrandBrainAgent(brandId: string) {
     return; // Agent catalog not seeded — sync still unlocks the chatbot.
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
   const { data: existing, error: selectError } = await admin
     .from("agent_entitlements")
@@ -174,7 +174,7 @@ async function notifyBrandMembers({
   brandName: string;
   actorId: string;
 }): Promise<number> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   // Two queries (membership then profiles) instead of an embed — mirrors the
   // admin brands query and avoids Supabase's to-one/array embed ambiguity.

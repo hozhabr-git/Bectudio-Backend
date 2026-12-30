@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireCampaignStudioPilotUser } from "@/features/campaign-studio/access";
 import { isDomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const pathFor = (campaignId: string) => `/campaign-studio/${campaignId}/creative-ideation`;
@@ -23,7 +23,7 @@ export async function discardCreativeStrategyUpdateAction(input: { campaignId: s
   if (!isUuid(input.campaignId) || !isUuid(input.changeSetId)) return { ok: false as const, message: "This Strategy update could not be verified." };
   try {
     const { profile } = await requireCampaignStudioPilotUser(pathFor(input.campaignId));
-    const { error } = await createAdminClient().rpc("discard_campaign_creative_strategy_change_set_atomic", {
+    const { error } = await createDataClient().rpc("discard_campaign_creative_strategy_change_set_atomic", {
       p_change_set_id: input.changeSetId,
       p_discarded_by: profile.id,
     });

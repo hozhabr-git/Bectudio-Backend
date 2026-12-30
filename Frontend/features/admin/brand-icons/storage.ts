@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const brandIconsBucket = "brand-icons";
 
@@ -11,7 +11,7 @@ export async function uploadBrandIcon({
   storagePath: string;
   body: ArrayBuffer | Uint8Array;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(brandIconsBucket)
     .upload(storagePath, body, {
@@ -26,7 +26,7 @@ export async function uploadBrandIcon({
 }
 
 export async function removeBrandIcon(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(brandIconsBucket)
     .remove([storagePath]);
@@ -38,7 +38,7 @@ export async function removeBrandIcon(storagePath: string) {
 
 export function brandIconPublicUrl(iconPath: string | null) {
   if (!iconPath) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = admin.storage.from(brandIconsBucket).getPublicUrl(iconPath);
   return data.publicUrl;
 }

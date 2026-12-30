@@ -8,7 +8,7 @@ import { removePrivateFileOrQueue } from "@/features/documents/storage-cleanup";
 import { removeFileRecordAndStorage } from "@/features/review-deliverables/detach-service";
 import { DomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export async function uploadCityModelDistrictFile({
   brandId,
@@ -34,7 +34,7 @@ export async function uploadCityModelDistrictFile({
     mimeType: "application/pdf",
   });
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("attach_city_model_district_file", {
     p_brand_id: brandId,
     p_district_key: districtKey,
@@ -104,7 +104,7 @@ export async function setCityModelDistrictStatus({
       ? { status, approved_by: profileId, approved_at: now, updated_at: now }
       : { status, approved_by: null, approved_at: null, updated_at: now };
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("city_model_district_files")
     .update(patch)

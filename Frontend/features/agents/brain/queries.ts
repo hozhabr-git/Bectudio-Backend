@@ -16,7 +16,7 @@ import type {
 import { createAgentImageSignedUrls } from "@/features/agents/runs/image-storage";
 import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
 import { cookies } from "next/headers";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type AgentRow = {
   id: string;
@@ -168,7 +168,7 @@ export async function getBrandBrainConversation({
   userId: string;
   limit?: number;
 }): Promise<BrandBrainConversationMessage[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_runs")
     .select("id, input, output, retrieved_sources, created_at")
@@ -257,7 +257,7 @@ export async function getBrandBrainRunSummaries({
   userId: string;
   limit?: number;
 }): Promise<BrandBrainRunSummary[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_runs")
     .select("id, session_id, input, created_at")
@@ -315,7 +315,7 @@ export async function getBrainSessionConversation({
   userId: string;
   isSession: boolean;
 }): Promise<BrandBrainConversationMessage[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const query = admin
     .from("agent_runs")

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireCampaignStudioPilotUser } from "@/features/campaign-studio/access";
 import { requireEditableCreativeBrief } from "@/features/campaign-studio/creative-ideation/services";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 export type CreativeAssetFormState = { status: "idle" | "error" | "success"; message: string };
@@ -25,7 +25,7 @@ export async function uploadCreativeAssetAction(
   if (!isUuid(campaignId)) return { status: "error", message: "Campaign could not be verified." };
   const { profile } = await requireCampaignStudioPilotUser(`/campaign-studio/${campaignId}/creative-ideation`);
   const editableBrief = await requireEditableCreativeBrief(campaignId);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { count: assetCount, error: countError } = await admin
     .from("campaign_creative_assets")
     .select("id", { count: "exact", head: true })
@@ -66,7 +66,7 @@ export async function removeCreativeAssetAction(input: { campaignId: string; ass
   if (!isUuid(input.campaignId) || !isUuid(input.assetId)) return { ok: false as const };
   await requireCampaignStudioPilotUser(`/campaign-studio/${input.campaignId}/creative-ideation`);
   const editableBrief = await requireEditableCreativeBrief(input.campaignId);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_creative_assets")
     .select("storage_path")

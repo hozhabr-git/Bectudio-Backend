@@ -15,7 +15,7 @@ import type {
 } from "@/features/rag/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import type { UserProfile } from "@/features/auth/types";
 
 type RagApprovalTransitionRow = {
@@ -124,7 +124,7 @@ async function transitionRagApproval({
   artifactId: string;
   actor: UserProfile;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .rpc("transition_rag_approval", {
       p_stage: stage,

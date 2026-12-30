@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 import { getCurrentApplicableCampaignBrainBuild } from "@/features/campaign-studio/creative-ideation/services";
 import { creativeFoundationSectionDefinitions } from "@/features/campaign-studio/creative-ideation/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const requiredBrainDocumentTypes = [
   "CLIENT_BRIEF",
@@ -102,7 +102,7 @@ function hashSnapshot(value: unknown) {
 export async function resolvePresentationVisualScope(
   campaignId: string,
 ): Promise<PresentationVisualScopeResult> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   if (!applicable) {
     return block(

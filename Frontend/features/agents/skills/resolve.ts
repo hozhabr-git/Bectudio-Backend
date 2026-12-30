@@ -28,7 +28,7 @@ import { cookies } from "next/headers";
 
 import { ACCESS_COOKIE } from "@/lib/api";
 import { backendFetch } from "@/lib/backend/api";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type VipSkillRow = {
   agent_key: string;
@@ -154,7 +154,7 @@ export function vipSkillPublicSlug(service: string, key: string) {
 }
 
 async function selectAssignedSkillRows(keys: string[]) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const attempts = [
     `${assignedSkillColumns}, plugin_name, studio`,
     `${assignedSkillColumns}, plugin_name`,
@@ -184,7 +184,7 @@ export async function listBrandChatSkills(brandId: string) {
 }
 
 async function pluginKeyForSkill(agentKey: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("vip_skills")
     .select("plugin_key")
@@ -211,7 +211,7 @@ async function pluginSkillsForBrand(brandId: string, vipSkillKey?: string | null
     }
   }
   if (!pluginKey) return assigned;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const withStudio = await admin
     .from("vip_skills")
     .select(`${assignedSkillColumns}, studio`)
@@ -269,7 +269,7 @@ export async function vipSkillContextSince(
   brandId: string,
   vipSkillKey?: string | null,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   if (vipSkillKey) {
     const { data, error } = await admin
       .from("vip_skills")

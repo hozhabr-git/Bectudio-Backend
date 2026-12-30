@@ -8,7 +8,7 @@ import {
 } from "@/features/auth/profile-mapping";
 import type { GlobalRole, UserProfile } from "@/features/auth/types";
 import { logServerError, summarizeServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const profileColumns = "id, auth_user_id, email, full_name, global_role";
 
@@ -176,7 +176,7 @@ export async function loadUserProfileByAuthUserId({
   context: string;
   emailPresent?: boolean;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await withSchemaCacheRetry(() =>
     admin
       .from("users_profile")
@@ -211,7 +211,7 @@ async function createMissingProfile({
   const authUserId = user.id;
   const email = getNormalizedEmail(user);
   const insert = toUserProfileInsert(user);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await withSchemaCacheRetry(() =>
     admin
       .from("users_profile")
@@ -257,7 +257,7 @@ async function updateExistingProfile({
   email: string | null;
   fullName: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const update: Record<string, string | null> = {
     updated_at: new Date().toISOString(),
   };

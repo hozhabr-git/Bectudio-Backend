@@ -9,7 +9,7 @@ import type { CatalogAgentKey } from "@/features/agents/catalog/types";
 import type { UserProfile } from "@/features/auth/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "agent_activation";
 
@@ -32,7 +32,7 @@ async function updateEntitlementToActive({
   brandId: string;
   agentId: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const activatedAt = new Date().toISOString();
   const { data, error } = await admin
     .from("agent_entitlements")

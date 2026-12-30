@@ -24,7 +24,7 @@ import {
   paginatedRows,
   toSupabaseRange,
 } from "@/lib/pagination";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ModuleRow = {
   id: string;
@@ -114,7 +114,7 @@ export function toChangeRequestRecord(row: ChangeRequestRow): ChangeRequestRecor
 }
 
 export async function getBrandModulesForChangeRequests(brandId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_modules")
     .select("id, title, module_type, status")
@@ -156,7 +156,7 @@ export async function getChangeRequestCreateOptions(
 }
 
 export async function getChangeRequestById(requestId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("change_requests")
     .select(changeRequestColumns)
@@ -173,7 +173,7 @@ export async function getChangeRequestById(requestId: string) {
 export async function getAdminChangeRequests(
   paginationInput?: PaginationInput,
 ): Promise<ChangeRequestReviewPage> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInput);
   const { data, error } = await admin
     .from("change_requests")

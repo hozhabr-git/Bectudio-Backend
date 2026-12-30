@@ -26,7 +26,7 @@ import {
   registerUploadedKeyVisualMoodboard,
 } from "@/features/campaign-studio/visual-development/key-visual-moodboard";
 import { isDomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { logServerError } from "@/lib/logging/server";
 
@@ -177,7 +177,7 @@ export async function saveArtDirectionUiAction(input: {
       const { profile } = await requireCampaignStudioPilotUser(
         pathFor(input.campaignId),
       );
-      const admin = createAdminClient();
+      const admin = createDataClient();
       const applicable = await getCurrentApplicableCampaignBrainBuild(
         input.campaignId,
       );

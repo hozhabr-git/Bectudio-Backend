@@ -18,7 +18,7 @@ import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
 import { validateSecureUpload } from "@/lib/security/file-upload";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const CODE = "campaign_document_upload";
@@ -150,7 +150,7 @@ export async function uploadCampaignPilotDocument({
     mimeType: secureUpload.mimeType,
   });
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: attachData, error: attachError } = await admin.rpc(
     "attach_campaign_pilot_document_version_atomic",
     {

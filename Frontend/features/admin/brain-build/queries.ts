@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { BrainBuildSchedule } from "@/features/admin/brain-build/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ScheduleRow = {
   brand_id: string;
@@ -33,7 +33,7 @@ const SELECT =
 export async function getBrainBuildScheduleForBrand(
   brandId: string,
 ): Promise<BrainBuildSchedule | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brain_build_schedule")
     .select(SELECT)
@@ -53,7 +53,7 @@ export async function getBrainBuildScheduleForBrand(
 export async function getAdminBrandsForBrainBuild(): Promise<
   Array<{ brandId: string; brandName: string; schedule: BrainBuildSchedule | null }>
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -77,7 +77,7 @@ export async function getBrainBuildSchedulesForBrands(
     return result;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brain_build_schedule")
     .select(SELECT)

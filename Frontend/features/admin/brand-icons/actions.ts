@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 
 import { requirePlatformOwner } from "@/features/auth/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import type { BrandIconUploadFormState } from "@/features/admin/brand-icons/form-state";
 import {
   removeBrandIcon,
@@ -50,7 +50,7 @@ export async function uploadBrandIconAction(
     return { status: "error", message: validation.message };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: brandRow, error: brandError } = await admin
     .from("brands")
     .select("id, icon_path, logo_source_path")

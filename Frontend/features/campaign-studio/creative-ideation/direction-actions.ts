@@ -25,7 +25,7 @@ import {
 } from "@/features/campaign-studio/creative-ideation/types";
 import { DomainError, isDomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const pathFor = (campaignId: string) =>
@@ -47,7 +47,7 @@ type PersistCreativeDirectionInput = {
 };
 
 async function persistCreativeDirection(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: ReturnType<typeof createDataClient>,
   input: PersistCreativeDirectionInput,
 ) {
   const baseRow = {
@@ -93,7 +93,7 @@ async function getDirection(
   creativeBriefId: string,
   directionId: string,
 ): Promise<CreativeDirection> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const runQuery = (columns: string) =>
     admin
       .from("campaign_creative_directions")
@@ -118,7 +118,7 @@ async function getDirectionBySourceMessage(
   sectionKey: CreativeBriefSectionKey,
   sourceMessageId: string,
 ): Promise<CreativeDirection | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const runQuery = (columns: string) =>
     admin
       .from("campaign_creative_directions")
@@ -149,7 +149,7 @@ async function getCopilotSourceMessage(
     requireSufficientEvidence: boolean;
   },
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: threadData, error: threadError } = await admin
     .from("campaign_creative_threads")
     .select("id")
@@ -265,7 +265,7 @@ export async function saveCopilotDirectionAction(input: {
       pathFor(input.campaignId),
     );
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const message = await getCopilotSourceMessage(
       workspace.brief.id,
       input.sectionKey,
@@ -358,7 +358,7 @@ export async function developCopilotDirectionAction(input: {
       pathFor(input.campaignId),
     );
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const message = await getCopilotSourceMessage(
       workspace.brief.id,
       input.sectionKey,
@@ -444,7 +444,7 @@ export async function addUserCreativeDirectionAction(input: {
       pathFor(input.campaignId),
     );
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const data = await persistCreativeDirection(admin, {
       creativeBriefId: workspace.brief.id,
       sectionKey: input.sectionKey,
@@ -511,7 +511,7 @@ export async function updateCreativeDirectionAction(input: {
   try {
     const { profile } = await requireCampaignStudioPilotUser(pathFor(input.campaignId));
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const hasReadySnapshot = await hasReadyCreativeFoundationSnapshot(
       input.campaignId,
       workspace.brief.id,
@@ -650,7 +650,7 @@ export async function approveCreativeDirectionAction(input: {
       pathFor(input.campaignId),
     );
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     let result = await admin.rpc(
       "approve_campaign_creative_direction_atomic",
       {
@@ -746,7 +746,7 @@ export async function clearApprovedCreativeDirectionAction(input: {
       pathFor(input.campaignId),
     );
     const workspace = await requireEditableCreativeBrief(input.campaignId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     let result = await admin.rpc(
       "approve_campaign_creative_direction_atomic",
       {
@@ -807,7 +807,7 @@ export async function proposeCreativeStrategyUpdateAction(input: {
       return { ok: false as const, message: "Approve the initial Strategy before proposing an update." };
     }
     const direction = await getDirection(workspace.brief.id, input.directionId);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data: contentHash, error: hashError } = await admin.rpc(
       "campaign_creative_direction_content_hash",
       { p_title: direction.title, p_content: direction.content },

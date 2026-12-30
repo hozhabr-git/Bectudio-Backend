@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import type { BudgetFormState } from "@/features/openrouter/budget-form-state";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 function readString(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -46,7 +46,7 @@ export async function setBrandBudgetAction(
   }
 
   try {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { error } = await admin
       .from("brands")
       .update({ monthly_budget_cents: monthlyCents })

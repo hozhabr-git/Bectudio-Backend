@@ -16,7 +16,7 @@ import { creativeFoundationSectionDefinitions } from "@/features/campaign-studio
 import { buildStoragePath } from "@/features/documents/schema";
 import { createPrivateFileSignedDownloadUrl, removePrivateFile, uploadPrivateFile } from "@/features/documents/storage";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 function cleanFileBase(name: string) {
@@ -30,7 +30,7 @@ export async function approveCreativeBriefAction(campaignId: string) {
   const { profile } = await requireCampaignStudioPilotUser(path);
   await requireEditableCreativeBrief(campaignId);
   const workspace = await getCreativeIdeationWorkspaceAfterEditableGate(campaignId);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const approvedSections = creativeFoundationSectionDefinitions.flatMap(({ key, label }) => {
     const direction = workspace.approvedDirectionsBySection[key];
     return direction?.content.trim()
@@ -124,7 +124,7 @@ export async function approveCreativeBriefAction(campaignId: string) {
 
 export async function getApprovedCreativeBriefDownload(campaignId: string) {
   if (!isUuid(campaignId)) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_creative_briefs")
     .select("pdf_file_id")

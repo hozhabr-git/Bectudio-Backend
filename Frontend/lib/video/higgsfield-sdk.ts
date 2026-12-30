@@ -1,12 +1,12 @@
+import { internalRequest } from "@/lib/backend/internal";
+import { resolveExecutionBrandId } from "@/features/provider-settings/runtime";
 import "server-only";
 
 import { DomainError } from "@/lib/errors";
 import { logServerError, logServerInfo } from "@/lib/logging/server";
 import { isUpstreamConnectionError } from "@/lib/openai/errors";
 import {
-  getHiggsfieldCredentials,
   higgsfieldErrorMessage,
-  HIGGSFIELD_API_BASE_URL,
   HIGGSFIELD_INPUT_REJECTED_MESSAGE,
   parseHiggsfieldRequest,
   semanticHiggsfieldInputError,
@@ -34,15 +34,6 @@ export async function subscribeHiggsfield(
     pollTimeoutMs?: number;
   },
 ): Promise<HiggsfieldRequest> {
-  const { createHiggsfieldClient } = await import("@higgsfield/client/v2");
-  const credentials = await getHiggsfieldCredentials();
-  const client = createHiggsfieldClient({
-    credentials,
-    baseURL: HIGGSFIELD_API_BASE_URL,
-    pollInterval: Math.max(options.pollIntervalMs ?? VIDEO_POLL_INTERVAL_MS, 1),
-    maxPollTime: options.pollTimeoutMs ?? HIGGSFIELD_POLL_TIMEOUT_MS,
-  });
-
   logServerInfo({
     label: "[video] higgsfield subscribe",
     metadata: {
@@ -55,10 +46,7 @@ export async function subscribeHiggsfield(
   });
 
   try {
-    const result = await client.subscribe(endpoint, {
-      input: options.input,
-      withPolling: options.withPolling !== false,
-    });
+    const result = await internalRequest("provider/higgsfield", { brandId: await resolveExecutionBrandId(), endpoint, input: options.input, options: { pollInterval: Math.max(options.pollIntervalMs ?? VIDEO_POLL_INTERVAL_MS, 1), maxPollTime: options.pollTimeoutMs ?? HIGGSFIELD_POLL_TIMEOUT_MS } });
     return parseHiggsfieldRequest(JSON.stringify(result));
   } catch (error) {
     logServerError({

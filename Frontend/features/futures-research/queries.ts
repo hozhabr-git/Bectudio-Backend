@@ -8,7 +8,7 @@ import type {
   FuturesResearchWorkspace,
 } from "@/features/futures-research/types";
 import { resolveReviewSurface } from "@/features/review-content/surface";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingTableError } from "@/lib/supabase/errors";
 
 type ReportRow = {
@@ -52,7 +52,7 @@ export type FuturesResearchAdminBrandRow = {
 export async function getFuturesResearchAdminOverview(): Promise<
   FuturesResearchAdminBrandRow[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandsResult, reportsResult] = await Promise.all([
     admin.from("brands").select("id, name").order("name", { ascending: true }),
     admin
@@ -112,7 +112,7 @@ export async function getFuturesResearchAdminOverview(): Promise<
 export async function getFuturesResearchReportRowByBrand(
   brandId: string,
 ): Promise<ReportRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("futures_research_reports")
     .select(
@@ -141,7 +141,7 @@ export async function getFuturesResearchStorylineFile({
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select("storage_path, mime_type")
@@ -196,7 +196,7 @@ export async function getFuturesResearchWorkspace({
     };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const fileResult = reportRow.file_id
     ? await admin
         .from("files")

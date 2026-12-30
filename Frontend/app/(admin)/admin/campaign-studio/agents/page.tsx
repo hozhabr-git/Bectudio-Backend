@@ -7,14 +7,14 @@ import { publishCampaignStudioAgentPromptAction } from "@/features/admin/campaig
 import { retryCampaignKnowledgeCleanupAction } from "@/features/admin/campaign-studio-agent-prompts/cleanup-actions";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { campaignStudioAgentDefinitions } from "@/features/campaign-studio/agent-system-prompts";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const metadata: Metadata = { title: "Campaign Studio Agent Prompts" };
 export const dynamic = "force-dynamic";
 
 export default async function CampaignStudioAgentPromptsPage() {
   await requirePlatformOwner("/admin/campaign-studio/agents");
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = await admin.from("campaign_studio_agent_prompt_versions")
     .select("agent_key,version,system_prompt,created_at").eq("is_active", true);
   const active = new Map((data ?? []).map((row) => [row.agent_key, row]));

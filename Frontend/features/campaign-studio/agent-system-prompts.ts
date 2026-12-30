@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const campaignStudioAgentKeys = [
   "CREATIVE_STRATEGY_BRAINSTORM",
@@ -79,7 +79,7 @@ export async function resolveCampaignStudioAgentPrompt(
   fallback = defaultCampaignStudioAgentPrompt(key),
 ): Promise<ResolvedCampaignStudioPrompt> {
   try {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await createDataClient()
       .from("campaign_studio_agent_prompt_versions")
       .select("version,system_prompt,content_hash")
       .eq("agent_key", key)

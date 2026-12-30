@@ -3,7 +3,7 @@ import "server-only";
 import { supersedeApprovedCampaignKnowledge } from "@/features/campaign-studio/approved-knowledge-sync";
 import { logAudit } from "@/lib/audit/logAudit";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type CleanupClaim = {
   publication_id: string;
@@ -20,7 +20,7 @@ export type CampaignKnowledgeCleanupResult =
   | { status: "retrying" | "terminal"; publicationId: string; attemptCount: number };
 
 async function claimCleanup(publicationId?: string): Promise<CleanupClaim | null> {
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "claim_campaign_creative_foundation_knowledge_cleanup",
     { p_publication_id: publicationId ?? null },
   );
@@ -48,7 +48,7 @@ export async function processPendingCampaignKnowledgeCleanup(
       artifactKey: "creative-strategy",
       keepLedgerId: claim.knowledge_ledger_id,
     });
-    const { data: completed, error } = await createAdminClient().rpc(
+    const { data: completed, error } = await createDataClient().rpc(
       "complete_campaign_creative_foundation_knowledge_cleanup",
       {
         p_publication_id: claim.publication_id,
@@ -70,7 +70,7 @@ export async function processPendingCampaignKnowledgeCleanup(
       attemptCount: claim.attempt_count,
     };
   } catch (error) {
-    const { data: failedStatus, error: failError } = await createAdminClient().rpc(
+    const { data: failedStatus, error: failError } = await createDataClient().rpc(
       "fail_campaign_creative_foundation_knowledge_cleanup",
       {
         p_publication_id: claim.publication_id,

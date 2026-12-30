@@ -99,6 +99,20 @@ describe("Brain attachments", () => {
     );
     expect(screen.queryByText("ویرایش")).toBeNull();
   });
+  it("keeps the draft and shows a useful error when upload returns an empty response", async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: async () => [] })
+      .mockResolvedValueOnce({ ok: false, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } });
+    render(<BrainAttachments brandId="brand" canEdit />);
+    await screen.findByText("هنوز پیوستی به مغز برند اضافه نشده است.");
+    fireEvent.change(screen.getByLabelText("عنوان پیوست"), { target: { value: "مرجع برند" } });
+    await userEvent.upload(screen.getByLabelText("فایل مرجع"), new File(["hello"], "reference.txt", { type: "text/plain" }));
+    fireEvent.submit(screen.getByText("ذخیره در مغز برند").closest("form")!);
+    expect(await screen.findByText("ذخیرهٔ پیوست انجام نشد. دوباره تلاش کنید.")).toBeVisible();
+    expect(screen.getByLabelText("عنوان پیوست")).toHaveValue("مرجع برند");
+    expect(screen.getByText("reference.txt")).toBeVisible();
+    expect(screen.queryByText(/Unexpected end of JSON/)).toBeNull();
+  });
 });
 
 it("filters admin reference categories without mixing brand data or changing files", async () => {

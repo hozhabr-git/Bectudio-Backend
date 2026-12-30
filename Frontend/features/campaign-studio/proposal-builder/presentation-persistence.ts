@@ -8,7 +8,7 @@ import { getCampaignPilotById } from "@/features/admin/campaign-studio/services"
 import { campaignPresentationTemplates } from "@/features/campaign-studio/proposal-builder/presentation-templates";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 function templateFor(presentation: CanonicalPresentation) {
@@ -26,7 +26,7 @@ export async function saveCampaignPresentation(input: { presentation: CanonicalP
   if (!template) throw new DomainError("PRESENTATION_TEMPLATE_INVALID", "The selected presentation template is unavailable.");
   assertCanonicalPresentation(input.presentation, template);
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const existing = await admin
     .from("campaign_presentations")
     .select("id,version")
@@ -59,7 +59,7 @@ export async function publishCampaignPresentation(input: { presentation: Canonic
     presentation: { ...input.presentation, lifecycle: "PUBLISHED" },
   });
   const token = createPublicToken();
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const published = await admin.from("campaign_presentations").update({
     public_token_hash: hashPublicToken(token), published_at: new Date().toISOString(), revoked_at: null,
   }).eq("id", saved.presentationId);
@@ -69,7 +69,7 @@ export async function publishCampaignPresentation(input: { presentation: Canonic
 
 export async function getPublicCampaignPresentation(token: string) {
   if (!/^[A-Za-z0-9_-]{40,}$/.test(token)) return null;
-  const result = await createAdminClient().from("campaign_presentations")
+  const result = await createDataClient().from("campaign_presentations")
     .select("canonical_json,created_at")
     .eq("public_token_hash", hashPublicToken(token))
     .is("revoked_at", null)
@@ -81,7 +81,7 @@ export async function getPublicCampaignPresentation(token: string) {
 
 export async function revokeCampaignPresentationPublicLink(input: { presentationId: string; campaignId: string }) {
   const { profile } = await requireCampaignStudioPilotUser(`/campaign-studio/${input.campaignId}/proposal-builder`);
-  const result = await createAdminClient().from("campaign_presentations")
+  const result = await createDataClient().from("campaign_presentations")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", input.presentationId)
     .eq("campaign_pilot_id", input.campaignId);

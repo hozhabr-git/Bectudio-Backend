@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PlatformModule } from './components/platform/platform.module';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -54,6 +55,7 @@ import { HealthController } from './components/health/health.controller';
 
 @Module({
   imports: [
+    PlatformModule,
     ConfigModule.forRoot({ isGlobal: true, envFilePath: envFile, validate: validateEnvironment }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],

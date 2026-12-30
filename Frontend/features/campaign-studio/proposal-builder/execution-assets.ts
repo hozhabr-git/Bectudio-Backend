@@ -19,7 +19,7 @@ import {
   checkRequestRateLimit,
   RATE_LIMITED_MESSAGE,
 } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { resolveUserFacingLanguage } from "@/lib/ai/user-facing-language";
 
@@ -81,7 +81,7 @@ async function resolveLineage(input: UploadedExecutionAssetInput) {
   }
   if (!input.parentAssetVersionId) {
     if (input.sourceAssetVersionId) {
-      const { data: source, error } = await createAdminClient()
+      const { data: source, error } = await createDataClient()
         .from("campaign_execution_assets")
         .select("id")
         .eq("id", input.sourceAssetVersionId)
@@ -98,7 +98,7 @@ async function resolveLineage(input: UploadedExecutionAssetInput) {
     return { origin, logicalAssetId: randomUUID() };
   }
 
-  const { data: parent, error } = await createAdminClient()
+  const { data: parent, error } = await createDataClient()
     .from("campaign_execution_assets")
     .select("id,logical_asset_id,lifecycle_state,asset_type,touchpoint")
     .eq("id", input.parentAssetVersionId)
@@ -117,7 +117,7 @@ async function resolveLineage(input: UploadedExecutionAssetInput) {
     );
   }
   if (input.sourceAssetVersionId) {
-    const { data: source, error: sourceError } = await createAdminClient()
+    const { data: source, error: sourceError } = await createDataClient()
       .from("campaign_execution_assets")
       .select("id")
       .eq("id", input.sourceAssetVersionId)
@@ -213,7 +213,7 @@ export async function registerUploadedCampaignExecutionAsset(
 
     await uploadAgentImagePng({ storagePath, pngBytes: upload.pngBytes });
     uploadedStoragePath = storagePath;
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "create_campaign_execution_asset_version_atomic",
       {
         p_execution_asset_id: executionAssetId,
@@ -267,7 +267,7 @@ export async function registerUploadedCampaignExecutionAsset(
       currentRequest: JSON.stringify(input.assetBrief),
       campaignLanguageCode: scope.languageCode,
     });
-    const localeUpdate = await createAdminClient()
+    const localeUpdate = await createDataClient()
       .from("campaign_execution_assets")
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", executionAssetId);
@@ -283,7 +283,7 @@ export async function registerUploadedCampaignExecutionAsset(
     };
   } catch (error) {
     if (uploadedStoragePath) {
-      await createAdminClient()
+      await createDataClient()
         .storage.from(agentImagesBucket)
         .remove([uploadedStoragePath]);
     }

@@ -8,7 +8,7 @@ import type {
   StakeholderInterviewWorkspace,
   StakeholderReportStatus,
 } from "@/features/stakeholder-interviews/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingTableError } from "@/lib/supabase/errors";
 
 type ReportRow = {
@@ -51,7 +51,7 @@ export type StakeholderAdminBrandRow = {
 export async function getStakeholderAdminOverview(): Promise<
   StakeholderAdminBrandRow[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandsResult, reportsResult] = await Promise.all([
     admin.from("brands").select("id, name").order("name", { ascending: true }),
     admin
@@ -111,7 +111,7 @@ export async function getStakeholderAdminOverview(): Promise<
 export async function getStakeholderReportRowByBrand(
   brandId: string,
 ): Promise<ReportRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("stakeholder_interview_reports")
     .select("id, brand_id, file_id, status, uploaded_at, approved_at")
@@ -167,7 +167,7 @@ export async function getStakeholderInterviewWorkspace({
     };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const fileResult = reportRow.file_id
     ? await admin
         .from("files")

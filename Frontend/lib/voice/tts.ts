@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
@@ -29,7 +30,7 @@ async function speakOpenRouter(text: string): Promise<SpokenAudio> {
   const apiKey = await resolveProviderApiKey("OPENROUTER");
   const gemini = config.ttsModel.startsWith("google/gemini");
   const openaiVoice = config.ttsModel.startsWith("openai/");
-  const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+  const response = await backendProviderFetch("https://openrouter.ai/api/v1/audio/speech", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -60,7 +61,7 @@ async function speakElevenLabs(text: string): Promise<SpokenAudio> {
   const config = readVoiceRuntimeConfig();
   const apiKey = await resolveProviderApiKey("ELEVENLABS");
   const voiceId = config.elevenLabsVoiceId;
-  const response = await fetch(
+  const response = await backendProviderFetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
     {
       method: "POST",
@@ -96,7 +97,7 @@ async function speakElevenLabs(text: string): Promise<SpokenAudio> {
 async function speakOpenAI(text: string): Promise<SpokenAudio> {
   const config = readVoiceRuntimeConfig();
   const apiKey = await openaiApiKey();
-  const response = await fetch("https://api.openai.com/v1/audio/speech", {
+  const response = await backendProviderFetch("https://api.openai.com/v1/audio/speech", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,

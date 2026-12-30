@@ -13,7 +13,7 @@ import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { requireRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError, isDomainError } from "@/lib/errors";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import {
   campaignStudioSpecialtyVariable,
@@ -116,7 +116,7 @@ async function requireWorkflowAccess(campaignId: string) {
 
 export async function ensureWorkflow(campaignId: string) {
   const { profile } = await requireWorkflowAccess(campaignId);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const briefResult = await admin
     .from("campaign_creative_briefs")
     .select("language_code")
@@ -183,7 +183,7 @@ async function loadProposalWorkflow(
   const campaign = await getCampaignPilotById(campaignId);
   if (!campaign) return null;
   await requireWorkflowAccess(campaignId);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const workflowResult = await admin
     .from("campaign_proposal_workflows")
     .select("*")
@@ -350,7 +350,7 @@ async function askProposalAgent(input: {
     workflow.output_locale !== outputLanguage.locale &&
     outputLanguage.source !== "PLATFORM_DEFAULT"
   ) {
-    const localeUpdate = await createAdminClient()
+    const localeUpdate = await createDataClient()
       .from("campaign_proposal_workflows")
       .update({
         output_locale: outputLanguage.locale,
@@ -508,7 +508,7 @@ export async function saveProposalTrack(input: {
     currentRequest: content,
     campaignLanguageCode: workflow.output_locale,
   });
-  const result = await createAdminClient()
+  const result = await createDataClient()
     .from("campaign_proposal_track_entries")
     .upsert(
       {
@@ -669,7 +669,7 @@ export async function evaluateProposalTrack(input: {
     result.status === "INSUFFICIENT_EVIDENCE"
       ? result.status
       : "INSUFFICIENT_EVIDENCE";
-  const update = await createAdminClient()
+  const update = await createDataClient()
     .from("campaign_proposal_track_entries")
     .update({
       evaluation_status: status,
@@ -779,7 +779,7 @@ export async function buildProposalArchitecture(campaignId: string) {
       "PROPOSAL_ARCHITECTURE_FAILED",
       "The Proposal agent returned an invalid slide architecture.",
     );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const inserted = await admin.from("campaign_proposal_slides").insert(entries);
   if (inserted.error) throw inserted.error;
   const updated = await admin
@@ -817,7 +817,7 @@ export async function updateProposalSlides(input: {
       "PROPOSAL_SLIDE_INVALID",
       "Slide changes could not be verified.",
     );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   for (const slide of input.slides) {
     const result = await admin
       .from("campaign_proposal_slides")
@@ -839,7 +839,7 @@ export async function updateProposalSlides(input: {
 
 export async function freezeProposalArchitecture(campaignId: string) {
   const { workflow, profile } = await ensureWorkflow(campaignId);
-  const count = await createAdminClient()
+  const count = await createDataClient()
     .from("campaign_proposal_slides")
     .select("id", { count: "exact", head: true })
     .eq("workflow_id", workflow.id)
@@ -851,7 +851,7 @@ export async function freezeProposalArchitecture(campaignId: string) {
       "PROPOSAL_ARCHITECTURE_EMPTY",
       "Keep at least one slide before confirming the architecture.",
     );
-  const result = await createAdminClient()
+  const result = await createDataClient()
     .from("campaign_proposal_workflows")
     .update({
       status: "VISUALS",
@@ -884,7 +884,7 @@ export async function uploadProposalLogo(input: {
   const bytes = Buffer.from(await input.file.arrayBuffer());
   const hash = createHash("sha256").update(bytes).digest("hex");
   const path = `campaigns/${input.campaignId}/proposal/logos/${input.kind}-${hash}.png`;
-  const storage = createAdminClient().storage.from(
+  const storage = createDataClient().storage.from(
     "campaign-presentation-deliveries",
   );
   const uploaded = await storage.upload(path, bytes, {
@@ -893,7 +893,7 @@ export async function uploadProposalLogo(input: {
   });
   if (uploaded.error && !/already exists/i.test(uploaded.error.message))
     throw uploaded.error;
-  const update = await createAdminClient()
+  const update = await createDataClient()
     .from("campaign_proposal_workflows")
     .update({
       [input.kind === "brand" ? "brand_logo_path" : "kanoon_logo_path"]: path,
@@ -914,7 +914,7 @@ export async function generateProposalSlideVisual(input: {
       "PROPOSAL_ARCHITECTURE_UNFROZEN",
       "Confirm the slide architecture before generating visuals.",
     );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const slideResult = await admin
     .from("campaign_proposal_slides")
     .select("*")
@@ -998,7 +998,7 @@ export async function publishProposalWorkflow(campaignId: string) {
     );
   }
   const token = publicToken();
-  const result = await createAdminClient()
+  const result = await createDataClient()
     .from("campaign_proposal_workflows")
     .update({
       status: "PUBLISHED",
@@ -1021,7 +1021,7 @@ export async function getPublicProposalWorkflow(
   token: string,
 ): Promise<PublicProposalWorkflow | null> {
   if (!/^[A-Za-z0-9_-]{40,}$/.test(token)) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const workflowResult = await admin
     .from("campaign_proposal_workflows")
     .select("id,campaign_pilot_id,brand_logo_path,kanoon_logo_path,output_locale,text_direction")

@@ -13,7 +13,7 @@ import type {
   VisualDevelopmentWorkspaceData,
   VisualReflection,
 } from "@/features/campaign-studio/visual-development/ui-types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { sanitizeAgentOutputValue } from "@/lib/ai/agent-output";
 
 function reflectionState(value: unknown): ReflectionState {
@@ -42,7 +42,7 @@ function findings(value: unknown): VisualReflection["findings"] {
 export async function getVisualDevelopmentWorkspace(campaignId: string): Promise<VisualDevelopmentWorkspaceData | null> {
   const campaign = await getCampaignPilotById(campaignId);
   if (!campaign) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   const [snapshotResult, artResult, candidateResult, boardResult] = await Promise.all([
     admin.from("campaign_creative_foundation_snapshots").select("id,version_number,status,brain_build_id,stale_reason,stale_at,created_at").eq("campaign_pilot_id", campaignId).order("version_number", { ascending: false }),

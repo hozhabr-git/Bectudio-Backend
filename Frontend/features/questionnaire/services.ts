@@ -39,7 +39,7 @@ import { loadUserProfileByAuthUserId } from "@/features/auth/profile";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingColumnError } from "@/lib/supabase/errors";
 import { ACCESS_COOKIE, backendFetch } from "@/lib/backend/api";
 import { cookies } from "next/headers";
@@ -168,7 +168,7 @@ export async function ensureIntakeSessionForBrand(brandId: string) {
     return existing;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_sessions")
     .insert({
@@ -187,7 +187,7 @@ export async function ensureIntakeSessionForBrand(brandId: string) {
 }
 
 async function getSession(sessionId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_sessions")
     .select("id, brand_id, status, completion_percent, locked_at, locked_by")
@@ -202,7 +202,7 @@ async function getSession(sessionId: string) {
 }
 
 async function getQuestion(questionId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("questions")
     .select("id, input_type")
@@ -224,7 +224,7 @@ async function calculateAndPersistCompletion(sessionId: string) {
     getMarkedDoneQuestionIds(sessionId),
   ]);
   const completion = calculateIntakeCompletion({ sections, answers, markedDoneQuestionIds });
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("intake_sessions")
     .update({
@@ -251,7 +251,7 @@ async function upsertAnswer({
   value: unknown;
   profileId: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: previousAnswer, error: previousError } = await admin
     .from("intake_answers")
     .select("id, value")
@@ -552,7 +552,7 @@ async function autosaveIntakeAnswerSingle({
     return autosaveIntakeAnswerLegacy({ input, authUserId });
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("autosave_intake_answer_fast", {
     p_session_id: input.sessionId,
     p_question_id: input.questionId,
@@ -753,7 +753,7 @@ async function autosaveIntakeAnswersSupabase({
     });
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("autosave_intake_answers_batch", {
     p_session_id: input.sessionId,
     p_auth_user_id: authUserId,
@@ -972,7 +972,7 @@ export async function reopenIntakeSubmission({
   profileId: string;
   actorRole?: string | null;
 }): Promise<{ brandId: string; sessionId: string }> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { data: snapshotData, error: snapshotError } = await admin
     .from("intake_snapshots")

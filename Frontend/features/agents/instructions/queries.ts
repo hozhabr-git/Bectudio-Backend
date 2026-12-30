@@ -6,7 +6,7 @@ import type {
   BrandAgentInstructionSlot,
   BrandInstructionAdminBrand,
 } from "@/features/agents/instructions/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type SettingsRow = {
   agent_id: string | null;
@@ -33,7 +33,7 @@ function toInstruction(row: SettingsRow): BrandAgentInstruction {
 async function getBrandPromptRow(
   brandId: string,
 ): Promise<SettingsRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_agent_settings")
     .select("agent_id, instruction, is_enabled, updated_at")
@@ -77,7 +77,7 @@ export async function getLayeredBrandInstruction({
 export async function getBrandInstructionAdminBrands(): Promise<
   BrandInstructionAdminBrand[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name, status")

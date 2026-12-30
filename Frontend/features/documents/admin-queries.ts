@@ -8,7 +8,7 @@ import {
   paginatedRows,
   toSupabaseRange,
 } from "@/lib/pagination";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type FileRowForBrand = {
   id: string;
@@ -52,7 +52,7 @@ const STAFF_ROLES = new Set([
 const PLATFORM_LABEL = "Bextudio";
 
 export async function getAdminBrandOptions(): Promise<AdminBrandOption[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name, status")
@@ -74,7 +74,7 @@ export async function getDocumentsForBrand({
   brandId: string;
   pagination?: PaginationInput;
 }): Promise<{ files: BrandDocumentRecord[]; pagination: PaginationState }> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(pagination ?? {});
   const { data, error } = await admin
     .from("files")

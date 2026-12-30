@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { CreativeSource } from "@/features/campaign-studio/creative-ideation/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type LoadCampaignSourcesInput = {
   campaignId: string;
@@ -38,7 +38,7 @@ export function resolveCampaignEvidenceSource(
  */
 export async function loadValidatedCampaignSources(input: LoadCampaignSourcesInput) {
   if (!input.brainBuildId || input.sources.length === 0) return [];
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [buildInputs, approvedArtifacts, knowledgeSources] = await Promise.all([
     admin
       .from("campaign_pilot_brain_build_inputs")

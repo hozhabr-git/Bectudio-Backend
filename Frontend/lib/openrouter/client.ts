@@ -1,6 +1,7 @@
 import "server-only";
 
 import OpenAI from "openai";
+import { createBackendProviderFetch } from "@/lib/backend/provider-fetch";
 
 import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
@@ -45,7 +46,7 @@ export function getOpenRouterModel(): TextModelId {
 
 export async function getOpenRouterClient(brandId?: string): Promise<OpenAI> {
   const apiKey = await resolveProviderApiKey("OPENROUTER", brandId);
-  return new OpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey,
+  return new OpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey, fetch: createBackendProviderFetch(brandId),
     timeout: OPENROUTER_REQUEST_TIMEOUT_MS, maxRetries: OPENROUTER_MAX_RETRIES,
     defaultHeaders: getOpenRouterRequestHeaders() });
 }

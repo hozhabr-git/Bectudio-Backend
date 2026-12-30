@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { DomainError } from "@/lib/errors";
 
 export const executionAssetRevisionSchemaUnavailableMessage =
@@ -28,7 +28,7 @@ export function isExecutionAssetRevisionSchemaUnavailable(error: unknown) {
 }
 
 export async function getExecutionAssetRevisionSchemaState(
-  admin: ReturnType<typeof createAdminClient> = createAdminClient(),
+  admin: ReturnType<typeof createDataClient> = createDataClient(),
 ): Promise<
   | { state: "READY" }
   | { state: "READ_ONLY"; message: string }
@@ -84,7 +84,7 @@ export async function getExecutionAssetRevisionContext(input: {
   campaignId: string;
   executionAssetId: string;
 }): Promise<ExecutionAssetRevisionContext> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error } = await admin
     .from("campaign_execution_assets")
     .select("id,logical_asset_id,version_state")
@@ -125,7 +125,7 @@ export async function settleExecutionAssetEvaluationFailure(input: {
   usage?: Record<string, unknown> | null;
   providerResponseId?: string | null;
 }) {
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "fail_campaign_execution_asset_evaluation_atomic",
     {
       p_run_id: input.runId ?? null,
@@ -156,7 +156,7 @@ export async function preserveExecutionAssetRevisionAfterActionFailure(input: {
   ) {
     let runId: string | null = null;
     if (before.versionState === "EVALUATION_PENDING") {
-      const { data: run, error: runError } = await createAdminClient()
+      const { data: run, error: runError } = await createDataClient()
         .from("campaign_execution_asset_runs")
         .select("id")
         .eq("campaign_pilot_id", input.campaignId)

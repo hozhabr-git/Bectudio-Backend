@@ -8,7 +8,7 @@ import type {
 } from "@/features/access/types";
 import { entitlementSources } from "@/features/access/types";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type BrandAccessGrantRpcRow = {
   entitlement_id: string;
@@ -158,7 +158,7 @@ export async function grantBrandAccess(
     throw new Error("Plan grant expiry must be after the start date.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const idempotencyKey = normalizeOptionalText(input.idempotencyKey);
   const { data, error } = await admin.rpc("grant_brand_access_atomic", {
     p_brand_id: input.brandId,

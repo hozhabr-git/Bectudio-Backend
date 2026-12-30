@@ -4,7 +4,7 @@ import type {
   ReviewComment,
   ReviewSubjectType,
 } from "@/features/review-comments/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingColumnError,
   isMissingTableError,
@@ -89,7 +89,7 @@ export async function listCommentsForSubject({
   subjectId: string;
   brandId: string;
 }): Promise<ReviewComment[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const run = (columns: string) =>
     admin
       .from("review_comments")
@@ -124,7 +124,7 @@ export async function getReplyParent(parentId: string): Promise<{
   brandId: string;
   parentId: string | null;
 } | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("review_comments")
     .select("subject_type, subject_id, brand_id, parent_id")

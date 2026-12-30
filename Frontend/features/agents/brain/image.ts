@@ -33,7 +33,7 @@ import {
 } from "@/lib/openrouter/models";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "brand_brain_image_service";
 
@@ -52,7 +52,7 @@ function imageError(message: string): never {
 async function resolveImageInstructionAgentId(
   fallbackAgentId: string,
 ): Promise<string> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = await admin
     .from("agents")
     .select("id")
@@ -162,7 +162,7 @@ export async function runBrandBrainImage({
 
   const answer = `Generated ${b64Images.length} image(s).`;
   const responseId = generationStage.responseId;
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   // Insert first to obtain the run id, which scopes the storage path.
   const { data: inserted, error: insertError } = await admin

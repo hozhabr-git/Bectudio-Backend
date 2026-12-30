@@ -7,7 +7,7 @@ import {
   type IntakeBuilderQuestionInputType,
   type IntakeBuilderSection,
 } from "@/features/admin/questionnaire-builder/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type IntakeBuilderSectionRow = {
   id: string;
@@ -119,7 +119,7 @@ export function toIntakeBuilderQuestion(
 }
 
 export async function getIntakeBuilderData(): Promise<IntakeBuilderData> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [sectionsResult, questionsResult] = await Promise.all([
     admin
       .from("question_sections")
@@ -163,7 +163,7 @@ export async function getIntakeBuilderData(): Promise<IntakeBuilderData> {
 }
 
 export async function getIntakeBuilderSectionById(sectionId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("question_sections")
     .select(sectionColumns)
@@ -180,7 +180,7 @@ export async function getIntakeBuilderSectionById(sectionId: string) {
 }
 
 export async function getIntakeBuilderQuestionById(questionId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("questions")
     .select(questionColumns)
@@ -197,7 +197,7 @@ export async function getIntakeBuilderQuestionById(questionId: string) {
 }
 
 export async function getExistingIntakeSectionKeys() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.from("question_sections").select("key");
 
   if (error) {
@@ -208,7 +208,7 @@ export async function getExistingIntakeSectionKeys() {
 }
 
 export async function getExistingIntakeQuestionKeys() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.from("questions").select("key");
 
   if (error) {

@@ -49,7 +49,7 @@ import {
   releaseRunUsageReservation,
   reserveRunUsage,
 } from "@/features/openrouter/usage";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { campaignStudioSpecialtyVariable, composeCampaignStudioInstructions, resolveCampaignStudioAgentPrompt } from "@/features/campaign-studio/agent-system-prompts";
 import { getCreativeAssetType } from "@/features/campaign-studio/proposal-builder/creative-asset-catalog";
@@ -289,7 +289,7 @@ async function loadExecutionAsset(
   campaignId: string,
   executionAssetId: string,
 ): Promise<ExecutionAssetRow | null> {
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_execution_assets")
     .select(
       "id,campaign_pilot_id,visual_asset_id,content_text,content_hash,mime_type,byte_size,width,height,rights_status,provenance,asset_type,touchpoint,asset_brief,brain_build_id,campaign_vector_store_id,rule_vector_store_id,dependency_snapshot,dependency_snapshot_hash,rule_version_id,rule_version,rule_content_hash,lifecycle_state",
@@ -318,7 +318,7 @@ function verifiedExecutionAssetText(asset: ExecutionAssetRow) {
 }
 
 async function verifiedExecutionAssetPng(asset: ExecutionAssetRow) {
-  const { data: physical, error } = await createAdminClient()
+  const { data: physical, error } = await createDataClient()
     .from("campaign_visual_assets")
     .select(
       "id,bucket_id,storage_path,sha256,mime_type,byte_size,width,height,rights_status,provenance",
@@ -349,7 +349,7 @@ async function verifiedExecutionAssetPng(asset: ExecutionAssetRow) {
       "Execution Asset integrity could not be verified.",
     );
   }
-  const { data: blob, error: downloadError } = await createAdminClient()
+  const { data: blob, error: downloadError } = await createDataClient()
     .storage.from(agentImagesBucket)
     .download(physical.storage_path);
   if (downloadError || !blob) {
@@ -382,7 +382,7 @@ async function createRun(
   ruleVectorStoreId: string | null,
 ) {
   const config = modelConfig();
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_execution_asset_runs")
     .insert({
       campaign_pilot_id: asset.campaign_pilot_id,
@@ -652,7 +652,7 @@ export async function evaluateCampaignExecutionAsset(input: {
       campaignLanguageCode: scope.languageCode,
     });
     const editablePrompt = await resolveCampaignStudioAgentPrompt("CREATIVE_DEVELOPMENT_EVALUATOR", "Act as a strict, evidence-led and highly respectful campaign execution evaluator. Report only actual violations or missing evidence.");
-    const localePersistence = await createAdminClient()
+    const localePersistence = await createDataClient()
       .from("campaign_execution_asset_runs")
       .update({
         output_locale: outputLanguage.locale,
@@ -663,7 +663,7 @@ export async function evaluateCampaignExecutionAsset(input: {
       })
       .eq("id", run.runId);
     if (localePersistence.error) throw localePersistence.error;
-    const assetLocalePersistence = await createAdminClient()
+    const assetLocalePersistence = await createDataClient()
       .from("campaign_execution_assets")
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", asset.id);
@@ -784,7 +784,7 @@ export async function evaluateCampaignExecutionAsset(input: {
       };
     }
 
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "complete_campaign_execution_asset_evaluation_atomic",
       {
         p_run_id: run.runId,

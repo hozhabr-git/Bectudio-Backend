@@ -311,7 +311,7 @@ import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
 } from "@/lib/supabase/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type AgentRunContextRow = {
   id: string;
@@ -345,7 +345,7 @@ function runError(message: string): never {
 }
 
 async function getAgentRunContext(agentKey: CatalogAgentKey) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agents")
     .select("id, key, name, required_modules")
@@ -388,7 +388,7 @@ async function getSyncedModuleIdsForRequiredModules({
     return [];
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: modulesData, error: modulesError } = await admin
     .from("brand_modules")
     .select("id")
@@ -543,7 +543,7 @@ async function insertAgentRun({
   hidePrompt?: boolean;
   editImagePath?: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const chatPreviews = await chatPreviewDataUrls(prompt);
   const { data, error } = await admin
     .from("agent_runs")
@@ -595,7 +595,7 @@ export async function getBrandModelDefaults(brandId: string): Promise<{
   text: TextModelId;
   image: ImageModelId;
 }> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = await admin
     .from("brands")
     .select("default_text_model, default_image_model")
@@ -1356,7 +1356,7 @@ async function storeGeneratedDocument({
 }) {
   const storagePath = agentDocumentStoragePath(brandId, runId);
   await uploadAgentDocumentHtml({ storagePath, html });
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_runs")
     .select("output")
@@ -4322,7 +4322,7 @@ async function runImageGeneratorAgent({
       })
     : [];
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error: outputError } = await admin
     .from("agent_runs")
     .update({
@@ -4963,7 +4963,7 @@ async function runVideoGeneratorAgent({
   });
   const videoPaths = [videoPath];
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error: outputError } = await admin
     .from("agent_runs")
     .update({
@@ -5026,7 +5026,7 @@ export async function deleteCatalogAgentMedia({
     runError("This generated file could not be deleted.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("agent_runs")
     .select("id, output")

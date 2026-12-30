@@ -22,7 +22,7 @@ import type {
   RagSyncFileItem,
   RagStatus,
 } from "@/features/rag/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { rowOrNull, rowsOrEmpty } from "@/lib/supabase/rows";
 
 type ModuleRow = {
@@ -215,7 +215,7 @@ async function fetchBrands(brandIds: string[]) {
     return new Map<string, BrandRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -235,7 +235,7 @@ async function fetchFiles(fileIds: string[]) {
     return new Map<string, FileRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select(fileColumns)
@@ -255,7 +255,7 @@ async function fetchModules(moduleIds: string[]) {
     return new Map<string, ModuleRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_modules")
     .select(moduleColumns)
@@ -275,7 +275,7 @@ async function fetchKnowledgeFiles(fileIds: string[]) {
     return new Map<string, KnowledgeFileRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_files")
     .select(knowledgeFileColumns)
@@ -297,7 +297,7 @@ async function fetchKnowledgeBases(brandIds: string[]) {
     return new Map<string, KnowledgeBaseRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_bases")
     .select(knowledgeBaseColumns)
@@ -322,7 +322,7 @@ async function buildQueueItemsForModules(moduleRows: ModuleRow[]) {
     return [];
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const moduleIds = eligibleModules.map((row) => row.id);
   const { data: artifactData, error: artifactError } = await admin
     .from("module_artifacts")
@@ -401,7 +401,7 @@ async function buildQueueItemsForModules(moduleRows: ModuleRow[]) {
 }
 
 export async function getRagApprovalQueueItems() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_modules")
     .select(moduleColumns)
@@ -418,7 +418,7 @@ export async function getRagApprovalQueueItems() {
 export async function getEligibleRagApprovalItemByArtifactId(
   artifactId: string,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: artifactData, error: artifactError } = await admin
     .from("module_artifacts")
     .select(artifactColumns)
@@ -486,7 +486,7 @@ async function fetchApprovedArtifacts({
     return new Map<string, ArtifactRow>();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("module_artifacts")
     .select(artifactColumns)
@@ -647,7 +647,7 @@ export async function getRagApprovedFilesForSync({
 }: {
   brandId?: string;
 } = {}): Promise<RagApprovedSyncFile[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("knowledge_files")
     .select(knowledgeFileColumns)
@@ -694,7 +694,7 @@ export async function getRagApprovedFilesForSync({
 }
 
 export async function getRagSyncDashboard(): Promise<RagSyncBrandGroup[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_files")
     .select(knowledgeFileColumns)

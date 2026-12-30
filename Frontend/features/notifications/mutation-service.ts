@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 // Most notifications are created transactionally alongside their source event
 // (e.g. add_review_comment). This standalone helper covers events without a
@@ -28,7 +28,7 @@ export async function createNotification({
   subjectId?: string | null;
   actorId?: string | null;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.from("notifications").insert({
     brand_id: brandId,
     audience,
@@ -54,7 +54,7 @@ export async function markNotificationRead({
   notificationId: string;
   audienceFilter: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
@@ -71,7 +71,7 @@ export async function markAllNotificationsRead({
 }: {
   audienceFilter: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("notifications")
     .update({ read_at: new Date().toISOString() })

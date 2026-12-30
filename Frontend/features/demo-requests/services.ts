@@ -10,7 +10,7 @@ import type { DemoRequestRecord } from "@/features/demo-requests/types";
 import type { UserProfile } from "@/features/auth/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "demo_request";
 
@@ -73,7 +73,7 @@ export async function createDemoRequest({
   profile: UserProfile;
   message: string | null;
 }): Promise<DemoRequestRecord> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("create_demo_request_atomic", {
     p_user_id: profile.id,
     p_email: profile.email,
@@ -122,7 +122,7 @@ export async function markDemoRequestApproved({
     demoRequestError("This demo request has already been resolved.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("resolve_demo_request_atomic", {
     p_request_id: demoRequestId,
     p_decision: "APPROVED",
@@ -171,7 +171,7 @@ export async function rejectDemoRequest({
     demoRequestError("This demo request has already been resolved.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("resolve_demo_request_atomic", {
     p_request_id: demoRequestId,
     p_decision: "REJECTED",

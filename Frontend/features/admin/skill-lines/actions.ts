@@ -38,7 +38,7 @@ import { cookies } from "next/headers";
 import { ACCESS_COOKIE } from "@/lib/api";
 import { backendFetch } from "@/lib/backend/api";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const ADMIN_PATH = "/admin/skill-lines";
 
@@ -164,7 +164,7 @@ async function saveVipSkill({
     }
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const record: Record<string, unknown> = {
     agent_key: agentKey,
     service,
@@ -210,7 +210,7 @@ function isMissingPluginColumn(error: unknown) {
 }
 
 async function takenSkillKeys() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.from("vip_skills").select("agent_key, plugin_key");
   if (error && isMissingPluginColumn(error)) {
     const fallback = await admin.from("vip_skills").select("agent_key");
@@ -259,7 +259,7 @@ async function skillsFromPluginUpload(files: File[]) {
 }
 
 async function listPluginSkillRows(pluginKey: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("vip_skills")
     .select("agent_key, name, service, runtime_agent_key, plugin_key")
@@ -371,7 +371,7 @@ async function savePluginSkills({
 }
 
 async function deletePluginSkills(rows: StoredPluginSkill[], kept: Set<string>) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   for (const row of rows) {
     if (kept.has(row.agent_key)) continue;
     const { error } = await admin.from("vip_skills").delete().eq("agent_key", row.agent_key);

@@ -6,7 +6,7 @@ import {
   paginatedRows,
   toSupabaseRange,
 } from "@/lib/pagination";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type AuditLogRow = {
   id: string;
@@ -64,7 +64,7 @@ function paginationInputFromLimit(
 export async function getLatestAuditLogs(
   input?: PaginationInput | number,
 ): Promise<AuditLogPage> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInputFromLimit(input));
   const { data, error } = await admin
     .from("audit_logs")

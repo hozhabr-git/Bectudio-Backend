@@ -13,7 +13,7 @@ import {
 } from "@/features/campaign-studio/campaign-brain-source-isolation";
 import { sanitizeOpenAIError } from "@/features/rag/openai-file-search";
 import { getOpenAIClientForCampaign } from "@/lib/openai/client";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type BuildRow = {
   id: string;
@@ -59,7 +59,7 @@ function now() {
 }
 
 async function failBuild(build: BuildRow, error: unknown) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const sanitizedError = sanitizeOpenAIError(error);
   const retryAt = isNonRetryableCampaignBrainBuildError(error)
     ? null
@@ -90,7 +90,7 @@ async function failBuild(build: BuildRow, error: unknown) {
 }
 
 async function claimNextPendingBuild(campaignId?: string): Promise<BuildRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc(
     "claim_next_campaign_pilot_brain_build",
     { p_campaign_pilot_id: campaignId ?? null },
@@ -119,7 +119,7 @@ export async function processPendingCampaignBrainBuild(
 
   let vectorStoreId: string | null = null;
   try {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data: inputData, error: inputError } = await admin
       .from("campaign_pilot_brain_build_inputs")
       .select("id, document_type, file_id, document_version_id")

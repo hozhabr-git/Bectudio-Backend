@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ReportTable =
   | "stakeholder_interview_reports"
@@ -53,7 +53,7 @@ export async function setReviewReportStatus({
     status === "APPROVED"
       ? { status, approved_by: profileId, approved_at: now, updated_at: now }
       : { status, approved_by: null, approved_at: null, updated_at: now };
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   await requireMutationResult(
     admin
@@ -89,7 +89,7 @@ export async function setAestheticsDeliverableStatus({
     status === "APPROVED"
       ? { status, approved_by: profileId, approved_at: now, updated_at: now }
       : { status, approved_by: null, approved_at: null, updated_at: now };
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const row = await requireMutationRow<{ id: string; file_id: string | null }>(
     admin

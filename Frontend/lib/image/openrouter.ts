@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { nearestAspectRatio } from "@/lib/image/canvas";
@@ -212,7 +213,7 @@ export async function generateOpenRouterImage({
   quality,
   n = 1,
   inputReferences = [],
-  fetchImpl = fetch,
+  fetchImpl = backendProviderFetch,
 }: {
   brandId: string;
   model: OpenRouterImageModelId;

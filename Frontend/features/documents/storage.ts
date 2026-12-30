@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const privateFilesBucket = "bextudio-files";
 // Signed URLs are embedded into server-rendered pages (download buttons, PDF
@@ -34,7 +34,7 @@ export async function uploadPrivateFile({
   file: File;
   mimeType: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const body = await file.arrayBuffer();
   const { error } = await admin.storage
     .from(privateFilesBucket)
@@ -50,7 +50,7 @@ export async function uploadPrivateFile({
 }
 
 export async function removePrivateFile(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(privateFilesBucket)
     .remove([storagePath]);
@@ -60,7 +60,7 @@ export async function removePrivateFile(storagePath: string) {
 }
 
 export async function downloadPrivateFile(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await withTimeout(
     admin.storage.from(privateFilesBucket).download(storagePath),
     downloadTimeoutMs,
@@ -81,7 +81,7 @@ export async function createPrivateFileSignedDownloadUrl({
   storagePath: string;
   downloadName: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage
     .from(privateFilesBucket)
     .createSignedUrl(storagePath, signedDownloadUrlTtlSeconds, {
@@ -102,7 +102,7 @@ export async function createPrivateFileSignedInlineUrl({
 }: {
   storagePath: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage
     .from(privateFilesBucket)
     .createSignedUrl(storagePath, signedDownloadUrlTtlSeconds);

@@ -47,7 +47,7 @@ import { resolveReviewSurface } from "@/features/review-content/surface";
 import { logAudit } from "@/lib/audit/logAudit";
 import { createNotification } from "@/features/notifications/mutation-service";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { validateSecureUpload } from "@/lib/security/file-upload";
 
 const CODE = "module_service";
@@ -212,7 +212,7 @@ async function uploadModuleArtifact({
     mimeType: input.file.type || null,
   });
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: artifactData, error: artifactError } = await admin
     .rpc("create_module_artifact_with_file", {
       p_module_id: brandModule.id,
@@ -372,7 +372,7 @@ export async function sendModuleToClientReview({
     moduleServiceError("The latest module artifact file could not be found.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const nowIso = new Date().toISOString();
   const { data: reviewData, error: reviewError } = await admin
     .rpc("transition_module_review", {
@@ -580,7 +580,7 @@ export async function submitClientModuleDecision({
 
   const nextModuleStatus =
     decision === "APPROVE" ? "CLIENT_APPROVED" : "CLIENT_CHANGE_REQUESTED";
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const nowIso = new Date().toISOString();
   const updatedArtifact: ModuleArtifactRecord =
     decision === "APPROVE"

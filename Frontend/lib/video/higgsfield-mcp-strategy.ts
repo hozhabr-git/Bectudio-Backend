@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
@@ -75,7 +76,7 @@ export class HiggsfieldMcpVideoStrategy {
     referenceImages,
     referenceAssetNames,
   }: GenerateVideoInput): Promise<GenerateVideoResult> {
-    const fetchImpl = this.deps.fetch ?? publicDnsFetch;
+    const fetchImpl = this.deps.fetch ?? backendProviderFetch;
     const selectedModel = coerceVideoModel(model);
     const selectedQuality = coerceVideoQuality(quality, selectedModel);
     const selectedDuration = coerceVideoDurationSeconds(
@@ -168,7 +169,7 @@ export class HiggsfieldMcpVideoStrategy {
     endpoint: string;
     input: Record<string, unknown>;
   }): Promise<HiggsfieldRequest> {
-    const fetchImpl = this.deps.fetch ?? publicDnsFetch;
+    const fetchImpl = this.deps.fetch ?? backendProviderFetch;
     const client = await this.connect(fetchImpl);
     const tools = await this.listTools(client, fetchImpl);
     const toolName = pickImageTool(tools, model, endpoint);

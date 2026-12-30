@@ -3,7 +3,7 @@ import "server-only";
 import { readTrimmedRuntimeEnv } from "@/lib/env/runtime";
 import { logServerError } from "@/lib/logging/server";
 import { pingRedis } from "@/lib/redis";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { hasPublicSupabaseEnv } from "@/lib/supabase/env";
 
 export type HealthCheckState = "ok" | "error";
@@ -42,7 +42,7 @@ function hasRequiredServerEnv() {
 }
 
 async function checkSupabase() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.from("plans").select("id").limit(1);
 
   if (error) {

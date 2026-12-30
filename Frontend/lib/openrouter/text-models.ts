@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { TEXT_MODELS } from "@/lib/openrouter/models";
@@ -143,7 +144,7 @@ export function openRouterTextModelChoices(payload: unknown): OpenRouterTextMode
 export async function listOpenRouterTextModels(): Promise<OpenRouterTextModelChoice[]> {
   const fallback = TEXT_MODELS.map((model) => ({ id: model.id, label: model.name }));
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/models", {
+    const response = await backendProviderFetch("https://openrouter.ai/api/v1/models", {
       headers: {
         ...getOpenRouterRequestHeaders(),
       },

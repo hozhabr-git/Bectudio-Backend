@@ -5,7 +5,7 @@ import type {
   DemoRequestRecord,
   DemoRequestStatus,
 } from "@/features/demo-requests/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type DemoRequestRow = {
   id: string;
@@ -56,7 +56,7 @@ export function toDemoRequestRecord(row: DemoRequestRow): DemoRequestRecord {
 }
 
 export async function getPendingDemoRequests(): Promise<DemoRequestRecord[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("demo_requests")
     .select(demoRequestColumns)
@@ -70,7 +70,7 @@ export async function getPendingDemoRequests(): Promise<DemoRequestRecord[]> {
 export async function getDemoRequestById(
   id: string,
 ): Promise<DemoRequestRecord | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("demo_requests")
     .select(demoRequestColumns)
@@ -82,7 +82,7 @@ export async function getDemoRequestById(
 }
 
 export async function getPendingDemoRequestCount(): Promise<number> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { count, error } = await admin
     .from("demo_requests")
     .select("id", { count: "exact", head: true })
@@ -95,7 +95,7 @@ export async function getPendingDemoRequestCount(): Promise<number> {
 export async function hasPendingDemoRequestForUser(
   userId: string,
 ): Promise<boolean> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { count, error } = await admin
     .from("demo_requests")
     .select("id", { count: "exact", head: true })

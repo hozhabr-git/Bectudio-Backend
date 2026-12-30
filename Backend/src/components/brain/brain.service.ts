@@ -53,7 +53,7 @@ export class BrainService {
 
   async addSource(brandId: string, actorId: string, dto: CreateBrainSourceDto) {
     const base = await this.ensureBase(brandId);
-    const embedded = await embedText(dto.text, await resolveBrandEmbeddingKey(brandId, this.config));
+    const embedded = await embedText(dto.text, await resolveBrandEmbeddingKey(brandId, this.dataSource));
     const chunks = chunkText(dto.text);
     const file = await this.dataSource.transaction(async (manager) => {
       const created = await manager.getRepository(KnowledgeFileEntity).save(
@@ -92,7 +92,7 @@ export class BrainService {
         : null;
       if (!entitlement) throw new ForbiddenException('This brand brain is not active');
     }
-    const embedded = await embedText(dto.question, await resolveBrandEmbeddingKey(brandId, this.config));
+    const embedded = await embedText(dto.question, await resolveBrandEmbeddingKey(brandId, this.dataSource));
     const matches = (await this.dataSource.query(
       `SELECT chunk.id, chunk.chunk_text AS "chunkText", chunk.knowledge_file_id AS "knowledgeFileId", file.title, 1 - (chunk.embedding <=> $1::vector) AS score
        FROM knowledge_chunks chunk

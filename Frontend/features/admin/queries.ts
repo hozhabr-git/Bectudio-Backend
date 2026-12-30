@@ -7,7 +7,7 @@ import type {
 } from "@/features/admin/types";
 import { cacheSharedConfig } from "@/lib/cache/shared";
 import { CACHE_TAGS } from "@/lib/cache/tags";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type PlanRow = {
   id: string;
@@ -22,7 +22,7 @@ type BrandRow = {
 
 const getActivePlanOptions = cacheSharedConfig(
   async (): Promise<AdminPlanOption[]> => {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data, error } = await admin
       .from("plans")
       .select("id, name")
@@ -46,7 +46,7 @@ const getActivePlanOptions = cacheSharedConfig(
 );
 
 export async function getAdminAccessKeyFormOptions(): Promise<AdminAccessKeyFormOptions> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [plans, brandsResult] = await Promise.all([
     getActivePlanOptions(),
     admin
@@ -82,7 +82,7 @@ export async function verifyAdminAccessKeyReferences({
   planId: string | null;
   targetBrandId: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [planResult, brandResult] = await Promise.all([
     planId
       ? admin

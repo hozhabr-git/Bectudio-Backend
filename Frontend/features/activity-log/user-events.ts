@@ -3,7 +3,7 @@ import "server-only";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { recordRemoteActivity } from "@/lib/activity-log/remote";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ActivityUser = {
   id: string;
@@ -44,7 +44,7 @@ export async function recordQuestionnaireStepActivity({
   questionId: string;
 }) {
   try {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const [{ data: session }, { data: question }] = await Promise.all([
       admin
         .from("intake_sessions")
@@ -123,7 +123,7 @@ export async function recordQuestionnaireSubmittedActivity({
   try {
     let resolvedName = brandName ?? null;
     if (!resolvedName && brandId) {
-      const admin = createAdminClient();
+      const admin = createDataClient();
       const { data: brand } = await admin
         .from("brands")
         .select("name")

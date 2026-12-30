@@ -30,13 +30,13 @@ import { getBrandAiBudgetSummary } from "@/features/openrouter/usage";
 import { isDevelopmentUserBrand } from "@/features/development/access";
 import { brandHostSlug } from "@/features/tenant/host";
 import { readRequestTenantSlug } from "@/features/tenant/request";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { brandIconPublicUrl } from "@/features/admin/brand-icons/storage";
 import { BrandMediaProvider } from "@/features/brand-world/media-context";
 import { loadBrandMedia } from "@/features/brand-world/media-server";
 
 const getBrandIconUrl = cache(async (brandId: string) => {
-  const { data } = await createAdminClient().from("brands").select("icon_path").eq("id", brandId).maybeSingle();
+  const { data } = await createDataClient().from("brands").select("icon_path").eq("id", brandId).maybeSingle();
   return brandIconPublicUrl(data?.icon_path ?? null);
 });
 

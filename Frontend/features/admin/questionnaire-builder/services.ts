@@ -24,7 +24,7 @@ import {
 import type { UserProfile } from "@/features/auth/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type AuditActor = Pick<UserProfile, "id" | "global_role">;
 
@@ -70,7 +70,7 @@ function questionAuditShape(question: IntakeBuilderQuestion) {
 }
 
 async function nextSectionOrderIndex() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("question_sections")
     .select("order_index")
@@ -86,7 +86,7 @@ async function nextSectionOrderIndex() {
 }
 
 async function nextQuestionOrderIndex(sectionId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("questions")
     .select("order_index")
@@ -109,7 +109,7 @@ export async function createIntakeSection({
   input: ParsedSectionFormInput;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const existingKeys = await getExistingIntakeSectionKeys();
   const key = buildUniqueTechnicalKey({
     value: input.title,
@@ -157,7 +157,7 @@ export async function updateIntakeSection({
   input: ParsedSectionFormInput & { sectionId: string };
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderSectionById(input.sectionId);
 
   if (!before) {
@@ -204,7 +204,7 @@ export async function archiveIntakeSection({
   sectionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderSectionById(sectionId);
 
   if (!before) {
@@ -248,7 +248,7 @@ export async function createIntakeQuestion({
   input: ParsedQuestionFormInput;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const section = await getIntakeBuilderSectionById(input.sectionId);
 
   if (!section) {
@@ -310,7 +310,7 @@ export async function updateIntakeQuestion({
   input: ParsedQuestionFormInput & { questionId: string };
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderQuestionById(input.questionId);
 
   if (!before) {
@@ -363,7 +363,7 @@ export async function archiveIntakeQuestion({
   questionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderQuestionById(questionId);
 
   if (!before) {
@@ -401,7 +401,7 @@ export async function archiveIntakeQuestion({
 }
 
 async function deleteDependentRowsForQuestions(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: ReturnType<typeof createDataClient>,
   questionIds: string[],
 ) {
   if (questionIds.length === 0) return;
@@ -428,7 +428,7 @@ export async function deleteIntakeQuestion({
   questionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderQuestionById(questionId);
 
   if (!before) {
@@ -460,7 +460,7 @@ export async function deleteIntakeSection({
   sectionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderSectionById(sectionId);
 
   if (!before) {
@@ -515,7 +515,7 @@ export async function unarchiveIntakeSection({
   sectionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderSectionById(sectionId);
 
   if (!before) {
@@ -577,7 +577,7 @@ export async function reorderIntakeSection({
   direction: ReorderDirection;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("question_sections")
     .select(
@@ -647,7 +647,7 @@ export async function unarchiveIntakeQuestion({
   questionId: string;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const before = await getIntakeBuilderQuestionById(questionId);
 
   if (!before) {
@@ -710,7 +710,7 @@ export async function reorderIntakeQuestion({
   direction: ReorderDirection;
   actor: AuditActor;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const current = await getIntakeBuilderQuestionById(questionId);
 
   if (!current || !current.isActive) {

@@ -11,7 +11,7 @@ import {
   agentImageThumbnailPath,
   agentVideoThumbnailPath,
 } from "@/features/agents/runs/schema";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const agentImagesBucket = "agent-images";
 export const agentImageSignedUrlTtlSeconds = 60 * 30;
@@ -142,7 +142,7 @@ export async function uploadAgentBinary({
   bytes: Buffer;
   contentType: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(agentImagesBucket)
     .upload(storagePath, bytes, {
@@ -154,7 +154,7 @@ export async function uploadAgentBinary({
 }
 
 export async function downloadAgentImage(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage
     .from(agentImagesBucket)
     .download(storagePath);
@@ -163,7 +163,7 @@ export async function downloadAgentImage(storagePath: string) {
 }
 
 export async function createAgentImageSignedUrl(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage
     .from(agentImagesBucket)
     .createSignedUrl(storagePath, agentImageSignedUrlTtlSeconds);
@@ -182,7 +182,7 @@ function storageParentAndName(storagePath: string) {
 }
 
 async function agentStorageObjectExists(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { dir, name } = storageParentAndName(storagePath);
   const { data, error } = await admin.storage.from(agentImagesBucket).list(dir, {
     limit: 100,
@@ -300,7 +300,7 @@ export async function createAgentImageSignedUrlsLoose(storagePaths: string[]) {
 }
 
 export async function deleteAgentMedia(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const paths = [storagePath];
   const thumbPath =
     agentImageThumbnailPath(storagePath) ?? agentVideoThumbnailPath(storagePath);

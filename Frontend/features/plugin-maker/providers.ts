@@ -1,6 +1,7 @@
 import "server-only";
 
 import OpenAI from "openai";
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 
 import {
   assertProviderChoice,
@@ -95,6 +96,7 @@ async function completeOpenAICompatible(input: {
 }) {
   const client = new OpenAI({
     apiKey: input.apiKey,
+    fetch: backendProviderFetch,
     baseURL: providerBaseUrl(input.providerId),
     timeout: REQUEST_TIMEOUT_MS,
     maxRetries: 1,
@@ -133,7 +135,7 @@ async function completeAnthropic(input: {
   system: string;
   user: string;
 }) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
+  const response = await backendProviderFetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
       "content-type": "application/json",

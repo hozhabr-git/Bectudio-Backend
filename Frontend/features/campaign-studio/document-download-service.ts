@@ -6,7 +6,7 @@ import { requireCampaignStudioPilotUser } from "@/features/campaign-studio/acces
 import { createPrivateFileSignedDownloadUrl } from "@/features/documents/storage";
 import { DomainError, wrapSupabaseError } from "@/lib/errors";
 import { ROUTES } from "@/lib/routes";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const DOWNLOAD_ERROR_CODE = "campaign_document_download";
@@ -64,7 +64,7 @@ export async function createCampaignPilotDocumentVersionDownload({
     downloadError();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: versionData, error: versionError } = await admin
     .from("campaign_pilot_document_versions")
     .select("id, document_id, file_id")

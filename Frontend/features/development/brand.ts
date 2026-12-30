@@ -1,10 +1,10 @@
 import "server-only";
 
 import { DEVELOPMENT_USER_BRAND_NAME } from "@/features/development/access";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export async function ensureDevelopmentUserBrand(createdBy: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")

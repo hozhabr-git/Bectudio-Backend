@@ -23,7 +23,7 @@ import {
 import { getOpenAIClientForCampaign } from "@/lib/openai/client";
 import { sanitizeAgentOutputText } from "@/lib/ai/agent-output";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { visualAgentVectorStoreIds } from "@/features/campaign-studio/visual-development/rule-vector-stores";
 
@@ -184,7 +184,7 @@ function extractSources(response: unknown): CreativeSource[] {
 }
 
 async function loadScope(campaignId: string, foundationSnapshotId: string): Promise<Scope> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   if (!applicable) throw new DomainError("ART_DIRECTION_BLOCKED", "An applicable Campaign Brain is required.");
   const { data: snapshot, error: snapshotError } = await admin.from("campaign_creative_foundation_snapshots").select("id, creative_brief_id, brain_build_id, snapshot_hash, status").eq("id", foundationSnapshotId).eq("campaign_pilot_id", campaignId).maybeSingle();
@@ -224,13 +224,13 @@ async function loadScope(campaignId: string, foundationSnapshotId: string): Prom
 
 async function createRun(scope: Scope, kind: "GENERATOR" | "EVALUATOR", profileId: string, config: ReturnType<typeof agentConfig>, userRequest: string | null, artDirectionId: string | null = null) {
   const outputLanguage = resolveUserFacingLanguage({ currentRequest: userRequest, campaignLanguageCode: scope.languageCode });
-  const { data, error } = await createAdminClient().from("campaign_art_direction_runs").insert({ campaign_pilot_id: scope.campaignId, art_direction_id: artDirectionId, agent_kind: kind, brain_build_id: scope.brainBuildId, campaign_vector_store_id: scope.vectorStoreId, foundation_snapshot_id: scope.foundationSnapshotId, foundation_snapshot_hash: scope.foundationSnapshotHash, rule_version: scope.rules.version, rule_content_hash: scope.rules.contentHash, prompt_version: config.promptVersion, provider: "openai", model: config.model, user_request: userRequest, requested_by: profileId, output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source }).select("id").single();
+  const { data, error } = await createDataClient().from("campaign_art_direction_runs").insert({ campaign_pilot_id: scope.campaignId, art_direction_id: artDirectionId, agent_kind: kind, brain_build_id: scope.brainBuildId, campaign_vector_store_id: scope.vectorStoreId, foundation_snapshot_id: scope.foundationSnapshotId, foundation_snapshot_hash: scope.foundationSnapshotHash, rule_version: scope.rules.version, rule_content_hash: scope.rules.contentHash, prompt_version: config.promptVersion, provider: "openai", model: config.model, user_request: userRequest, requested_by: profileId, output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source }).select("id").single();
   if (error || !data?.id) throw error ?? new Error("Could not start Visual Language run.");
   return data.id as string;
 }
 
 async function completeRun(id: string, patch: Record<string, unknown>) {
-  const { error } = await createAdminClient().from("campaign_art_direction_runs").update({ ...patch, completed_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await createDataClient().from("campaign_art_direction_runs").update({ ...patch, completed_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
 }
 
@@ -357,9 +357,9 @@ export async function generateArtDirection(input: { campaignId: string; foundati
       brainBuildId: scope.brainBuildId,
       sources: result.sources,
     });
-    const { data: artDirectionId, error } = await createAdminClient().rpc("create_campaign_art_direction_draft_atomic", { p_campaign_pilot_id: scope.campaignId, p_creative_brief_id: scope.creativeBriefId, p_brain_build_id: scope.brainBuildId, p_campaign_vector_store_id: scope.vectorStoreId, p_foundation_snapshot_id: scope.foundationSnapshotId, p_foundation_snapshot_hash: scope.foundationSnapshotHash, p_content: content, p_evidence_refs: sources, p_rule_version: scope.rules.version, p_rule_content_hash: scope.rules.contentHash, p_prompt_version: config.promptVersion, p_provider: "openai", p_model: config.model, p_created_by: profile.id });
+    const { data: artDirectionId, error } = await createDataClient().rpc("create_campaign_art_direction_draft_atomic", { p_campaign_pilot_id: scope.campaignId, p_creative_brief_id: scope.creativeBriefId, p_brain_build_id: scope.brainBuildId, p_campaign_vector_store_id: scope.vectorStoreId, p_foundation_snapshot_id: scope.foundationSnapshotId, p_foundation_snapshot_hash: scope.foundationSnapshotHash, p_content: content, p_evidence_refs: sources, p_rule_version: scope.rules.version, p_rule_content_hash: scope.rules.contentHash, p_prompt_version: config.promptVersion, p_provider: "openai", p_model: config.model, p_created_by: profile.id });
     if (error || typeof artDirectionId !== "string") throw error ?? new Error("Could not persist Visual Language draft.");
-    const localeUpdate = await createAdminClient().from("campaign_art_directions").update({ output_locale: result.outputLanguage.locale, text_direction: result.outputLanguage.textDirection, locale_source: result.outputLanguage.source }).eq("id", artDirectionId);
+    const localeUpdate = await createDataClient().from("campaign_art_directions").update({ output_locale: result.outputLanguage.locale, text_direction: result.outputLanguage.textDirection, locale_source: result.outputLanguage.source }).eq("id", artDirectionId);
     if (localeUpdate.error) throw localeUpdate.error;
     await completeRun(runId, { art_direction_id: artDirectionId, evidence_refs: sources, openai_response_id: result.responseId, status: "COMPLETED", resolved_prompt_version: result.editablePrompt.version, resolved_prompt_content_hash: result.editablePrompt.contentHash });
     return { artDirectionId, status: "DRAFT" as const, sources };
@@ -369,7 +369,7 @@ export async function generateArtDirection(input: { campaignId: string; foundati
 export async function evaluateArtDirection(input: { campaignId: string; artDirectionId: string }) {
   if (!isUuid(input.campaignId) || !isUuid(input.artDirectionId)) throw new DomainError("ART_DIRECTION_INPUT", "Visual Language comparison could not be verified.");
   const { profile } = await requireCampaignStudioPilotUser(`/campaign-studio/${input.campaignId}`);
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: art, error } = await admin.from("campaign_art_directions").select("id, content, foundation_snapshot_id, status").eq("id", input.artDirectionId).eq("campaign_pilot_id", input.campaignId).maybeSingle();
   if (error) throw error;
   if (!art || art.status === "STALE") throw new DomainError("ART_DIRECTION_BLOCKED", "A current Visual Language is required before asking the Campaign Brain.");
@@ -405,7 +405,7 @@ export async function evaluateArtDirection(input: { campaignId: string; artDirec
 export async function markArtDirectionReadyForKeyVisuals(input: { campaignId: string; artDirectionId: string }) {
   if (!isUuid(input.campaignId) || !isUuid(input.artDirectionId)) throw new DomainError("ART_DIRECTION_INPUT", "Visual Language readiness could not be verified.");
   const { profile } = await requireCampaignStudioPilotUser(`/campaign-studio/${input.campaignId}`);
-  const { data, error } = await createAdminClient().rpc("mark_campaign_art_direction_ready_for_key_visuals_atomic", { p_campaign_pilot_id: input.campaignId, p_art_direction_id: input.artDirectionId, p_ready_by: profile.id });
+  const { data, error } = await createDataClient().rpc("mark_campaign_art_direction_ready_for_key_visuals_atomic", { p_campaign_pilot_id: input.campaignId, p_art_direction_id: input.artDirectionId, p_ready_by: profile.id });
   if (error || typeof data !== "string") throw error ?? new Error("Could not mark Visual Language ready.");
   return { artDirectionId: data, status: "READY_FOR_KEY_VISUALS" as const };
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type RedeemedBrandMembershipRole = "OWNER" | "BRAND_SPECIALIST";
 
@@ -38,7 +38,7 @@ export async function activateRedeemedBrandMembership({
   accessKeyId: string;
   userId: string;
 }): Promise<RedeemedBrandMembershipActivation> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .rpc("activate_redeemed_brand_membership_atomic", {
       p_access_key_id: accessKeyId,

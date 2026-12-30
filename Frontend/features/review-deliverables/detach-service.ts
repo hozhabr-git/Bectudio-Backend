@@ -2,7 +2,7 @@ import "server-only";
 
 import { removePrivateFileOrQueue } from "@/features/documents/storage-cleanup";
 import { cleanupKnowledgeFileByFileId } from "@/features/rag/openai-file-search";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type DeliverableTable =
   | "city_model_district_files"
@@ -31,7 +31,7 @@ export async function removeFileRecordAndStorage({
   fileId: string;
   reason: "ADMIN_FILE_DELETED" | "REVIEW_DELIVERABLE_REPLACED";
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select("id, storage_path")
@@ -71,7 +71,7 @@ export async function detachDeliverableFile({
   match: Record<string, string>;
   fileColumns?: string[];
 }): Promise<{ removed: boolean }> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   let selectQuery = admin.from(table).select(fileColumns.join(", ")).limit(1);
   for (const [key, value] of Object.entries(match)) {

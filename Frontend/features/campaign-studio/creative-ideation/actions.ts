@@ -34,7 +34,7 @@ import {
 import { isDomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { resolveUserFacingLanguage } from "@/lib/ai/user-facing-language";
 import { isUuid } from "@/lib/utils";
 import { creativeSectionAnswer } from "@/features/campaign-studio/creative-ideation/section-response-policy";
@@ -69,7 +69,7 @@ async function creativeDirectionContentHash(
   direction: { title: string | null; content: string } | null,
 ) {
   if (!direction) return null;
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "campaign_creative_direction_content_hash",
     {
       p_title: direction.title,
@@ -83,7 +83,7 @@ async function creativeDirectionContentHash(
 }
 
 export async function currentCreativeFoundationRuleContext(): Promise<CreativeAgentRuleContext> {
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_creative_foundation_rule_versions")
     .select("version, content, content_hash")
     .eq("is_current", true)
@@ -121,7 +121,7 @@ async function currentReadyFoundationSnapshot(input: {
   brainBuildId: string | null;
 }): Promise<ReadyFoundationSnapshotInput | null> {
   if (!input.brainBuildId) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: snapshotData, error: snapshotError } = await admin
     .from("campaign_creative_foundation_snapshots")
     .select("id, snapshot_hash")
@@ -182,7 +182,7 @@ async function findReflectionDirection(input: {
   directionId?: string;
   content?: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const runQuery = (columns: string) => {
     const query = admin
       .from("campaign_creative_directions")
@@ -271,7 +271,7 @@ export async function persistCompletedCreativeAgentRun(input: {
 }) {
   if (!input.brainBuildId || !input.campaignVectorStoreId) return null;
   const completedAt = new Date().toISOString();
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_creative_agent_runs")
     .insert({
       campaign_pilot_id: input.campaignId,
@@ -345,7 +345,7 @@ export async function autosaveCreativeBriefSectionsAction(
         updated_at: now,
       };
     });
-    const { error } = await createAdminClient()
+    const { error } = await createDataClient()
       .from("campaign_creative_brief_sections")
       .upsert(rows, { onConflict: "creative_brief_id,section_key" });
     if (error) throw error;
@@ -368,7 +368,7 @@ async function getOrCreateThread(
   ruleContext: CreativeAgentRuleContext,
   ruleVectorStoreId: string | null,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_creative_threads")
     .upsert(
@@ -529,7 +529,7 @@ export async function brainstormCreativeSectionAction(input: {
       outputLanguage.source === "CURRENT_REQUEST" &&
       workspace.brief.languageCode !== outputLanguage.languageCode
     ) {
-      const languageUpdate = await createAdminClient()
+      const languageUpdate = await createDataClient()
         .from("campaign_creative_briefs")
         .update({
           language_code: outputLanguage.languageCode,
@@ -559,7 +559,7 @@ export async function brainstormCreativeSectionAction(input: {
       requestedBy: profile.id,
       outputLanguage: result.outputLanguage,
     });
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data: persistedMessages, error: messageError } = await admin
       .from("campaign_creative_messages")
       .insert([
@@ -744,7 +744,7 @@ export async function evaluateCreativeBriefAction(input: {
       requestedBy: profile.id,
       outputLanguage: result.outputLanguage,
     });
-    const { data, error } = await createAdminClient()
+    const { data, error } = await createDataClient()
       .from("campaign_creative_evaluations")
       .insert(evaluations.map((evaluation) => ({
         creative_brief_id: workspace.brief.id,

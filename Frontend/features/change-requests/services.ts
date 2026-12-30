@@ -33,7 +33,7 @@ import { buildChangeRequestReviewEmail } from "@/lib/email/templates";
 import { sendEmailWithResend } from "@/lib/email/sendEmail";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "change_request";
 
@@ -61,7 +61,7 @@ async function reopenIntakeForBrand(
   if (!session || (session.status !== "LOCKED" && !session.lockedAt)) {
     return;
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("intake_sessions")
     .update({
@@ -135,7 +135,7 @@ async function resolveChangeRequestRequesterEmail({
   recipient,
   requestId,
 }: {
-  admin: ReturnType<typeof createAdminClient>;
+  admin: ReturnType<typeof createDataClient>;
   brandId: string;
   recipient: ChangeRequestReviewRecipientRow | null;
   requestId: string;
@@ -165,7 +165,7 @@ async function resolveChangeRequestRequesterEmail({
 }
 
 async function loadChangeRequestReviewRecipient(request: ChangeRequestRecord) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [recipientResult, brandResult] = await Promise.all([
     request.requestedBy
       ? admin
@@ -332,7 +332,7 @@ export async function createChangeRequest({
     changeRequestError(targetError);
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("change_requests")
     .insert({
@@ -440,7 +440,7 @@ export async function reviewChangeRequest({
   }
 
   const nowIso = new Date().toISOString();
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("change_requests")
     .update({

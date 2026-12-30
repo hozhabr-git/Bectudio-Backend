@@ -5,7 +5,7 @@ import {
   createPrivateFileSignedInlineUrl,
 } from "@/features/documents/storage";
 import { DomainError, wrapSupabaseError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import {
   campaignPilotDocumentSlots,
@@ -260,7 +260,7 @@ async function currentVersionsByDocumentId(
     return new Map();
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_pilot_document_versions")
     .select("id, document_id, file_id, version_number, review_status")
@@ -285,7 +285,7 @@ async function currentVersionsByDocumentId(
 export async function listCampaignPilotBrands(): Promise<
   CampaignPilotBrandOption[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")
@@ -302,7 +302,7 @@ export async function listCampaignPilotBrands(): Promise<
 }
 
 export async function listCampaignPilots(): Promise<CampaignPilotListItem[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_pilots")
     .select(
@@ -393,7 +393,7 @@ export async function getCampaignPilotById(
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_pilots")
     .select(
@@ -562,7 +562,7 @@ export async function getCampaignPilotDocumentBySlug(
     };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: versionData, error: versionError } = await admin
     .from("campaign_pilot_document_versions")
     .select(
@@ -727,7 +727,7 @@ export async function createCampaignPilot(
     throw new DomainError("CAMPAIGN_NAME_REQUIRED", "Enter the Campaign name.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: brandData, error: brandError } = await admin
     .from("brands")
     .select("id, name")
@@ -790,7 +790,7 @@ export async function deleteCampaignPilot(input: {
     );
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: deletedCampaignId, error } = await admin.rpc(
     "delete_campaign_pilot_atomic",
     {

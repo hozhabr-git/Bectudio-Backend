@@ -19,7 +19,7 @@ import { configuredImageModel } from "@/lib/image/config";
 import { generateImage } from "@/lib/openrouter/image";
 import type { ImageModelId } from "@/lib/openrouter/models";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { buildSlideVisualPrompt } from "@/features/campaign-studio/proposal-builder/presentation-workflow";
 
@@ -38,7 +38,7 @@ async function approvedKeyVisualBytes(
   scope: Pick<Evaluator6KnowledgeScope, "campaignId">,
   assetId: string,
 ) {
-  const { data: row, error } = await createAdminClient()
+  const { data: row, error } = await createDataClient()
     .from("campaign_visual_assets")
     .select("id,storage_path,sha256,mime_type")
     .eq("id", assetId)
@@ -57,7 +57,7 @@ async function approvedKeyVisualBytes(
       "The approved Key Visual could not be verified for this Campaign.",
     );
   }
-  const { data: blob, error: downloadError } = await createAdminClient()
+  const { data: blob, error: downloadError } = await createDataClient()
     .storage.from(agentImagesBucket)
     .download(String(row.storage_path));
   if (downloadError || !blob) {
@@ -81,7 +81,7 @@ async function approvedMoodboardBytes(
   scope: Pick<PresentationVisualScope, "campaignId">,
   assetId: string,
 ) {
-  const { data: row, error } = await createAdminClient()
+  const { data: row, error } = await createDataClient()
     .from("campaign_visual_assets")
     .select("id,storage_path,sha256,mime_type")
     .eq("id", assetId)
@@ -100,7 +100,7 @@ async function approvedMoodboardBytes(
       "The approved Moodboard reference could not be verified for this Campaign.",
     );
   }
-  const { data: blob, error: downloadError } = await createAdminClient()
+  const { data: blob, error: downloadError } = await createDataClient()
     .storage.from(agentImagesBucket)
     .download(String(row.storage_path));
   if (downloadError || !blob) {
@@ -130,7 +130,7 @@ async function executionAssetReferenceBytes(
       "The Creative Asset revision source could not be verified.",
     );
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error } = await admin
     .from("campaign_execution_assets")
     .select(

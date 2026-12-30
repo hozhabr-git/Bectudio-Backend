@@ -2,7 +2,7 @@ import "server-only";
 
 import { listCreativeAssetTypes } from "@/features/campaign-studio/proposal-builder/creative-asset-catalog";
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 export type MediaPlanExecutionTrack = {
@@ -34,7 +34,7 @@ export async function getMediaPlanExecutionTracks(input: {
     }));
   }
 
-  const result = await createAdminClient()
+  const result = await createDataClient()
     .from("campaign_media_plan_execution_tracks")
     .select("asset_type_key,is_selected,locked_at")
     .eq("campaign_pilot_id", input.campaignId)
@@ -61,7 +61,7 @@ export async function getApprovedExecutionTrackKeys(campaignId: string) {
       "Campaign execution departments could not be verified.",
     );
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const documentResult = await admin
     .from("campaign_pilot_documents")
     .select("id")

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const CODE = "campaign_document_approval";
@@ -55,7 +55,7 @@ export async function approveCampaignPilotDocument({
     throw new DomainError(CODE, "Document approval could not be verified.");
   }
 
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "approve_campaign_pilot_document_atomic",
     {
       p_campaign_pilot_id: campaignId,

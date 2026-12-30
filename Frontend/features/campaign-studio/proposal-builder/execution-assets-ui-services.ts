@@ -23,7 +23,7 @@ import type {
   ExecutionAssetVersionState,
   ExecutionAssetVersionView,
 } from "@/features/campaign-studio/proposal-builder/execution-assets-ui-types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type JsonObject = Record<string, unknown>;
 
@@ -154,7 +154,7 @@ export async function getExecutionAssetsWorkspace(
         })
       : scopeResult;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const revisionWorkflow = await getExecutionAssetRevisionSchemaState(admin);
   const assetResult = await admin
     .from("campaign_execution_assets")

@@ -1,7 +1,7 @@
 import "server-only";
 import { withExecutionBrand } from "@/features/provider-settings/runtime";
 import { brainAttachmentVisionPrompt } from "@/features/agents/brain/brain-prompt";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import path from "node:path";
 import type { JSZipObject } from "jszip";
 import { z } from "zod";
@@ -27,16 +27,16 @@ export function attachmentMetadata(file: File, id: string): OwnerNoteAttachment 
   return { id: uuid.parse(id), name: path.basename(file.name).replace(/[\x00-\x1f\x7f]/g, "").slice(0,200), mimeType, size: file.size };
 }
 export async function saveAttachment(brandId: string, attachment: OwnerNoteAttachment, bytes: Buffer) {
-  const { error } = await createAdminClient().storage.from(bucket).upload(filePath(brandId, attachment.id), bytes, { contentType: attachment.mimeType, upsert: false });
+  const { error } = await createDataClient().storage.from(bucket).upload(filePath(brandId, attachment.id), bytes, { contentType: attachment.mimeType, upsert: false });
   if (error) throw error;
 }
 export async function readAttachment(brandId: string, attachment: OwnerNoteAttachment) {
-  const { data, error } = await createAdminClient().storage.from(bucket).download(filePath(brandId, attachment.id));
+  const { data, error } = await createDataClient().storage.from(bucket).download(filePath(brandId, attachment.id));
   if (error || !data) throw error || new Error("Attachment not found");
   return Buffer.from(await data.arrayBuffer());
 }
 export async function deleteAttachment(brandId: string, attachment: OwnerNoteAttachment) {
-  const { error } = await createAdminClient().storage.from(bucket).remove([filePath(brandId, attachment.id)]);
+  const { error } = await createDataClient().storage.from(bucket).remove([filePath(brandId, attachment.id)]);
   if (error) throw error;
 }
 export async function extractOwnerAttachment(brandId: string, attachment: OwnerNoteAttachment, options: { visualReference?: boolean } = {}) {

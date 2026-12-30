@@ -5,7 +5,7 @@ import {
   isDomainErrorWithCode,
   wrapSupabaseError,
 } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const BUDGET_ERROR_CODE = "openrouter_budget_exceeded";
 
@@ -47,7 +47,7 @@ export async function reserveRunUsage({
   brandId: string;
   kind: UsageKind;
 }): Promise<UsageReservation> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
   const { data, error } = await admin.rpc("reserve_ai_budget", {
     p_brand_id: brandId,
@@ -76,7 +76,7 @@ export async function reserveRunUsage({
 export async function releaseRunUsageReservation(
   reservation: UsageReservation,
 ): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.rpc("release_ai_budget_reservation", {
     p_reservation_id: reservation.id,
   });
@@ -127,7 +127,7 @@ export async function recordRunUsage({
     );
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const safeCost = Number.isFinite(costCents) ? Math.max(0, costCents) : 0;
 
   const { data, error: usageError } = await admin.rpc("settle_ai_usage", {
@@ -157,7 +157,7 @@ export async function attachRunUsage({
   usageIds: string[];
 }): Promise<void> {
   if (usageIds.length === 0) return;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.rpc("attach_ai_usage_to_run", {
     p_run_id: runId,
     p_usage_ids: usageIds,
@@ -183,7 +183,7 @@ function numeric(value: number | string | null | undefined): number {
 export async function getBrandAiBudgetSummary(
   brandId: string,
 ): Promise<BrandAiBudgetSummary> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .rpc("get_brand_ai_usage_summary", { p_brand_id: brandId })
     .maybeSingle<{
@@ -240,7 +240,7 @@ export async function getRecentMonthUsageRows(
   brandId: string,
   limit = 50,
 ): Promise<MonthUsageRow[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_run_usage")
     .select(

@@ -6,7 +6,7 @@ import { toFile } from "openai";
 import { getCurrentApplicableCampaignBrainBuild } from "@/features/campaign-studio/creative-ideation/services";
 import { logServerError } from "@/lib/logging/server";
 import { getOpenAIClientForCampaign } from "@/lib/openai/client";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type ApprovedKnowledgeStage = "CREATIVE_STRATEGY" | "VISUAL_DEVELOPMENT" | "CREATIVE_DEVELOPMENT";
 
@@ -53,7 +53,7 @@ async function deleteProviderFileIfPresent(input: {
 export async function supersedeApprovedCampaignKnowledge(
   input: ApprovedKnowledgeIdentity,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: superseded, error } = await admin
     .from("campaign_approved_knowledge_artifacts")
     .select("id,openai_file_id,vector_store_file_id")
@@ -123,7 +123,7 @@ export async function syncApprovedCampaignKnowledge(input: {
   if (!content) return { status: "SKIPPED" as const };
   const build = await getCurrentApplicableCampaignBrainBuild(input.campaignId);
   if (!build?.vector_store_id) throw new Error("Current Campaign Brain Vector Store is unavailable.");
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const uploadBytes = input.artifact?.bytes ?? Buffer.from(content, "utf8");
   // Hash the approved semantic content rather than container bytes. DOCX/PDF
   // packages can carry changing metadata, so byte hashing would create a new

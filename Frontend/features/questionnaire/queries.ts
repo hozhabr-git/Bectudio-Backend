@@ -25,7 +25,7 @@ import type {
 } from "@/features/questionnaire/types";
 import { cacheSharedConfig } from "@/lib/cache/shared";
 import { CACHE_TAGS } from "@/lib/cache/tags";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingColumnError,
   isMissingTableError,
@@ -202,7 +202,7 @@ async function getIntakeAccessForProfileLegacy({
   profileId: string;
   brandId?: string;
 }): Promise<IntakeAccessContext | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { data: profileData } = await admin
     .from("users_profile")
@@ -339,7 +339,7 @@ async function getIntakeAccessForProfileLegacy({
 }
 
 export async function getLatestIntakeSessionForBrand(brandId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_sessions")
     .select("id, brand_id, status, completion_percent, locked_at, locked_by")
@@ -356,7 +356,7 @@ export async function getLatestIntakeSessionForBrand(brandId: string) {
 }
 
 async function loadIntakeSectionsWithQuestions() {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const loadSectionsAndQuestions = (activeOnly: boolean) => {
     let sectionsQuery = admin
       .from("question_sections")
@@ -436,7 +436,7 @@ export async function getIntakeAnswersForSession({
   sessionId: string;
   questions: IntakeQuestion[];
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_answers")
     .select("id, session_id, question_id, value, updated_by")
@@ -477,7 +477,7 @@ export async function getIntakeAnswersForSession({
 export async function getMarkedDoneQuestionIds(
   sessionId: string,
 ): Promise<string[] | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_answers")
     .select("question_id")
@@ -556,7 +556,7 @@ export async function getIntakePageData({
 export async function getLatestIntakeSnapshotId(
   sessionId: string,
 ): Promise<string | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_snapshots")
     .select("id")
@@ -581,7 +581,7 @@ export async function getIntakeSnapshotForProfile({
   profileId: string;
   snapshotId: string;
 }): Promise<{ snapshotJson: IntakeSnapshotJson; brandName: string } | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_snapshots")
     .select("id, brand_id, snapshot_json")
@@ -614,7 +614,7 @@ export async function getIntakeSnapshotForProfile({
 export async function getIntakeSubmissionsForAdmin(): Promise<
   IntakeSubmissionSummary[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("intake_snapshots")
     .select("id, brand_id, created_at, snapshot_json, brands(name)")

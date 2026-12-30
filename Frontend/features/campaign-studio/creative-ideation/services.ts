@@ -27,7 +27,7 @@ import {
   type CreativeSource,
 } from "@/features/campaign-studio/creative-ideation/types";
 import { DomainError, wrapSupabaseError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 type KnowledgeSetRow = {
@@ -110,7 +110,7 @@ function isCandidateSchemaUnavailable(error: unknown) {
 }
 
 async function loadFoundationReview(
-  admin: ReturnType<typeof createAdminClient>,
+  admin: ReturnType<typeof createDataClient>,
   creativeBriefId: string,
 ): Promise<CreativeFoundationReview> {
   const empty: CreativeFoundationReview = {
@@ -230,7 +230,7 @@ function sources(value: unknown): CreativeSource[] {
 export async function getCurrentApplicableCampaignBrainBuild(
   campaignId: string,
 ): Promise<ApplicableBrainBuild | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .rpc("get_current_applicable_campaign_brain_build", {
       p_campaign_pilot_id: campaignId,
@@ -253,7 +253,7 @@ async function ensureKnowledgeSet(
   brandId: string,
   vectorStoreId: string | null,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: existingData, error: existingError } = await admin
     .from("campaign_knowledge_sets")
     .select("id, campaign_pilot_id, brand_id, vector_store_id")
@@ -285,7 +285,7 @@ async function ensureKnowledgeSet(
 }
 
 async function ensureBrief(campaignId: string, knowledgeSetId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("campaign_creative_briefs")
     .upsert(
@@ -336,7 +336,7 @@ async function syncUpstreamKnowledgeSources(
       : [],
   );
   if (rows.length === 0) return;
-  const { error } = await createAdminClient()
+  const { error } = await createDataClient()
     .from("campaign_knowledge_sources")
     .upsert(rows, { onConflict: "knowledge_set_id,source_type" });
   if (error) throw wrapSupabaseError(error, "Could not map Campaign Knowledge sources");
@@ -371,7 +371,7 @@ export async function getCreativeIdeationWorkspace(
     Boolean(applicableBrainBuild),
   );
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [sectionResult, directionResult, threadResult, evaluationResult, assetResult, sourceResult, readinessResult, snapshotResult, artDirectionResult] =
     await Promise.all([
       admin
@@ -864,7 +864,7 @@ export async function requireEditableCreativeBrief(campaignId: string) {
   if (!isUuid(campaignId)) {
     throw new DomainError("CREATIVE_BRIEF_NOT_FOUND", "Strategy was not found.");
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [campaignResult, applicableBrainBuild] = await Promise.all([
     admin
       .from("campaign_pilots")
@@ -930,7 +930,7 @@ export async function hasReadyCreativeFoundationSnapshot(
   campaignId: string,
   creativeBriefId: string,
 ) {
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_creative_foundation_snapshots")
     .select(
       "id, version_number, status, campaign_creative_foundation_snapshot_items(section_key)",
@@ -971,7 +971,7 @@ export async function archiveCreativeOutputsForKnowledgeRepair({
   archivedBy: string | null;
   reason: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: briefData, error: briefError } = await admin
     .from("campaign_creative_briefs")
     .select("id")

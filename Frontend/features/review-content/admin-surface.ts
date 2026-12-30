@@ -16,7 +16,7 @@ import {
   type ReviewSurfaceFile,
 } from "@/features/review-content/surface";
 import { getStakeholderReportRowByBrand } from "@/features/stakeholder-interviews/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 export type AdminReviewSurface = ReviewSurfaceData & {
@@ -28,7 +28,7 @@ export type AdminReviewSurface = ReviewSurfaceData & {
 
 async function fileById(fileId: string | null): Promise<ReviewSurfaceFile | null> {
   if (!fileId || !isUuid(fileId)) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select("id, storage_path, original_name, mime_type")
@@ -51,7 +51,7 @@ async function fileById(fileId: string | null): Promise<ReviewSurfaceFile | null
 }
 
 async function brandName(brandId: string): Promise<string | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = await admin
     .from("brands")
     .select("name")

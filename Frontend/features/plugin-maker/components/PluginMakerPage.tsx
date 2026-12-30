@@ -6,7 +6,7 @@ import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { brandIconPublicUrl } from "@/features/admin/brand-icons/storage";
 import { isDevelopmentUserBrand } from "@/features/development/access";
 import { requireUserProfile } from "@/features/auth/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { PluginMakerStudio } from "@/features/plugin-maker/components/PluginMakerStudio";
 import {
   getPluginMakerProject,
@@ -31,7 +31,7 @@ function missingTable(error: unknown) {
 async function brandLogoDataUrl(brandId: string | null) {
   if (!brandId) return null;
   try {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data } = await admin
       .from("brands")
       .select("icon_path")

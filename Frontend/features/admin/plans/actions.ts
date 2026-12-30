@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import type { PlanFormState } from "@/features/admin/plans/form-state";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 function parseCommonFields(formData: FormData):
   | { ok: true; values: {
@@ -67,7 +67,7 @@ export async function createPlanAction(
   const parsed = parseCommonFields(formData);
   if (!parsed.ok) return { status: "error", message: parsed.message };
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.from("plans").insert(parsed.values);
 
   if (error) {
@@ -98,7 +98,7 @@ export async function updatePlanAction(
   const parsed = parseCommonFields(formData);
   if (!parsed.ok) return { status: "error", message: parsed.message };
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("plans")
     .update(parsed.values)

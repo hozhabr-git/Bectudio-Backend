@@ -15,7 +15,7 @@ import type {
 } from "@/features/brand-assets/types";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { wrapSupabaseError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -34,7 +34,7 @@ type BrandRow = {
 
 export default async function AdminBrandIconsPage() {
   await requirePlatformOwner("/admin/brand-icons");
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandsResult, charactersResult, productsResult, patternsResult] =
     await Promise.all([
     admin

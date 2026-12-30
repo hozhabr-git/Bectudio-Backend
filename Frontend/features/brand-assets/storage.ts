@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const brandImageAssetsBucket = "brand-image-assets";
 export const brandIconsBucket = "brand-icons";
@@ -12,7 +12,7 @@ export async function uploadBrandImageAsset({
   storagePath: string;
   file: File;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(brandImageAssetsBucket)
     .upload(storagePath, await file.arrayBuffer(), {
@@ -30,7 +30,7 @@ export async function uploadBrandImageAssetBytes({
   storagePath: string;
   body: ArrayBuffer | Uint8Array;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(brandImageAssetsBucket)
     .upload(storagePath, body, {
@@ -42,7 +42,7 @@ export async function uploadBrandImageAssetBytes({
 }
 
 export async function removeBrandImageAsset(storagePath: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.storage
     .from(brandImageAssetsBucket)
     .remove([storagePath]);
@@ -53,7 +53,7 @@ export async function createBrandImageAssetSignedUrl(
   storagePath: string | null,
 ): Promise<string | null> {
   if (!storagePath) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage
     .from(brandImageAssetsBucket)
     .createSignedUrl(storagePath, 60 * 60);
@@ -68,7 +68,7 @@ export async function downloadBrandAssetAsBase64({
   bucket: typeof brandImageAssetsBucket | typeof brandIconsBucket;
   storagePath: string;
 }): Promise<string> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.storage.from(bucket).download(storagePath);
   if (error || !data) {
     throw error ?? new Error(`Brand image asset is missing: ${storagePath}`);

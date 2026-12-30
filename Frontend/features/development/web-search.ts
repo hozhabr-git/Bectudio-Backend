@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
@@ -8,7 +9,7 @@ export async function searchTheWeb(query: string, model: string) {
   const question = query.trim().slice(0, 1_000);
   if (!apiKey || !question) return "";
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await backendProviderFetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,

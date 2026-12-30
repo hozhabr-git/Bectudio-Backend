@@ -18,7 +18,7 @@ import type {
   ClaimBrandResult,
 } from "@/features/brands/claim-brand/types";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type BrandRow = {
   id: string;
@@ -87,7 +87,7 @@ async function getClaimableBrand({
   brandId: string;
   now: Date;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandResult, entitlementResult] = await Promise.all([
     admin
       .from("brands")

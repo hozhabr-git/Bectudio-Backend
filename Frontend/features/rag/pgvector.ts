@@ -13,7 +13,7 @@ import {
 import { BRAND_KNOWLEDGE_PROVIDER } from "@/features/rag/schema";
 import { extractTextFromFile } from "@/features/review-content/text-extractor";
 import type { RagApprovedSyncFile, VectorSearchRow } from "@/features/rag/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const knowledgeBaseColumns = [
   "id",
@@ -50,7 +50,7 @@ export async function getOrCreateLocalKnowledgeBase({
 }: {
   brandId: string;
 }): Promise<LocalKnowledgeBaseRow> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const storeId = localPgvectorStoreId(brandId);
   const now = new Date().toISOString();
   const { data: existing, error: existingError } = await admin
@@ -124,7 +124,7 @@ export async function indexKnowledgeFileIntoPgvector(file: RagApprovedSyncFile) 
     embedding: embeddings[chunkIndex],
   }));
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("replace_knowledge_chunks", {
     p_knowledge_file_id: file.knowledgeFileId,
     p_brand_id: file.brandId,
@@ -167,7 +167,7 @@ export async function searchBrandKnowledgeRows({
   const scopedModuleIds = Array.from(
     new Set((moduleIds ?? []).map((id) => id.trim()).filter(Boolean)),
   );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("match_knowledge_chunks", {
     query_embedding: toPgvectorLiteral(embedding),
     match_brand_id: brandId,

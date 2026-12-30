@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
@@ -38,7 +39,7 @@ async function transcribeOpenRouter(
   language?: string,
 ): Promise<TranscribedSpeech> {
   const apiKey = await resolveProviderApiKey("OPENROUTER");
-  const response = await fetch("https://openrouter.ai/api/v1/audio/transcriptions", {
+  const response = await backendProviderFetch("https://openrouter.ai/api/v1/audio/transcriptions", {
     method: "POST",
     signal: AbortSignal.timeout(60000),
     headers: {
@@ -106,7 +107,7 @@ async function transcribeOpenAICompatible({
     new File([new Uint8Array(bytes)], filename, { type: mimeType || "audio/webm" }),
   );
 
-  const response = await fetch(url, {
+  const response = await backendProviderFetch(url, {
     method: "POST",
     signal: AbortSignal.timeout(60000),
     headers: { Authorization: `Bearer ${apiKey}` },
@@ -146,7 +147,7 @@ async function transcribeElevenLabs(
   form.set("tag_audio_events", "false");
   if (language) form.set("language_code", language);
 
-  const response = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+  const response = await backendProviderFetch("https://api.elevenlabs.io/v1/speech-to-text", {
     method: "POST",
     signal: AbortSignal.timeout(60000),
     headers: { "xi-api-key": apiKey },

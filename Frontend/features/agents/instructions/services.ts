@@ -3,7 +3,7 @@ import "server-only";
 import type { UserProfile } from "@/features/auth/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const CODE = "brand_instruction_service";
 
@@ -26,7 +26,7 @@ export async function upsertBrandAgentInstruction({
   instruction: string;
   isEnabled: boolean;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.rpc(
     "upsert_brand_agent_instruction_atomic",
     {

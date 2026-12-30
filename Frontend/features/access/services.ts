@@ -31,7 +31,7 @@ import {
   type AuditAction,
   type AuditJson,
 } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const accessKeySafeColumns = [
   "id",
@@ -211,7 +211,7 @@ async function expireAccessKey(accessKey: AccessKeySafeRecord) {
     return accessKey;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .update({ status: "EXPIRED" satisfies AccessKeyStatus })
@@ -261,7 +261,7 @@ export async function createAccessKey(
     throw new Error(configurationFailure.message);
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .insert({
@@ -310,7 +310,7 @@ export async function updateAccessKeyEmailDelivery({
   accessKeyId: string;
   resendEmailId: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .update({ resend_email_id: resendEmailId })
@@ -334,7 +334,7 @@ export async function revokeUnusedAccessKey({
   actorUserId: string;
   actorRole?: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .update({ status: "REVOKED" satisfies AccessKeyStatus })
@@ -384,7 +384,7 @@ export async function redeemAccessKey({
     return result;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .select(accessKeySafeColumns)
@@ -553,7 +553,7 @@ export async function rollbackAccessKeyRedemption({
   actorRole?: string | null;
 }): Promise<void> {
   const { before, after } = redemption;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .update({

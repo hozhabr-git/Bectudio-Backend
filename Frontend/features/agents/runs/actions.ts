@@ -44,7 +44,7 @@ import { isBudgetExceededError } from "@/features/openrouter/usage";
 import { isDomainErrorWithCode } from "@/lib/errors";
 import { logServerError, logServerInfo } from "@/lib/logging/server";
 import { ROUTES } from "@/lib/routes";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -463,7 +463,7 @@ export async function setAgentGeneratedMediaPinAction(
     return { ok: false, message: "This generated file could not be pinned." };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_runs")
     .select("id, agent_id, output")

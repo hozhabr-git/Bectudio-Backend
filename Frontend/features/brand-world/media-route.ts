@@ -1,7 +1,7 @@
 import "server-only";
 import { getCurrentUser, getUserProfileByAuthUserId } from "@/features/auth/queries";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { BRAND_MEDIA_BUCKET } from "./media-server";
 
 export async function serveBrandMedia(request: Request, asset: string, requiredBrandId?: string) {
@@ -13,7 +13,7 @@ export async function serveBrandMedia(request: Request, asset: string, requiredB
   if (access.status !== "ACTIVE_ACCESS" || !access.brandId || (requiredBrandId && access.brandId !== requiredBrandId))
     return new Response(null, { status: 403 });
   if (!/^[a-zA-Z0-9_-]+$/.test(asset)) return new Response(null, { status: 404 });
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: media, error } = await admin.from("brand_media_assets")
     .select("storage_path,mime_type").eq("brand_id", access.brandId).eq("id", asset).maybeSingle();
   if (error) return new Response(null, { status: 503 });

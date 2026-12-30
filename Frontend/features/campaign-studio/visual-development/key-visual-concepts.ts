@@ -31,7 +31,7 @@ import { configuredImageModel } from "@/lib/image/config";
 import { type ImageModelId } from "@/lib/openrouter/models";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
 import { validateSecureUpload } from "@/lib/security/file-upload";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import {
   composeCampaignStudioInstructions,
@@ -374,7 +374,7 @@ async function loadScope(
   campaignId: string,
   artDirectionId: string,
 ): Promise<KeyVisualScope> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   if (!applicable)
     throw new DomainError(
@@ -534,7 +534,7 @@ async function createRun(
     currentRequest: intent,
     campaignLanguageCode: scope.languageCode,
   });
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_key_visual_runs")
     .insert({
       campaign_pilot_id: scope.campaignId,
@@ -563,7 +563,7 @@ async function createRun(
 }
 
 async function finishRun(id: string, patch: Record<string, unknown>) {
-  const { error } = await createAdminClient()
+  const { error } = await createDataClient()
     .from("campaign_key_visual_runs")
     .update({ ...patch, completed_at: new Date().toISOString() })
     .eq("id", id);
@@ -763,7 +763,7 @@ async function persistCandidate(input: {
   };
   await uploadAgentImagePng({ storagePath, pngBytes: input.bytes });
   try {
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "create_campaign_key_visual_concept_atomic",
       {
         p_candidate_id: candidateId,
@@ -809,7 +809,7 @@ async function persistCandidate(input: {
         currentRequest: `${input.title}\n${JSON.stringify(input.visualBrief)}`,
         campaignLanguageCode: input.scope.languageCode,
       });
-    const localeUpdate = await createAdminClient()
+    const localeUpdate = await createDataClient()
       .from("campaign_key_visual_concepts")
       .update({
         output_locale: outputLanguage.locale,
@@ -820,7 +820,7 @@ async function persistCandidate(input: {
     if (localeUpdate.error) throw localeUpdate.error;
     return { candidateId, assetId, storagePath, manifest };
   } catch (error) {
-    await createAdminClient()
+    await createDataClient()
       .storage.from(agentImagesBucket)
       .remove([storagePath]);
     throw error;
@@ -1178,7 +1178,7 @@ export async function evaluateKeyVisualConcept(input: {
   const { profile } = await requireCampaignStudioPilotUser(
     `/campaign-studio/${input.campaignId}`,
   );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: candidate, error } = await admin
     .from("campaign_key_visual_concepts")
     .select(
@@ -1250,7 +1250,7 @@ export async function evaluateKeyVisualConcept(input: {
       "VISUAL_DEVELOPMENT_EVALUATOR",
       "Act as an independent senior Art Director and evaluate visual work against the approved Visual Language.",
     );
-    const runLocale = await createAdminClient()
+    const runLocale = await createDataClient()
       .from("campaign_key_visual_runs")
       .update({
         output_locale: outputLanguage.locale,
@@ -1261,7 +1261,7 @@ export async function evaluateKeyVisualConcept(input: {
       })
       .eq("id", runId);
     if (runLocale.error) throw runLocale.error;
-    const candidateLocale = await createAdminClient()
+    const candidateLocale = await createDataClient()
       .from("campaign_key_visual_concepts")
       .update({
         output_locale: outputLanguage.locale,
@@ -1396,7 +1396,7 @@ export async function selectKeyVisualForMoodboard(input: {
   const { profile } = await requireCampaignStudioPilotUser(
     `/campaign-studio/${input.campaignId}`,
   );
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "select_campaign_key_visual_for_moodboard_atomic",
     {
       p_campaign_pilot_id: input.campaignId,

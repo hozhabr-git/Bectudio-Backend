@@ -4,7 +4,7 @@ import { requireUserProfile } from "@/features/auth/queries";
 import { getBrandAccessSummaryForProfile } from "@/features/access/queries";
 import { isLLMBrainConfigError, toBrandBrainUserErrorMessage } from "@/features/agents/brain/llm";
 import { getBrainSessionConversation } from "@/features/agents/brain/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { createAgentImageSignedUrls } from "@/features/agents/runs/image-storage";
 import { filterOwnedAgentImagePaths } from "@/features/agents/runs/schema";
 import {
@@ -44,7 +44,7 @@ export async function deleteBrainSessionAction(
 ): Promise<{ error?: string }> {
   try {
     const { profile } = await requireUserProfile(ROUTES.brain);
-    const admin = createAdminClient();
+    const admin = createDataClient();
 
     const query = admin
       .from("agent_runs")

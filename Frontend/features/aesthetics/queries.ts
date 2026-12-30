@@ -9,7 +9,7 @@ import type {
 } from "@/features/aesthetics/types";
 import { resolveReviewSurface } from "@/features/review-content/surface";
 import type { ReviewSubjectType } from "@/features/review-comments/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingTableError } from "@/lib/supabase/errors";
 import { type AestheticsKind, aestheticsKindSlugs } from "@/lib/routes";
 
@@ -58,7 +58,7 @@ export type AestheticsAdminBrandRow = {
 export async function getAestheticsAdminOverview(): Promise<
   AestheticsAdminBrandRow[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandsResult, deliverablesResult] = await Promise.all([
     admin.from("brands").select("id, name").order("name", { ascending: true }),
     admin
@@ -121,7 +121,7 @@ export async function getAestheticsAdminOverview(): Promise<
 export async function getAestheticsRowsByBrand(
   brandId: string,
 ): Promise<DeliverableRow[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("aesthetics_deliverables")
     .select("id, brand_id, kind, file_id, status, uploaded_at, approved_at")
@@ -137,7 +137,7 @@ export async function getAestheticsRowByBrandAndKind(
   brandId: string,
   kind: AestheticsKind,
 ): Promise<DeliverableRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("aesthetics_deliverables")
     .select("id, brand_id, kind, file_id, status, uploaded_at, approved_at")
@@ -206,7 +206,7 @@ export async function getAestheticsWorkspace({
     };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const fileResult = deliverableRow.file_id
     ? await admin
         .from("files")

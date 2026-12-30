@@ -16,7 +16,7 @@ import {
 import { resolveEvaluator6VectorStores } from "@/features/campaign-studio/proposal-builder/evaluator-6-vector-stores";
 import { getCurrentApplicableCampaignBrainBuild } from "@/features/campaign-studio/creative-ideation/services";
 import { creativeFoundationSectionDefinitions } from "@/features/campaign-studio/creative-ideation/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { loadReadyVisualDevelopmentKnowledge } from "@/features/campaign-studio/visual-development/approved-knowledge";
 
 const requiredBrainDocumentTypes = [
@@ -216,7 +216,7 @@ function upstreamRef(id: string, filename: string): Evaluator6EvidenceRef {
 async function resolveEvaluator6KnowledgeScopeUncached(
   campaignId: string,
 ): Promise<Evaluator6ScopeResult> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   if (!applicable) {
     const { data: latestBrain, error } = await admin

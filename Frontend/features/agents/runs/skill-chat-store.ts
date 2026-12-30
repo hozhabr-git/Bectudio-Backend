@@ -9,7 +9,7 @@ import {
   type SkillChatIndex,
 } from "@/features/agents/runs/skill-chats";
 import type { AgentRunHistoryItem } from "@/features/agents/runs/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -26,7 +26,7 @@ export async function getSkillChatIndex({
   userId: string;
   memoryKey: string;
 }): Promise<SkillChatIndex | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_skill_chat_indexes")
     .select("index_json")
@@ -56,7 +56,7 @@ export async function saveSkillChatIndex({
   memoryKey: string;
   index: SkillChatIndex;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.from("agent_skill_chat_indexes").upsert(
     {
       brand_id: brandId,
@@ -118,7 +118,7 @@ async function ownedSkillChatRunIds({
   const unique = [...new Set(runIds.filter(Boolean))];
   const owned = new Set<string>();
   if (unique.length === 0) return owned;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   for (let index = 0; index < unique.length; index += 100) {
     const chunk = unique.slice(index, index + 100);
     const { data, error } = await admin

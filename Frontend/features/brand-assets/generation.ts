@@ -31,7 +31,7 @@ import type {
   BrandPatternAsset,
   BrandProductAsset,
 } from "@/features/brand-assets/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -91,7 +91,7 @@ async function listBrandPatternAssets(
   brandId: string,
   fallbackPath?: string | null,
 ): Promise<BrandPatternAsset[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   try {
     const { data, error } = await admin
       .from("brand_pattern_assets")
@@ -133,7 +133,7 @@ export async function getBrandImageReferences({
   brandId: string;
   prompt: string;
 }): Promise<BrandImageReference[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const brandResult = await admin
     .from("brands")
     .select("name, icon_path, logo_source_path, pattern_path")
@@ -327,7 +327,7 @@ export async function collectBrandVideoReferences({
     role?: BrandImageReferenceRole;
   }>;
 }> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const brandResult = await admin
     .from("brands")
     .select("name, icon_path, logo_source_path, pattern_path")
@@ -524,7 +524,7 @@ export async function resolveBrandVisualRoster({
   brandId: string;
   brandName?: string;
 }): Promise<string> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const brandResult = await admin
     .from("brands")
     .select("name, pattern_path")

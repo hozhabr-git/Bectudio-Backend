@@ -35,7 +35,7 @@ import { configuredImageModel } from "@/lib/image/config";
 import type { ImageModelId } from "@/lib/openrouter/models";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
 import { validateSecureUpload } from "@/lib/security/file-upload";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import {
   composeCampaignStudioInstructions,
@@ -205,7 +205,7 @@ async function loadScope(
   campaignId: string,
   artDirectionId: string,
 ): Promise<MoodboardScope> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const applicable = await getCurrentApplicableCampaignBrainBuild(campaignId);
   if (!applicable)
     throw new DomainError(
@@ -403,7 +403,7 @@ async function createRun(
     currentRequest: intent,
     campaignLanguageCode: scope.languageCode,
   });
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_key_visual_moodboard_runs")
     .insert({
       campaign_pilot_id: scope.campaignId,
@@ -470,7 +470,7 @@ async function normalizeGeneratedPng(bytes: Buffer) {
 }
 
 async function finishRun(id: string, patch: Record<string, unknown>) {
-  const { error } = await createAdminClient()
+  const { error } = await createDataClient()
     .from("campaign_key_visual_moodboard_runs")
     .update({ ...patch, completed_at: new Date().toISOString() })
     .eq("id", id);
@@ -674,7 +674,7 @@ export async function generateKeyVisualMoodboard(input: {
     };
     await uploadAgentImagePng({ storagePath, pngBytes: image.bytes });
     uploadedStoragePath = storagePath;
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "create_campaign_key_visual_moodboard_composite_atomic",
       {
         p_board_id: boardId,
@@ -714,7 +714,7 @@ export async function generateKeyVisualMoodboard(input: {
     );
     if (error || data !== boardId)
       throw error ?? new Error("Could not persist Moodboard.");
-    const localeUpdate = await createAdminClient()
+    const localeUpdate = await createDataClient()
       .from("campaign_key_visual_moodboards")
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", boardId);
@@ -739,7 +739,7 @@ export async function generateKeyVisualMoodboard(input: {
     };
   } catch (error) {
     if (uploadedStoragePath)
-      await createAdminClient()
+      await createDataClient()
         .storage.from(agentImagesBucket)
         .remove([uploadedStoragePath]);
     await finishRun(runId, {
@@ -826,7 +826,7 @@ export async function registerUploadedKeyVisualMoodboard(input: {
   };
   await uploadAgentImagePng({ storagePath, pngBytes: image.bytes });
   try {
-    const { data, error } = await createAdminClient().rpc(
+    const { data, error } = await createDataClient().rpc(
       "create_campaign_key_visual_moodboard_composite_atomic",
       {
         p_board_id: boardId,
@@ -867,14 +867,14 @@ export async function registerUploadedKeyVisualMoodboard(input: {
     if (error || data !== boardId)
       throw error ?? new Error("Could not persist uploaded Moodboard.");
     const outputLanguage = resolveUserFacingLanguage({ currentRequest: visualRationale, campaignLanguageCode: scope.languageCode });
-    const localeUpdate = await createAdminClient()
+    const localeUpdate = await createDataClient()
       .from("campaign_key_visual_moodboards")
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", boardId);
     if (localeUpdate.error) throw localeUpdate.error;
     return { moodboardId: boardId, status: "DRAFT" as const };
   } catch (error) {
-    await createAdminClient()
+    await createDataClient()
       .storage.from(agentImagesBucket)
       .remove([storagePath]);
     throw error;
@@ -882,7 +882,7 @@ export async function registerUploadedKeyVisualMoodboard(input: {
 }
 
 async function verifiedPng(scope: MoodboardScope, assetId: string) {
-  const { data: row, error: assetError } = await createAdminClient()
+  const { data: row, error: assetError } = await createDataClient()
     .from("campaign_visual_assets")
     .select("id,storage_path,sha256,mime_type,byte_size")
     .eq("id", assetId)
@@ -911,7 +911,7 @@ async function verifiedPng(scope: MoodboardScope, assetId: string) {
       "MOODBOARD_ASSET",
       "Cross-campaign or invalid Moodboard asset was blocked.",
     );
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .storage.from(agentImagesBucket)
     .download(asset.storagePath);
   if (error || !data)
@@ -943,7 +943,7 @@ export async function evaluateKeyVisualMoodboard(input: {
   const { profile } = await requireCampaignStudioPilotUser(
     `/campaign-studio/${input.campaignId}`,
   );
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: board, error } = await admin
     .from("campaign_key_visual_moodboards")
     .select("id,art_direction_id,status")
@@ -1033,7 +1033,7 @@ export async function evaluateKeyVisualMoodboard(input: {
       "VISUAL_DEVELOPMENT_EVALUATOR",
       "Act as an independent senior Art Director and evaluate Moodboard continuity from the selected Key Visual and Visual Language.",
     );
-    const runLocale = await createAdminClient()
+    const runLocale = await createDataClient()
       .from("campaign_key_visual_moodboard_runs")
       .update({
       output_locale: outputLanguage.locale,
@@ -1044,7 +1044,7 @@ export async function evaluateKeyVisualMoodboard(input: {
       })
       .eq("id", runId);
     if (runLocale.error) throw runLocale.error;
-    const moodboardLocale = await createAdminClient()
+    const moodboardLocale = await createDataClient()
       .from("campaign_key_visual_moodboards")
       .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
       .eq("id", board.id);
@@ -1178,7 +1178,7 @@ export async function markKeyVisualMoodboardReadyForProposal(input: {
   const { profile } = await requireCampaignStudioPilotUser(
     `/campaign-studio/${input.campaignId}`,
   );
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "mark_campaign_key_visual_moodboard_ready_for_proposal_atomic",
     {
       p_campaign_pilot_id: input.campaignId,

@@ -2,7 +2,7 @@ import "server-only";
 
 import { notificationAudienceFilter } from "@/features/notifications/schema";
 import type { NotificationRecord } from "@/features/notifications/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type NotificationRow = {
   id: string;
@@ -61,7 +61,7 @@ export async function listNotificationsForProfile({
   limit?: number;
   includeInternalTeamInbox?: boolean;
 }): Promise<NotificationRecord[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("notifications")
     .select(NOTIFICATION_SELECT)
@@ -89,7 +89,7 @@ export async function getUnreadNotificationCount({
   brandId: string | null;
   includeInternalTeamInbox?: boolean;
 }): Promise<number> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { count, error } = await admin
     .from("notifications")
     .select("id", { count: "exact", head: true })

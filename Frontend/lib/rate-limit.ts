@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const RATE_LIMITED_MESSAGE =
   "Too many attempts. Please try again later.";
@@ -136,7 +136,7 @@ export async function checkRateLimit({
 
   const identifierHash = hashRateLimitIdentifier(identifier);
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("increment_rate_limit", {
     p_bucket: bucket,
     p_identifier_hash: identifierHash,

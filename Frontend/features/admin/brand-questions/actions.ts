@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { BRAND_QUESTION_PATTERN } from "./queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { logAudit } from "@/lib/audit/logAudit";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 
@@ -16,7 +16,7 @@ export async function updateBrandQuestion(
   const helpText = String(data.get("help_text") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(id) || !questionText || questionText.length > 5000 || helpText.length > 20000)
     return { status: "error" };
-  const admin = createAdminClient();
+  const admin = createDataClient();
   // The key constraint excludes Nazari's source records and every legacy bank.
   const { data: before, error: readError } = await admin.from("questions")
     .select("question_text,help_text").eq("id", id).like("key", BRAND_QUESTION_PATTERN).maybeSingle();

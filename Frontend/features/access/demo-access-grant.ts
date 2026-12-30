@@ -8,7 +8,7 @@ import {
 import type { AccessKeySafeRecord } from "@/features/access/types";
 import type { BrandRole } from "@/features/admin/types";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type MembershipRow = {
   membership_id: string;
@@ -42,7 +42,7 @@ export async function activateDemoAccessForUser({
   actorRole,
 }: ActivateDemoAccessInput) {
   const role = defaultDemoRole();
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { data, error } = await admin.rpc("activate_demo_access_atomic", {
     p_brand_id: brandId,

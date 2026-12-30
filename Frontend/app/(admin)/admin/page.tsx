@@ -35,7 +35,7 @@ import { SignOutForm } from "@/features/auth/components/SignOutForm";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { getPendingDemoRequestCount } from "@/features/demo-requests/queries";
 import { getI18n } from "@/lib/i18n/get-locale";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -56,7 +56,7 @@ export default async function AdminPage() {
   const { t } = await getI18n();
   const email = user.email ?? profile.email;
   const pendingDemoRequests = await getPendingDemoRequestCount();
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: recentSubmissions } = await admin
     .from("audit_logs")
     .select("brand_id, created_at")

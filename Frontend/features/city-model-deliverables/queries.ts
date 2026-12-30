@@ -16,14 +16,14 @@ import type {
   CityModelDistrictWorkspace,
 } from "@/features/city-model-deliverables/types";
 import { resolveReviewSurface } from "@/features/review-content/surface";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingTableError } from "@/lib/supabase/errors";
 
 export async function getCityModelDeliverableRow(
   brandId: string,
   districtKey: string,
 ): Promise<CityModelDeliverableRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("city_model_district_files")
     .select("id, brand_id, district_key, file_id, status, uploaded_at, approved_at")
@@ -42,7 +42,7 @@ export async function getCityModelDeliverableRow(
 export async function getReadyCityModelDistrictCount(
   brandId: string,
 ): Promise<number> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("city_model_district_files")
     .select("district_key")
@@ -92,7 +92,7 @@ export async function getCityModelDistrictWorkspace({
     mimeType: string | null;
   } | null = null;
   if (row?.file_id) {
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data: fileRow } = await admin
       .from("files")
       .select("storage_path, original_name, mime_type")
@@ -146,7 +146,7 @@ export async function getCityModelDistrictStatuses(
     return {};
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("city_model_district_files")
     .select("district_key, status, file_id")
@@ -175,7 +175,7 @@ export async function getCityModelDistrictStatuses(
 export async function getCityModelAdminDistricts(
   brandId: string,
 ): Promise<CityModelAdminDistrict[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("city_model_district_files")
     .select("district_key, status, file_id")
@@ -225,7 +225,7 @@ export async function getCityModelAdminDistricts(
 export async function getCityModelAdminBrands(): Promise<
   { id: string; name: string }[]
 > {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brands")
     .select("id, name")

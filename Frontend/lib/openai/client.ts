@@ -1,13 +1,13 @@
 import "server-only";
 
 import OpenAI from "openai";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 import { resolveProviderApiKey } from "@/features/provider-settings/runtime";
 import { readTrimmedRuntimeEnv, requireRuntimeEnv } from "@/lib/env/runtime";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
 import { coerceOpenAITextModel } from "@/lib/openai/models";
-import { installPublicDnsDispatcher, publicDnsFetch } from "@/lib/net/public-dns";
+import { createBackendProviderFetch } from "@/lib/backend/provider-fetch";
 
 const CODE = "openai_config";
 const OPENAI_REQUEST_TIMEOUT_MS = 120_000;
@@ -46,16 +46,15 @@ export function shouldStoreOpenAIResponses(): boolean {
 
 export async function getOpenAIClient(brandId?: string): Promise<OpenAI> {
   const apiKey = await resolveProviderApiKey("OPENAI", brandId);
-  installPublicDnsDispatcher();
   const baseURL = readTrimmedRuntimeEnv("OPENAI_BASE_URL") || undefined;
-  return new OpenAI({ apiKey, fetch: publicDnsFetch,
+  return new OpenAI({ apiKey, fetch: createBackendProviderFetch(brandId),
     timeout: OPENAI_REQUEST_TIMEOUT_MS, maxRetries: OPENAI_MAX_RETRIES,
     ...(baseURL ? { baseURL } : {}) });
 }
 export function clearOpenAIClientCache(): void { /* No cross-request credential cache. */ }
 
 export async function getOpenAIClientForCampaign(campaignId: string): Promise<OpenAI> {
-  const { data, error } = await createAdminClient().from("campaign_pilots").select("brand_id").eq("id", campaignId).single();
+  const { data, error } = await createDataClient().from("campaign_pilots").select("brand_id").eq("id", campaignId).single();
   if (error || !data?.brand_id) throw new DomainError("provider_config", "Could not resolve the campaign’s brand.");
   return getOpenAIClient(data.brand_id);
 }

@@ -12,7 +12,7 @@ import { resolveEvaluator6KnowledgeScope } from "@/features/campaign-studio/prop
 import { getCreativeAssetType } from "@/features/campaign-studio/proposal-builder/creative-asset-catalog";
 import { DomainError } from "@/lib/errors";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 import { resolveUserFacingLanguage } from "@/lib/ai/user-facing-language";
 
@@ -72,7 +72,7 @@ async function resolveLineage(input: TextCreativeAssetInput) {
   if (!input.parentAssetVersionId) {
     return { origin, logicalAssetId: randomUUID() };
   }
-  const { data: parent, error } = await createAdminClient()
+  const { data: parent, error } = await createDataClient()
     .from("campaign_execution_assets")
     .select("id,logical_asset_id,lifecycle_state,asset_type,touchpoint")
     .eq("id", input.parentAssetVersionId)
@@ -166,7 +166,7 @@ export async function registerCampaignTextCreativeAsset(
   const lineage = await resolveLineage(input);
   const executionAssetId = randomUUID();
 
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await createDataClient().rpc(
     "create_campaign_execution_text_asset_atomic",
     {
       p_execution_asset_id: executionAssetId,
@@ -214,7 +214,7 @@ export async function registerCampaignTextCreativeAsset(
     currentRequest: body,
     campaignLanguageCode: scope.languageCode,
   });
-  const localeUpdate = await createAdminClient()
+  const localeUpdate = await createDataClient()
     .from("campaign_execution_assets")
     .update({ output_locale: outputLanguage.locale, text_direction: outputLanguage.textDirection, locale_source: outputLanguage.source })
     .eq("id", executionAssetId);
@@ -244,7 +244,7 @@ export async function finalizeCampaignCreativeAsset(input: {
   const { profile } = await requireCampaignStudioPilotUser(
     `/campaign-studio/${input.campaignId}/proposal-builder`,
   );
-  const { error } = await createAdminClient().rpc(
+  const { error } = await createDataClient().rpc(
     "finalize_campaign_execution_asset_atomic",
     {
       p_campaign_pilot_id: input.campaignId,

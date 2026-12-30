@@ -9,7 +9,7 @@ import {
 } from "@/features/agents/runs/image-storage";
 import { agentRunProvider } from "@/features/agents/runs/schema";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -43,7 +43,7 @@ export async function saveUploadedHistoryImage(input: {
     return { ok: false, message: "Active brand access is required." };
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: agentRow, error: agentError } = await admin
     .from("agents")
     .select("id")

@@ -15,7 +15,7 @@ import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
 } from "@/lib/supabase/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type BrandRow = {
   id: string;
@@ -44,7 +44,7 @@ type ProfileRow = {
 export async function getAdminBrandsWithMembers(
   paginationInput?: PaginationInput,
 ): Promise<AdminBrandsPage> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInput);
 
   const { data, error } = await admin

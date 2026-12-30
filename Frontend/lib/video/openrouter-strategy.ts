@@ -1,3 +1,4 @@
+import { backendProviderFetch } from "@/lib/backend/provider-fetch";
 import "server-only";
 
 import {
@@ -53,7 +54,7 @@ export class OpenRouterVideoStrategy implements VideoGeneratorStrategy {
     durationSeconds = DEFAULT_VIDEO_DURATION_SECONDS,
     aspectRatio = "16:9",
   }: GenerateVideoInput): Promise<GenerateVideoResult> {
-    const fetchImpl = this.deps.fetch ?? fetch;
+    const fetchImpl = this.deps.fetch ?? backendProviderFetch;
     const apiKey = await getOpenRouterApiKeyForBrand(brandId);
     const selectedModel = coerceVideoModel(model);
     const selectedQuality = coerceVideoQuality(quality, selectedModel);

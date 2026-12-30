@@ -19,7 +19,7 @@ import {
   paginatedRows,
   toSupabaseRange,
 } from "@/lib/pagination";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type FileRow = {
   id: string;
@@ -110,7 +110,7 @@ export async function getDocumentAccessContextForProfile(
 }
 
 export async function getBrandDocumentById(fileId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .select(
@@ -138,7 +138,7 @@ export async function getBrandDocumentsWorkspace(
     return null;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const range = toSupabaseRange(paginationInput);
   const { data, error } = await admin
     .from("files")

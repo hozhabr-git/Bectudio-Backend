@@ -16,7 +16,7 @@ import { getRagSyncDashboard } from "@/features/rag/queries";
 import { wrapSupabaseError } from "@/lib/errors";
 import { hasOpenAIEnv, hasStoredOpenAIKey } from "@/lib/openai/client";
 import { hasOpenRouterEnv } from "@/lib/openrouter/client";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const metadata: Metadata = {
   title: "AI Studio",
@@ -32,7 +32,7 @@ type BrandRow = {
 
 export default async function AdminAiStudioPage() {
   await requirePlatformOwner("/admin/ai-studio");
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const [{ data: brandsData, error: brandsError }, syncGroups] =
     await Promise.all([

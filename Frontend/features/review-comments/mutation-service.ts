@@ -6,7 +6,7 @@ import type {
   ReviewSubjectType,
 } from "@/features/review-comments/types";
 import { DomainError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type CommentNotifyAudience = "INTERNAL_TEAM" | "CLIENT";
 
@@ -44,7 +44,7 @@ export async function createComment({
   notifyBody: string | null;
   notifyAudience: CommentNotifyAudience;
 }): Promise<ReviewComment> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const baseArgs = {
     p_brand_id: brandId,
     p_subject_type: subjectType,
@@ -139,7 +139,7 @@ export async function editComment({
   brandId: string;
   body: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await requireOwnedComment(
     admin
       .from("review_comments")
@@ -161,7 +161,7 @@ export async function deleteComment({
   authorId: string;
   brandId: string;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await requireOwnedComment(
     admin
       .from("review_comments")
@@ -185,7 +185,7 @@ export async function setCommentResolved({
   brandId: string;
   resolved: boolean;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await requireOwnedComment(
     admin
       .from("review_comments")

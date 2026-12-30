@@ -25,7 +25,7 @@ import type {
 import type { UserProfile } from "@/features/auth/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { validateSecureUpload } from "@/lib/security/file-upload";
 
 const CODE = "admin_file_service";
@@ -94,7 +94,7 @@ export async function adminUploadDocumentForBrand({
 
   const visibility = readVisibility(formData);
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const brandResult = await admin
     .from("brands")
     .select("id")
@@ -157,7 +157,7 @@ export async function adminUploadDocumentForBrand({
 
   // Dedup: if this is a questionnaire file, delete all previous questionnaire files for this brand
   if (isQuestionnaireFile(file.name)) {
-    const admin2 = createAdminClient();
+    const admin2 = createDataClient();
     const { data: oldFiles } = await admin2
       .from("files")
       .select("id")
@@ -178,7 +178,7 @@ export async function adminUploadDocumentForBrand({
 
   // Auto-promote to Brain Knowledge if requested.
   if (sendToRag && record.status !== "ARCHIVED") {
-    const admin3 = createAdminClient();
+    const admin3 = createDataClient();
     await admin3.rpc("promote_document_to_rag", {
       p_file_id: record.id,
       p_actor_id: actor.id,
@@ -189,7 +189,7 @@ export async function adminUploadDocumentForBrand({
 }
 
 async function getFileById(fileId: string): Promise<BrandDocumentRecord | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { data, error } = await admin
     .from("files")
@@ -215,7 +215,7 @@ export async function adminArchiveDocument({
     return before;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await cleanupKnowledgeFileByFileId(fileId, { deleteLedger: true });
 
   const { data, error } = await admin
@@ -257,7 +257,7 @@ export async function adminUnarchiveDocument({
     return before;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .update({ status: "UPLOADED" })
@@ -293,7 +293,7 @@ export async function adminDeleteDocument({
   const before = await getFileById(fileId);
   if (!before) adminFileError("Document could not be found.");
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await cleanupKnowledgeFileByFileId(fileId);
 
   const { error: deleteError } = await admin.rpc(
@@ -353,7 +353,7 @@ export async function adminPromoteDocumentToRag({
     return before;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("promote_document_to_rag", {
     p_file_id: fileId,
     p_actor_id: actor.id,
@@ -392,7 +392,7 @@ export async function adminDemoteDocumentFromRag({
     return before;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   await cleanupKnowledgeFileByFileId(fileId);
 
   const { data, error } = await admin.rpc("demote_document_from_rag", {

@@ -8,7 +8,7 @@ import {
   processPendingStorageCleanups,
   removePrivateFileOrQueue,
 } from "@/features/documents/storage-cleanup";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ReviewWorkflow =
   | "STAKEHOLDER_INTERVIEWS"
@@ -41,7 +41,7 @@ export async function uploadReviewDeliverable({
 
   await uploadPrivateFile({ storagePath, file, mimeType });
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc("attach_review_deliverable", {
     p_workflow: workflow,
     p_brand_id: brandId,

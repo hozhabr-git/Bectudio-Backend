@@ -28,7 +28,7 @@ import { loadValidatedCampaignSources } from "@/features/campaign-studio/campaig
 import { isDomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
 import { checkRequestRateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const pathFor = (campaignId: string) =>
@@ -111,7 +111,7 @@ async function loadCandidateScope(input: {
   campaignId: string;
   candidateId: string;
 }): Promise<CandidateScope> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: candidateData, error: candidateError } = await admin
     .from("campaign_creative_foundation_candidates")
     .select(
@@ -147,7 +147,7 @@ async function ensureCurrentDirectionReadiness(input: {
   if (!workspace?.gate.unlocked || !workspace.knowledgeSet.brainBuildId) {
     throw new Error("An applicable READY Campaign Brain is required.");
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   for (const { key } of creativeFoundationSectionDefinitions) {
     const direction = workspace.approvedDirectionsBySection[key];
     if (!direction) {
@@ -200,7 +200,7 @@ export async function prepareCreativeFoundationCandidateAction(input: {
       campaignId: input.campaignId,
       actorId: profile.id,
     });
-    const { data, error } = await createAdminClient()
+    const { data, error } = await createDataClient()
       .rpc("materialize_campaign_creative_foundation_candidate_atomic", {
         p_campaign_pilot_id: input.campaignId,
         p_creative_brief_id: workspace.brief.id,
@@ -351,7 +351,7 @@ export async function evaluateCreativeFoundationCandidateAction(input: {
     const itemBySection = new Map(
       scope.items.map((item) => [item.section_key, item]),
     );
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { error: evaluationError } = await admin
       .from("campaign_creative_evaluations")
       .insert(
@@ -446,7 +446,7 @@ export async function publishCreativeFoundationCandidateAction(input: {
     const workspace = await getCreativeIdeationWorkspace(input.campaignId);
     if (!workspace) throw new Error("Creative Strategy workspace was not found.");
     const scope = await loadCandidateScope(input);
-    const admin = createAdminClient();
+    const admin = createDataClient();
     const { data: existingPublication, error: existingError } = await admin
       .from("campaign_creative_foundation_publications")
       .select("id,status")
@@ -539,7 +539,7 @@ export async function publishCreativeFoundationCandidateAction(input: {
     };
   } catch (error) {
     if (publicationId) {
-      await createAdminClient()
+      await createDataClient()
         .from("campaign_creative_foundation_publications")
         .update({
           status: "FAILED_RETRYABLE",

@@ -3,7 +3,7 @@ import "server-only";
 import { setAestheticsDeliverableStatus } from "@/features/review-deliverables/mutation-service";
 import { uploadReviewDeliverable } from "@/features/review-deliverables/upload-service";
 import { createNotification } from "@/features/notifications/mutation-service";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import type { AestheticsKind } from "@/lib/routes";
 
 export async function uploadAestheticsDeliverable({
@@ -45,7 +45,7 @@ export async function setAestheticsStatus({
     // here must never roll back the client's approval decision.
     if (fileId) {
       void Promise.resolve(
-        createAdminClient().rpc("promote_document_to_rag", {
+        createDataClient().rpc("promote_document_to_rag", {
           p_file_id: fileId,
           p_actor_id: profileId,
         }),

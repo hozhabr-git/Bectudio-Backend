@@ -2,7 +2,7 @@ import "server-only";
 
 import { removePrivateFile } from "@/features/documents/storage";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type CleanupReason =
   | "UPLOAD_ROLLBACK"
@@ -25,7 +25,7 @@ async function enqueueStorageCleanup({
   fileId: string;
   reason: CleanupReason;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin.rpc("enqueue_storage_cleanup", {
     p_storage_path: storagePath,
     p_source_file_id: fileId,
@@ -66,7 +66,7 @@ export async function removePrivateFileOrQueue({
 }
 
 async function processJob(job: CleanupJob): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   try {
     await removePrivateFile(job.storage_path);
     const { error } = await admin
@@ -91,7 +91,7 @@ export async function processPendingStorageCleanups(
   sourceFileId?: string,
   limit = 10,
 ): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("storage_cleanup_jobs")
     .select("id, source_file_id, storage_path")

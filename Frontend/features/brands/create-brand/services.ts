@@ -16,7 +16,7 @@ import type {
   CreatedBrandResult,
 } from "@/features/brands/create-brand/types";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const accessKeyColumns = [
   "id",
@@ -110,7 +110,7 @@ function toPlanRecord(row: PlanRow): CreateBrandPlanRecord {
 }
 
 async function loadPlan(planId: string): Promise<CreateBrandPlanRecord | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("plans")
     .select("id, name, duration_days, included_modules")
@@ -136,7 +136,7 @@ export async function getCreateBrandAccessKeyContext({
   userEmail: string;
   now?: Date;
 }): Promise<CreateBrandContextResult> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("access_keys")
     .select(accessKeyColumns)
@@ -243,7 +243,7 @@ export async function createBrandFromCreateBrandAccessKey({
   userEmail: string;
   actorRole?: string | null;
 }): Promise<CreatedBrandResult> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc(
     "create_brand_from_access_key_atomic",
     {

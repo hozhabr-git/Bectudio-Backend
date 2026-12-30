@@ -1,7 +1,7 @@
 import "server-only";
 
 import { syncApprovedCampaignKnowledge } from "@/features/campaign-studio/approved-knowledge-sync";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const visualDevelopmentKnowledgeArtifactKeys = [
   "visual-development",
@@ -31,7 +31,7 @@ export async function loadReadyVisualDevelopmentKnowledge(input: {
   campaignId: string;
   brainBuildId: string;
 }) {
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createDataClient()
     .from("campaign_approved_knowledge_artifacts")
     .select("id,artifact_key,openai_file_id,vector_store_file_id")
     .eq("campaign_pilot_id", input.campaignId)
@@ -53,7 +53,7 @@ export async function syncApprovedVisualDevelopmentKnowledge(input: {
   moodboardId: string;
   approvedBy: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: board, error: boardError } = await admin
     .from("campaign_key_visual_moodboards")
     .select("id,version,status,art_direction_id,visual_rationale,board_manifest,manifest_hash,selected_key_visual_concept_ids")

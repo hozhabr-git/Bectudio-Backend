@@ -2,14 +2,14 @@ import "server-only";
 
 import { getCityModelDistrictBySlug } from "@/features/app/city-model";
 import type { ReviewSubjectType } from "@/features/review-comments/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 async function rowExists(
   table: string,
   match: Record<string, string>,
 ): Promise<boolean> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin.from(table).select("id").limit(1);
   for (const [key, value] of Object.entries(match)) {
     query = query.eq(key, value);
@@ -91,7 +91,7 @@ async function brandOfRow(
   subjectId: string,
 ): Promise<string | null> {
   if (!isUuid(subjectId)) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from(table)
     .select("brand_id")

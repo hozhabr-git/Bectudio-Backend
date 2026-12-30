@@ -24,7 +24,7 @@ import {
   type AgentGeneratedMediaRecord,
 } from "@/features/agents/runs/region-edit";
 import type { AgentRunHistoryItem } from "@/features/agents/runs/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import {
   isMissingRelationInSchemaCacheError,
   isMissingTableError,
@@ -119,7 +119,7 @@ export async function getAgentRunHistory({
   contextSince?: string | null;
   limit?: number;
 }): Promise<AgentRunHistoryItem[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("agent_runs")
     .select(HISTORY_COLUMNS)
@@ -152,7 +152,7 @@ export async function getBrandChatHistory({
   contextSince?: string | null;
   limit?: number;
 }): Promise<AgentRunHistoryItem[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("agent_runs")
     .select(HISTORY_COLUMNS)
@@ -175,7 +175,7 @@ export async function getBrandChatHistory({
 
 export async function markBrandChatRun(runId: string) {
   if (!runId) return;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_runs")
     .select("input")
@@ -207,7 +207,7 @@ export async function listAgentGeneratedMedia({
   userId: string;
   page?: number;
 }): Promise<AgentGeneratedMediaPage> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const safePage = Math.max(1, Math.floor(page) || 1);
   const offset = (safePage - 1) * GENERATED_MEDIA_PAGE_SIZE;
   const { data, error } = await admin.rpc("list_agent_generated_media", {
@@ -244,7 +244,7 @@ async function listAgentGeneratedMediaByScan({
   userId: string;
   page: number;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const pins = await listGeneratedMediaPins({ brandId, agentId });
   const collected: AgentGeneratedMediaRecord[] = [];
 
@@ -306,7 +306,7 @@ async function listGeneratedMediaPins({
   brandId: string;
   agentId: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_generated_media_pins")
     .select("storage_path, pinned_at")
@@ -401,7 +401,7 @@ function historyStoragePaths(item: AgentRunHistoryItem) {
 
 async function listPinsForStoragePaths(brandId: string, paths: string[]) {
   if (paths.length === 0) return new Map<string, string>();
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("agent_generated_media_pins")
     .select("storage_path, pinned_at")
@@ -486,7 +486,7 @@ export async function listRecentAgentTurns({
   brandChat?: boolean;
   limit?: number;
 }): Promise<SkillConversationTurn[]> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("agent_runs")
     .select("id, input, output, created_at, latency_ms")
@@ -553,7 +553,7 @@ async function chatImagePaths({
   chatSince?: string | null;
   limit: number;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("agent_runs")
     .select("id, output")

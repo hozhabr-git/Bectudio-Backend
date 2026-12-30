@@ -2,7 +2,7 @@ import "server-only";
 
 import { DomainError } from "@/lib/errors";
 import { logServerError } from "@/lib/logging/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isUuid } from "@/lib/utils";
 
 const CODE = "campaign_brain_build_request";
@@ -48,7 +48,7 @@ export async function requestCampaignPilotBrainBuild({
     requestError("Campaign Brain build could not be verified.");
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin.rpc(
     "request_campaign_pilot_brain_build_atomic",
     {

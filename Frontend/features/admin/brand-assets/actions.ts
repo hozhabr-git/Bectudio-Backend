@@ -9,7 +9,7 @@ import {
   uploadBrandImageAsset,
 } from "@/features/brand-assets/storage";
 import { requirePlatformOwner } from "@/features/auth/queries";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { logServerError } from "@/lib/logging/server";
 import { validateSecureUpload } from "@/lib/security/file-upload";
 
@@ -62,7 +62,7 @@ function assetNameFromFile(file: File, fallback: string) {
 }
 
 async function syncBrandPatternPath(brandId: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data } = await admin
     .from("brand_pattern_assets")
     .select("image_path")
@@ -95,7 +95,7 @@ export async function createBrandPatternAssetAction(
   const validated = await validatePngFiles(formData, { required: true });
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: brand, error: brandError } = await admin
     .from("brands")
     .select("id")
@@ -175,7 +175,7 @@ export async function createBrandProductAssetAction(
   const validated = await validatePng(formData);
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: brand, error: brandError } = await admin
     .from("brands")
     .select("id")
@@ -226,7 +226,7 @@ export async function createBrandCharacterAssetAction(
   const validated = await validatePng(formData);
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: brand, error: brandError } = await admin
     .from("brands")
     .select("id")
@@ -268,7 +268,7 @@ export async function deleteBrandProductAssetAction(
   const assetId = String(formData.get("asset_id") ?? "").trim();
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_product_assets")
     .select("id, image_path")
@@ -293,7 +293,7 @@ export async function setBrandProductAssetActiveAction(
   const isActive = String(formData.get("is_active") ?? "") === "true";
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error: updateError } = await admin
     .from("brand_product_assets")
     .update({ is_active: isActive, updated_at: new Date().toISOString() })
@@ -309,7 +309,7 @@ export async function deleteBrandCharacterAssetAction(
   const assetId = String(formData.get("asset_id") ?? "").trim();
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_character_assets")
     .select("id, image_path")
@@ -334,7 +334,7 @@ export async function setBrandCharacterAssetActiveAction(
   const isActive = String(formData.get("is_active") ?? "") === "true";
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error: updateError } = await admin
     .from("brand_character_assets")
     .update({ is_active: isActive, updated_at: new Date().toISOString() })
@@ -361,7 +361,7 @@ export async function updateBrandProductAssetAction(
   const validated = await validatePngFiles(formData, { required: false });
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_product_assets")
     .select("id, brand_id, image_path")
@@ -423,7 +423,7 @@ export async function updateBrandCharacterAssetAction(
   const validated = await validatePngFiles(formData, { required: false });
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_character_assets")
     .select("id, brand_id, image_path")
@@ -484,7 +484,7 @@ export async function updateBrandPatternAssetAction(
   const validated = await validatePngFiles(formData, { required: false });
   if ("state" in validated) return validated.state;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_pattern_assets")
     .select("id, brand_id, image_path")
@@ -536,7 +536,7 @@ export async function deleteBrandPatternAssetAction(
   const assetId = String(formData.get("asset_id") ?? "").trim();
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_pattern_assets")
     .select("id, brand_id, image_path")
@@ -562,7 +562,7 @@ export async function setBrandPatternAssetActiveAction(
   const isActive = String(formData.get("is_active") ?? "") === "true";
   if (!assetId) return;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data: asset, error: lookupError } = await admin
     .from("brand_pattern_assets")
     .select("id, brand_id")

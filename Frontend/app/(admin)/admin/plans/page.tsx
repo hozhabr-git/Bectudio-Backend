@@ -14,7 +14,7 @@ import {
 } from "@/features/admin/plans/components/PlanRow";
 import { requirePlatformOwner } from "@/features/auth/queries";
 import { wrapSupabaseError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const metadata: Metadata = {
   title: "Pricing plans",
@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPlansPage() {
   await requirePlatformOwner("/admin/plans");
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("plans")
     .select("id, name, price, currency, duration_days, credits, is_active")

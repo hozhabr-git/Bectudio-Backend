@@ -31,7 +31,7 @@ import { searchBrandBrainKnowledge as searchOpenAIBrandKnowledge } from "@/featu
 import { logAudit } from "@/lib/audit/logAudit";
 import { resolveUserFacingLanguage } from "@/lib/ai/user-facing-language";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type AgentRunRow = {
   id: string;
@@ -70,7 +70,7 @@ async function insertAgentRun({
   latencyMs: number;
   sessionId?: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const outputLanguage = resolveUserFacingLanguage({ currentRequest: prompt });
   const { data, error } = await admin
     .from("agent_runs")

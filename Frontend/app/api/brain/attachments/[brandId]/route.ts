@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { backendFetch } from "@/lib/backend/api";
+import { logServerError } from "@/lib/logging/server";
 import {
   ownerNoteRouteAuth,
   ownerNoteRateLimit,
@@ -55,6 +56,7 @@ export async function POST(request: Request, context: Context) {
       { status: 409 },
     );
   let attachment;
+  let uploaded = false;
   let persisted = false;
   try {
     const form = await readOwnerNoteForm(request);
@@ -77,6 +79,7 @@ export async function POST(request: Request, context: Context) {
       attachment,
       Buffer.from(await file.arrayBuffer()),
     );
+    uploaded = true;
     const extractedText = await extractOwnerAttachment(brandId, attachment, {
       visualReference: true,
     });
@@ -108,6 +111,7 @@ export async function POST(request: Request, context: Context) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (reason) {
+    logServerError({ label: "brain-attachments.upload", error: reason, metadata: { brandId } });
     return Response.json(
       {
         message:
@@ -119,7 +123,10 @@ export async function POST(request: Request, context: Context) {
     );
   } finally {
     try {
-      if (attachment && !persisted) await deleteAttachment(brandId, attachment);
+      if (attachment && uploaded && !persisted) await deleteAttachment(brandId, attachment);
+    } catch (error) {
+      // Cleanup must never replace the JSON response for the original failure.
+      logServerError({ label: "brain-attachments.cleanup", error, metadata: { brandId, attachmentId: attachment?.id } });
     } finally {
       release();
     }

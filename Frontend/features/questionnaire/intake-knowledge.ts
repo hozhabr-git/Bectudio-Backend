@@ -10,7 +10,7 @@ import {
 import type { IntakeSnapshotJson } from "@/features/questionnaire/types";
 import { privateFilesBucket } from "@/features/documents/storage";
 import { logAudit } from "@/lib/audit/logAudit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -36,7 +36,7 @@ export async function createIntakeKnowledgeFile({
   );
   const storagePath = `${brandId}/${fileId}/${storageName}`;
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const { error: uploadError } = await admin.storage
     .from(privateFilesBucket)

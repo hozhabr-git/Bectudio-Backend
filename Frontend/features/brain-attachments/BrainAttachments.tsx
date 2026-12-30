@@ -125,8 +125,9 @@ export function BrainAttachments({
           editing ? `${endpoint}/${editing.id}` : endpoint,
           init,
         ),
-        result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+        result = await response.json().catch(() => null);
+      if (!response.ok || !result?.id)
+        throw new Error(result?.message || (fa ? "ذخیرهٔ پیوست انجام نشد. دوباره تلاش کنید." : "Could not save the attachment. Please try again."));
       setItems((current) =>
         editing
           ? current.map((item) => (item.id === editing.id ? result : item))
@@ -153,8 +154,8 @@ export function BrainAttachments({
         `${endpoint}/${item.id}?revision=${item.revision}`,
         { method: "DELETE" },
       );
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message || (fa ? "حذف پیوست انجام نشد. دوباره تلاش کنید." : "Could not delete the attachment. Please try again."));
       setItems((current) => current.filter((row) => row.id !== item.id));
       setConfirmDelete(null);
       if (editing?.id === item.id) reset();

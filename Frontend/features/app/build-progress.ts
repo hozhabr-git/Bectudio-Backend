@@ -16,7 +16,7 @@ import {
   aestheticsKindSlugs,
   type AestheticsKind,
 } from "@/lib/routes";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export type PhaseStatus = "locked" | "active" | "complete";
 
@@ -241,7 +241,7 @@ async function getIntakeProgress(
   stakeholderStatus: StakeholderReportStatus | null,
   futuresResearchStatus: FuturesResearchReportStatus | null,
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
 
   const [sessionResult, questionsResult] = await Promise.all([
     admin

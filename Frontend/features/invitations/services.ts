@@ -24,7 +24,7 @@ import { sendEmailWithResend, getResendEmailConfig } from "@/lib/email/sendEmail
 import { buildSpecialistInvitationEmail } from "@/lib/email/templates";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type BrandRow = {
   id: string;
@@ -92,7 +92,7 @@ async function getJoinableBrand({
   brandId: string;
   now: Date;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const [brandResult, entitlementResult] = await Promise.all([
     admin
       .from("brands")

@@ -30,7 +30,7 @@ import type {
 } from "@/features/documents/types";
 import { logAudit } from "@/lib/audit/logAudit";
 import { DomainError, isDomainErrorWithCode } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { validateSecureUpload } from "@/lib/security/file-upload";
 
 const CODE = "file_service";
@@ -83,7 +83,7 @@ async function uploaderIsBrandSpecialist({
     return false;
   }
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("brand_memberships")
     .select("id")
@@ -144,7 +144,7 @@ export async function uploadBrandDocumentFromFormData({
     mimeType: secureUpload.mimeType,
   });
 
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("files")
     .insert({
@@ -298,7 +298,7 @@ export async function reviewSpecialistDocument({
   const nextStatus =
     decision === "APPROVE" ? "OWNER_APPROVED" : "OWNER_REJECTED";
   const approvedAt = decision === "APPROVE" ? new Date().toISOString() : null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const updatePayload: Record<string, unknown> = { status: nextStatus };
   if (approvedAt) updatePayload.approved_at = approvedAt;
   const { data, error } = await admin

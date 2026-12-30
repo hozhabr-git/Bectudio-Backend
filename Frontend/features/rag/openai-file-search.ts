@@ -11,7 +11,7 @@ import { BRAND_KNOWLEDGE_PROVIDER } from "@/features/rag/schema";
 import type { RagApprovedSyncFile, VectorSearchRow } from "@/features/rag/types";
 import { buildUntrustedKnowledgeContext } from "@/features/rag/prompt-context";
 import { getOpenAIClient } from "@/lib/openai/client";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 export const OPENAI_FILE_SEARCH_PROVIDER = BRAND_KNOWLEDGE_PROVIDER;
 
@@ -69,7 +69,7 @@ function isoFromUnixSeconds(value: number | null | undefined): string | null {
 export async function getOpenAIKnowledgeBase(
   brandId: string,
 ): Promise<KnowledgeBaseRow | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_bases")
     .select(knowledgeBaseColumns)
@@ -111,7 +111,7 @@ export async function resetOpenAIFileSearchMappingsForBrand({
 }: {
   brandId: string;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
 
   const { error: knowledgeBaseError } = await admin
@@ -158,7 +158,7 @@ async function insertKnowledgeBaseForVectorStore({
   status: string;
   createdAt: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const now = new Date().toISOString();
   const { data, error } = await admin
     .from("knowledge_bases")
@@ -234,7 +234,7 @@ export async function updateOpenAIKnowledgeBaseStatus({
   status: string;
   openaiStatus?: string | null;
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_bases")
     .update({
@@ -357,7 +357,7 @@ export async function cleanupKnowledgeFileByFileId(
   fileId: string,
   { deleteLedger = false }: { deleteLedger?: boolean } = {},
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("knowledge_files")
     .select(

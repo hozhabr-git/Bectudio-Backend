@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 import { isMissingTableError } from "@/lib/supabase/errors";
 
 export type CachedMarkdown = {
@@ -14,7 +14,7 @@ export type CachedMarkdown = {
 export async function getCachedMarkdown(
   fileId: string,
 ): Promise<CachedMarkdown | null> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("deliverable_markdown")
     .select("markdown, status, generated_at")
@@ -52,7 +52,7 @@ export async function setCachedMarkdown({
   status?: string;
   error?: string | null;
 }): Promise<void> {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error: upsertError } = await admin
     .from("deliverable_markdown")
     .upsert(

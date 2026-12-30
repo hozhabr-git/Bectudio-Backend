@@ -12,7 +12,7 @@ import {
   type PluginMakerProjectSummary,
 } from "@/features/plugin-maker/schema";
 import { DomainError, wrapSupabaseError } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createDataClient } from "@/lib/backend/data";
 
 type ProjectRow = {
   id: string;
@@ -74,7 +74,7 @@ function toSummary(row: ProjectRow): PluginMakerProjectSummary | null {
 }
 
 export async function listPluginMakerProjects(brandId: string, profileId?: string) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("plugin_maker_projects")
     .select("id, title, kind, platform, updated_at")
@@ -109,7 +109,7 @@ export async function getPluginMakerProject(
   profileId?: string,
 ) {
   if (!isPluginMakerProjectId(projectId)) return null;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("plugin_maker_projects")
     .select("id, title, slug, kind, platform, provider, model, brief, summary, files, updated_at")
@@ -166,7 +166,7 @@ export async function savePluginMakerProject(input: {
       "Generate the package before saving it.",
     );
   }
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const record = {
     title: prepared.title,
     slug: prepared.slug,
@@ -235,7 +235,7 @@ export async function listPluginMakerChats(
   profileId: string,
   maker: "plugin" | "presentation",
 ) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { data, error } = await admin
     .from("plugin_maker_chats")
     .select("id, title, model, skill_name, messages, updated_at")
@@ -263,7 +263,7 @@ export async function savePluginMakerChats(input: {
   maker: "plugin" | "presentation";
   chats: AccountMakerChat[];
 }) {
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const chats = input.chats.filter((chat) => isPluginMakerProjectId(chat.id)).slice(0, 40);
   for (const chat of chats) {
     const messages = chatMessages(chat.messages);
@@ -310,7 +310,7 @@ export async function savePluginMakerChats(input: {
 
 export async function deletePluginMakerChat(profileId: string, chatId: string) {
   if (!isPluginMakerProjectId(chatId)) return;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   const { error } = await admin
     .from("plugin_maker_chats")
     .delete()
@@ -325,7 +325,7 @@ export async function deletePluginMakerProject(
   profileId?: string,
 ) {
   if (!isPluginMakerProjectId(projectId)) return;
-  const admin = createAdminClient();
+  const admin = createDataClient();
   let query = admin
     .from("plugin_maker_projects")
     .delete()
